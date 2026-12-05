@@ -1,0 +1,11 @@
+{
+  "id": "woodland.bank_arch_tuft",
+  "display_name": "Bank Arch Tuft",
+  "family": "clover_bank",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "bank_arch_tuft.glb",
+    "fbx": "SM_BankArchTuft.fbx"
+  },
+  "game_model": "clover_bank/bank_arch_tuft.glb"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "woodland.mixed_bellflower_cluster",
+  "display_name": "Mixed Bellflower Cluster",
+  "family": "valley_flora",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "mixed_bellflower_cluster.glb",
+    "fbx": "SM_Valley_MixedBellflowerCluster.fbx"
+  },
+  "game_model": "valley_flora/mixed_bellflower_cluster.glb"
+}

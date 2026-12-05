@@ -1,0 +1,61 @@
+{
+  "families": {
+    "CloverBank": {
+      "folder": "environment/woodland/clover_bank",
+      "master": "environment/woodland/clover_bank/CloverBank.blend"
+    },
+    "ValleyFlora": {
+      "folder": "environment/woodland/valley_flora",
+      "master": "environment/woodland/valley_flora/ValleyFlora.blend"
+    },
+    "ValleyUnderstory": {
+      "folder": "environment/woodland/understory",
+      "master": "environment/woodland/understory/Valley_Understory.blend"
+    },
+    "ValleyCliffs": {
+      "folder": "environment/woodland/cliffs",
+      "master": "environment/woodland/cliffs/ValleyCliffs.blend"
+    },
+    "ValleyLotus": {
+      "folder": "environment/woodland/lotus",
+      "master": "environment/woodland/lotus/Valley_LotusStep.blend"
+    },
+    "ValleyMushrooms": {
+      "folder": "environment/woodland/mushrooms",
+      "master": "environment/woodland/mushrooms/Valley_AmberStep.blend"
+    },
+    "ValleyRoot": {
+      "folder": "environment/woodland/root",
+      "master": "environment/woodland/root/ValleyRoot.blend"
+    },
+    "Forest": {
+      "folder": "environment/woodland/forest/fbx",
+      "master": "environment/woodland/forest/ForestKit.blend"
+    },
+    "ForestFoliage": {
+      "folder": "environment/woodland/forest_foliage/fbx",
+      "master": "environment/woodland/forest_foliage/ForestFoliage_V3.blend"
+    },
+    "ForestV2": {
+      "folder": "environment/woodland/forest_v2/fbx",
+      "master": "environment/woodland/forest_v2/ForestKit_V2.blend"
+    }
+  },
+  "master_overrides": {
+    "SM_Valley_LotusBloom": "environment/woodland/lotus/Valley_LotusBloom.blend",
+    "SM_Forest_AutumnLeafBridge": "environment/woodland/forest/autumn_leaf_bridge/AutumnLeafBridge.blend",
+    "SM_Forest_StrawberryPlant": "environment/woodland/forest_strawberry_plants/ForestStrawberryPlant.blend",
+    "SM_Forest_StrawberryPlant_V2": "environment/woodland/forest_strawberry_plants/ForestStrawberryPlantV2.blend"
+  },
+  "texture_folders": {
+    "environment/woodland/clover_bank": "clover_bank",
+    "environment/woodland/valley_flora": "valley_flora",
+    "environment/woodland/understory": "valley_understory",
+    "environment/woodland/cliffs": "valley_cliffs",
+    "environment/woodland/ground": "valley_ground",
+    "environment/woodland/lotus": "valley_lotus",
+    "environment/woodland/mushrooms": "valley_mushrooms",
+    "environment/woodland/root": "valley_root",
+    "environment/woodland/shared_textures": "source_art"
+  }
+}

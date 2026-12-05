@@ -1,0 +1,11 @@
+{
+  "id": "woodland.valley_bellflowers",
+  "display_name": "Valley Bellflowers",
+  "family": "valley_flora",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "valley_bellflowers.glb",
+    "fbx": "SM_ValleyBellflowers.fbx"
+  },
+  "game_model": "valley_flora/valley_bellflowers.glb"
+}

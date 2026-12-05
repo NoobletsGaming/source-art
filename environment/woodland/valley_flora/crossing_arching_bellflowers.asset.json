@@ -1,0 +1,11 @@
+{
+  "id": "woodland.crossing_arching_bellflowers",
+  "display_name": "Crossing Arching Bellflowers",
+  "family": "valley_flora",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "crossing_arching_bellflowers.glb",
+    "fbx": "SM_Crossing_ArchingBellflowers.fbx"
+  },
+  "game_model": "valley_flora/crossing_arching_bellflowers.glb"
+}

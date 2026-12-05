@@ -1,0 +1,11 @@
+{
+  "id": "woodland.valley_leaf_shrub",
+  "display_name": "Valley Leaf Shrub",
+  "family": "valley_flora",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "valley_leaf_shrub.glb",
+    "fbx": "SM_ValleyLeafShrub.fbx"
+  },
+  "game_model": "valley_flora/valley_leaf_shrub.glb"
+}

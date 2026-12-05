@@ -1,0 +1,11 @@
+{
+  "id": "woodland.bank_clover",
+  "display_name": "Bank Clover",
+  "family": "clover_bank",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "bank_clover.glb",
+    "fbx": "SM_BankClover.fbx"
+  },
+  "game_model": "clover_bank/bank_clover.glb"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "woodland.valley_strawberry",
+  "display_name": "Valley Strawberry",
+  "family": "valley_flora",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "valley_strawberry.glb",
+    "fbx": "SM_ValleyStrawberry.fbx"
+  },
+  "game_model": "valley_flora/valley_strawberry.glb"
+}

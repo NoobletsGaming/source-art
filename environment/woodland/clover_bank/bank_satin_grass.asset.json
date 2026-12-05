@@ -1,0 +1,11 @@
+{
+  "id": "woodland.bank_satin_grass",
+  "display_name": "Bank Satin Grass",
+  "family": "clover_bank",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "bank_satin_grass.glb",
+    "fbx": "SM_BankSatinGrass.fbx"
+  },
+  "game_model": "clover_bank/bank_satin_grass.glb"
+}

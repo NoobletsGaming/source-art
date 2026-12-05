@@ -1,0 +1,11 @@
+{
+  "id": "woodland.crossing_dimpled_strawberry",
+  "display_name": "Crossing Dimpled Strawberry",
+  "family": "valley_flora",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "crossing_dimpled_strawberry.glb",
+    "fbx": "SM_Crossing_DimpledStrawberry.fbx"
+  },
+  "game_model": "valley_flora/crossing_dimpled_strawberry.glb"
+}
