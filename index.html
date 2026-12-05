@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset Library · Strawberry Hollow</title>
+  <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="masthead">
+    <img src="./strawberry.svg" alt="" width="40" height="40">
+    <div><strong>Strawberry Hollow</strong><span>Asset Library</span></div>
+  </header>
+  <main class="workspace">
+    <aside aria-label="Asset folders">
+      <label class="search" for="search">Find an asset</label>
+      <input id="search" type="search" placeholder="Search by name or path">
+      <nav id="tree" aria-label="Source folders"></nav>
+    </aside>
+    <section class="content" aria-labelledby="title">
+      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Current location"></nav>
+      <h1 id="title">Source art</h1>
+      <p id="details" class="details"></p>
+      <div id="panel"></div>
+    </section>
+  </main>
+  <script type="module" src="/browser/main.js"></script>
+</body>
+</html>
+
