@@ -1,0 +1,1 @@
+Woodland previews use a snapshot of the game exporter material manifest in browser/woodland-materials.json. Refresh it from a new Woodland export when material recipes change. Three.js approximates the game shaders.
