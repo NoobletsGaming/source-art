@@ -295,12 +295,13 @@ test('recipe and fallback slot IDs remain stable', () => {
 
 test('recipe slot identity keeps its first route ID and gives later instances unique IDs', () => {
   const path = 'environment/woodland/root/SM_RootArch.fbx';
-  const seenRecipeKeys = new Set();
-  const first = materialSlotIdentity(path, [0], 0, 'Woodland_00', seenRecipeKeys);
-  const second = materialSlotIdentity(path, [1], 1, 'Woodland_00', seenRecipeKeys);
-  const unconfigured = materialSlotIdentity(path, [2], 0, undefined, seenRecipeKeys);
+  const first = materialSlotIdentity(path, [0], 0, 'Woodland_00', true);
+  const repeatFirst = materialSlotIdentity(path, [0], 0, 'Woodland_00', true);
+  const second = materialSlotIdentity(path, [1], 1, 'Woodland_00', false);
+  const unconfigured = materialSlotIdentity(path, [2], 0, undefined, false);
 
   assert.deepEqual(first, { id: 'Woodland_00', recipeKey: 'Woodland_00' });
+  assert.deepEqual(repeatFirst, first);
   assert.deepEqual(second, {
     id: fallbackSlotId(path, [1], 1),
     recipeKey: 'Woodland_00',

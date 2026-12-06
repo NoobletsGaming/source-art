@@ -166,8 +166,10 @@ export function getMaterialSlots(model, path) {
         seenMaterials.add(material);
         const match = recipeForMaterial(material, modelEntry);
         const recipeKey = material.userData?.woodlandRecipeKey || match?.key;
+        const isFirstRecipeInstance = Boolean(recipeKey) && !seenRecipeKeys.has(recipeKey);
+        if (recipeKey) seenRecipeKeys.add(recipeKey);
         const recipe = recipeKey ? modelEntry?.materials?.[recipeKey] : match?.recipe;
-        const identity = materialSlotIdentity(path, childIndices, slotIndex, recipeKey, seenRecipeKeys);
+        const identity = materialSlotIdentity(path, childIndices, slotIndex, recipeKey, isFirstRecipeInstance);
 
         const slot = {
           ...identity,
