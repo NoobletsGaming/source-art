@@ -1,7 +1,7 @@
 import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
 import { createAssetDownload } from './asset-download.js';
 import { assetURL } from './asset-url.js';
-import { formatAudioDuration, readAudioDuration } from './audio-duration.js';
+import { formatAudioDuration } from './audio-duration.js';
 import { countValidChildren, isWavFile } from './folder-count.js';
 import {
   AudioLines,
@@ -9,6 +9,7 @@ import {
   Box,
   createIcon,
   ChevronRight,
+  Download,
   EighthNote,
   FileText,
   Folder,
@@ -21,6 +22,8 @@ import {
   Menu,
   Mountain,
   Package,
+  Pause,
+  Play,
   Search,
   Trees,
   UsersRound,
@@ -243,23 +246,72 @@ function folderCountBadge(folder, anchor, className) {
   return badge;
 }
 
+let activeAudio;
+
+function audioRow(file) {
+  const row = element('div', 'file-row file-row--audio');
+  const audio = new Audio(assetURL(file.path));
+  audio.preload = 'metadata';
+  const button = element('button', 'file-row__play');
+  button.type = 'button';
+  const updateButton = () => {
+    const playing = !audio.paused && !audio.ended;
+    button.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${file.name}`);
+    button.replaceChildren(createIcon(playing ? Pause : EighthNote, 'file-row__note'), createIcon(playing ? Pause : Play, 'file-row__play-icon'));
+    row.classList.toggle('file-row--playing', playing);
+  };
+  button.addEventListener('click', () => {
+    if (!audio.paused) audio.pause();
+    else {
+      if (audio.ended) audio.currentTime = 0;
+      if (activeAudio && activeAudio !== audio) activeAudio.pause();
+      activeAudio = audio;
+      audio.play().catch(() => updateButton());
+    }
+  });
+  const text = element('span', 'file-row__text');
+  text.append(element('strong', 'file-row__name', file.name));
+  if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
+  const duration = element('time', 'file-row__duration');
+  const download = element('a', 'file-row__download');
+  download.href = assetURL(file.path);
+  download.download = file.filename;
+  download.setAttribute('aria-label', `Download ${file.name}`);
+  download.title = `Download ${file.filename}`;
+  download.append(createIcon(Download));
+  const seek = element('input', 'file-row__seek');
+  seek.type = 'range';
+  seek.min = '0';
+  seek.max = '0';
+  seek.step = 'any';
+  seek.value = '0';
+  seek.disabled = true;
+  seek.setAttribute('aria-label', `Seek ${file.name}`);
+  audio.addEventListener('loadedmetadata', () => {
+    if (!Number.isFinite(audio.duration)) return;
+    const milliseconds = Math.round(audio.duration * 1000);
+    duration.textContent = formatAudioDuration(milliseconds);
+    duration.dateTime = `PT${milliseconds / 1000}S`;
+    seek.max = String(audio.duration);
+    seek.disabled = audio.duration <= 0;
+  });
+  audio.addEventListener('timeupdate', () => { seek.value = String(audio.currentTime); });
+  seek.addEventListener('input', () => { audio.currentTime = Number(seek.value); });
+  for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
+  updateButton();
+  row.append(button, text, duration, download, seek);
+  return row;
+}
+
 function fileRow(file) {
+  if (audioTypes.has(file.type)) return audioRow(file);
   const row = link('', file.path, 'file-row');
-  const isAudio = audioTypes.has(file.type);
-  row.append(createIcon(isAudio ? EighthNote : FileText, 'file-row__icon'));
+  row.append(createIcon(FileText, 'file-row__icon'));
   const text = element('span', 'file-row__text');
   text.append(element('strong', 'file-row__name', file.name));
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
   const format = element('span', 'file-row__format', file.type.toUpperCase());
   row.append(text, format);
-  if (isAudio) {
-    readAudioDuration(assetURL(file.path)).then(milliseconds => {
-      if (milliseconds === null || !format.isConnected) return;
-      const duration = element('time', 'file-row__duration', formatAudioDuration(milliseconds));
-      duration.dateTime = `PT${milliseconds / 1000}S`;
-      format.append(' ', duration);
-    });
-  }
   return row;
 }
 
@@ -274,6 +326,8 @@ function folderRow(folder) {
 }
 
 function renderFolderContents() {
+  activeAudio?.pause();
+  activeAudio = undefined;
   const query = folderFilter.value.trim().toLocaleLowerCase();
   const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id]
     .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
@@ -792,6 +846,8 @@ function currentRoute() {
 }
 
 function render() {
+  activeAudio?.pause();
+  activeAudio = undefined;
   cleanup?.();
   cleanup = undefined;
   headingDownloads.replaceChildren();
