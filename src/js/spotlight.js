@@ -1,10 +1,10 @@
-export function mountSpotlight({ dialog, trigger, folders, files, href, beforeOpen }) {
+export function mountSpotlight({ dialog, trigger, folders, files, href, beforeOpen, isHidden = () => false }) {
   const input = dialog.querySelector('input');
   const status = dialog.querySelector('[role="status"]');
   const list = dialog.querySelector('ul');
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  const entries = [...folders.values(), ...files.values()].filter(item => item.path);
+  const entries = [...folders.values(), ...files.values()].filter(item => item.path && !isHidden(item));
   let opener;
 
   function update() {

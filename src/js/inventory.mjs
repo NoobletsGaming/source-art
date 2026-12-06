@@ -2,7 +2,7 @@ import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { resolve, relative, join, dirname, basename, extname, isAbsolute, sep } from 'node:path';
 import { load as parseYaml } from 'js-yaml';
 
-const metadataFields = new Set(['title', 'icon', 'heading_image', 'cover_image', 'entries']);
+const metadataFields = new Set(['title', 'icon', 'heading_image', 'cover_image', 'entries', 'hidden']);
 const entryFields = new Set(['title']);
 const icons = new Set([
   'folder', 'trees', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items',
@@ -149,6 +149,10 @@ export function assetInventory() {
       if (source.icon !== undefined) {
         if (typeof source.icon === 'string' && icons.has(source.icon)) metadata.icon = source.icon;
         else console.warn(`Ignoring invalid icon in collection metadata ${folderLabel}`);
+      }
+      if (source.hidden !== undefined) {
+        if (typeof source.hidden === 'boolean') metadata.hidden = source.hidden;
+        else console.warn(`Ignoring invalid hidden value in collection metadata ${folderLabel}`);
       }
 
       for (const field of ['heading_image', 'cover_image']) {

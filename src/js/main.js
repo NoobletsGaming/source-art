@@ -109,6 +109,7 @@ for (const folder of folders.values()) {
   }
 }
 for (const folder of folders.values()) {
+  folder.folders = folder.folders.filter(child => !child.metadata?.hidden);
   folder.folders.sort(order);
   folder.files.sort(order);
 }
@@ -1064,6 +1065,8 @@ mountSpotlight({
   trigger: searchTrigger,
   folders,
   files,
+  isHidden: item => item.path.split('/').some((_, index, parts) =>
+    folders.get(parts.slice(0, index + 1).join('/'))?.metadata?.hidden),
   href,
   beforeOpen: () => closeDrawer(),
 });

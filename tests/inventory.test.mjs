@@ -23,6 +23,7 @@ test('collection metadata validates artwork and omits metadata from the inventor
   ].join('\n'));
   await writeFile(join(resources, 'woodland', 'root', 'metainfo.yml'), [
     'title: Roots',
+    'hidden: true',
     'icon: not-an-icon',
     'cover_image: missing.png',
   ].join('\n'));
@@ -39,6 +40,7 @@ test('collection metadata validates artwork and omits metadata from the inventor
     assert.equal(parent.cover_image, 'woodland/root/cover.png');
     assert.equal(parent.heading_image, undefined);
     assert.equal(child.icon, undefined);
+    assert.equal(child.hidden, true);
     assert.equal(child.cover_image, undefined);
     assert.equal(({ ...parent.entries.root, ...child }).title, 'Roots');
     assert.ok(data.default.every(record => !/metainfo\.ya?ml$/.test(record.path)));

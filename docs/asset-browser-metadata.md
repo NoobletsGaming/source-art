@@ -22,6 +22,10 @@ selects the image shown on this folder's card in its parent, while
 relative to the metadata file and must name an image inside the collection.
 A cover can reference a descendant, so the artwork stays with its asset.
 
+Set `hidden: true` on a collection to omit it and its descendants from
+navigation, folder listings, and search. Its files and existing direct URLs
+remain available. Use this for retained inputs that are not standalone assets.
+
 `entries` uses exact immediate child names and can supply a `title` for a
 file or folder. A child folder's own title takes precedence over its parent's
 entry; a file's explicit entry title takes precedence over an asset-record
