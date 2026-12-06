@@ -207,6 +207,34 @@ export function assetInventory() {
       folderMetadata[folderPath] = metadata;
     }
 
+    // A character's top-level FBX makes its folder an inspectable entity.
+    // Animation and input folders remain collections even when they contain FBX files.
+    for (const folder of children.get('characters') || []) {
+      const folderPath = `characters/${folder}`;
+      const members = records.filter(record => record.path.startsWith(`${folderPath}/`));
+      const rootModels = members.filter(record => dirname(record.path) === folderPath
+        && modelExtensions.has(extname(record.path).toLowerCase()));
+      if (!rootModels.some(record => extname(record.path).toLowerCase() === '.fbx')
+        || structuredAssets.some(asset => asset.folder === folderPath)) continue;
+      const name = folderMetadata[folderPath]?.title || folderMetadata.characters?.entries?.[folder]?.title || folder;
+      const variants = new Map();
+      for (const model of rootModels) {
+        const key = basename(model.path, extname(model.path)).toLowerCase();
+        if (!variants.has(key)) variants.set(key, []);
+        variants.get(key).push(model.path);
+      }
+      const models = rootModels.map(record => record.path);
+      structuredAssets.push({
+        id: folderPath,
+        name,
+        folder: folderPath,
+        models,
+        modelVariants: [...variants.values()].map(paths => ({ name, paths })),
+        textures: members.filter(record => imageExtensions.has(extname(record.path).toLowerCase())).map(record => record.path),
+        sources: members.filter(record => extname(record.path).toLowerCase() === '.blend').map(record => record.path),
+      });
+    }
+
     return { records, folderMetadata, structuredAssets };
   }
   return {

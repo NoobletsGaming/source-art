@@ -135,3 +135,29 @@ test('structured asset contents resolve existing members without changing file p
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('root character FBX creates an entity with its own files', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'character-inventory-'));
+  const character = join(root, 'resources', 'characters', 'chibi');
+  try {
+    await mkdir(join(character, 'inputs'), { recursive: true });
+    await mkdir(join(character, 'animation'), { recursive: true });
+    for (const path of ['Hero.fbx', 'Hero.glb', 'inputs/Hero.blend', 'inputs/skin.png', 'animation/Idle.fbx']) {
+      await writeFile(join(character, path), '');
+    }
+    await writeFile(join(character, 'metainfo.yaml'), 'title: Chibi\n');
+    const plugin = assetInventory();
+    plugin.configResolved({ root });
+    const source = await plugin.load('\0virtual:asset-inventory');
+    const data = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    const asset = data.structuredAssets.find(item => item.folder === 'characters/chibi');
+    assert.equal(asset.name, 'Chibi');
+    assert.deepEqual(new Set(asset.models), new Set(['characters/chibi/Hero.fbx', 'characters/chibi/Hero.glb']));
+    assert.deepEqual(new Set(asset.modelVariants[0].paths), new Set(asset.models));
+    assert.deepEqual(asset.textures, ['characters/chibi/inputs/skin.png']);
+    assert.deepEqual(asset.sources, ['characters/chibi/inputs/Hero.blend']);
+    assert.equal(data.structuredAssets.some(item => item.folder === 'characters/chibi/animation'), false);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
