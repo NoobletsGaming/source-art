@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createAssetDownload } from '../asset-download.js';
 import { assetURL } from '../asset-url.js';
 import { getMaterialSlots, getTextureOwners } from './woodland-materials.js';
 
@@ -243,8 +242,6 @@ export function showMaterialInspector(host, options = {}) {
     mode = 'material',
     texturePath = '',
     sourceHref,
-    modelSourceHref,
-    editableSourceHref,
   } = options;
   const textureMode = mode === 'texture';
   const slots = model && path ? getMaterialSlots(model, path) : [];
@@ -490,18 +487,6 @@ export function showMaterialInspector(host, options = {}) {
         choice.href = href;
         mapSourceLink.append(choice);
       }
-    }
-    const modelHrefValue = (textureMode ? modelSourceHref : sourceHref) || (model && path ? assetURL(path) : '');
-    if (modelHrefValue) {
-      mapSourceLink.append(createAssetDownload(
-        modelHrefValue, path.split('/').at(-1), 'Download model source', 'material-inspector__text-link',
-      ));
-    }
-    if (editableSourceHref) {
-      mapSourceLink.append(createAssetDownload(
-        editableSourceHref, decodeURIComponent(editableSourceHref.split('/').at(-1)),
-        'Download Blender source', 'material-inspector__text-link',
-      ));
     }
   }
 

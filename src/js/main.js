@@ -41,6 +41,7 @@ const element = (tag, className, content) => {
 const tree = document.querySelector('#tree');
 const breadcrumbs = document.querySelector('#breadcrumbs');
 const title = document.querySelector('#title');
+const headingDownloads = document.querySelector('[data-heading-downloads]');
 const details = document.querySelector('#details');
 const panel = document.querySelector('#panel');
 const sidebar = document.querySelector('#folder-drawer');
@@ -405,6 +406,17 @@ function inspectorStrip(file, asset, { modelsOnly = false, currentPath = file.pa
   return strip;
 }
 
+function showHeadingDownloads(file, asset, label = 'Download source') {
+  headingDownloads.append(createAssetDownload(assetURL(file.path), file.filename, label, 'asset-source-link'));
+  const editableSource = asset?.folder && asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend');
+  if (editableSource) {
+    headingDownloads.append(createAssetDownload(
+      assetURL(editableSource.path), editableSource.filename, `Download ${editableSource.filename}`, 'asset-source-link',
+    ));
+  }
+  headingDownloads.hidden = false;
+}
+
 function showFile(file, asset, route = {}) {
   currentFolder = undefined;
   folderControls.hidden = true;
@@ -416,8 +428,10 @@ function showFile(file, asset, route = {}) {
     title.textContent !== file.filename ? file.filename : '',
   ].filter(Boolean).join(' · ');
   const url = assetURL(file.path);
-  const source = createAssetDownload(url, file.filename, 'Download source', 'asset-source-link');
   const isModel = modelTypes.has(file.type);
+  const hasHeadingDownload = isModel || file.type === 'blend';
+  if (hasHeadingDownload) showHeadingDownloads(file, isModel ? asset : undefined);
+  const source = hasHeadingDownload ? null : createAssetDownload(url, file.filename, 'Download source', 'asset-source-link');
   const layout = isModel || asset ? element('div', 'model-inspector') : null;
   let railDetails;
   let stage;
@@ -427,19 +441,7 @@ function showFile(file, asset, route = {}) {
     rail.setAttribute('aria-label', 'Asset inspector');
     railDetails = element('div', 'model-inspector__details');
     rail.append(railDetails);
-    const editableSource = asset?.folder && isModel
-      ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
-      : null;
-    if (editableSource) {
-      const actions = element('div', 'model-inspector__source-actions');
-      const editable = createAssetDownload(
-        assetURL(editableSource.path), editableSource.filename, `Download ${editableSource.filename}`, 'asset-source-link',
-      );
-      actions.append(source, editable);
-      rail.append(actions);
-    } else {
-      rail.append(source);
-    }
+    if (source) rail.append(source);
     layout.append(stage);
     const strip = inspectorStrip(file, asset);
     if (strip) layout.append(strip);
@@ -513,7 +515,7 @@ function showFile(file, asset, route = {}) {
       ? 'Open this master in Blender. To preview it here, open a GLB, glTF, FBX, or OBJ export.'
       : 'Open the source file to inspect it.';
   }
-  if (!layout) {
+  if (!layout && source) {
     const associatedAsset = assetsByFile.get(file.path);
     if (textureTypes.has(file.type)) {
       const actions = element('div', 'asset-preview__actions');
@@ -535,6 +537,7 @@ function showMaterialInspectorView(file, asset, route) {
   folderControls.hidden = true;
   filterStatus.textContent = '';
   const mode = route.view;
+  if (mode === 'material') showHeadingDownloads(file, asset, 'Download model source');
   title.textContent = file.name;
   details.textContent = mode === 'material'
     ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
@@ -597,6 +600,7 @@ function showMaterialInspectorView(file, asset, route) {
         if (ownerFile) selectedSlot = owner.slot;
       }
       if (ownerFile) {
+        if (mode === 'texture') showHeadingDownloads(ownerFile, undefined, 'Download model source');
         try {
           model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type);
           woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path);
@@ -614,9 +618,6 @@ function showMaterialInspectorView(file, asset, route) {
         if (model) disposeModel(model);
         return;
       }
-      const editableSource = mode === 'material' && asset?.folder
-        ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
-        : undefined;
       const inspectorCleanup = inspectorModule.showMaterialInspector(host, {
         model,
         path: selectedOwnerPath,
@@ -627,8 +628,6 @@ function showMaterialInspectorView(file, asset, route) {
         mode,
         texturePath: mode === 'texture' ? file.path : undefined,
         sourceHref: assetURL(file.path),
-        modelSourceHref: mode === 'texture' && ownerFile ? assetURL(ownerFile.path) : undefined,
-        editableSourceHref: editableSource ? assetURL(editableSource.path) : undefined,
       });
       const modelStrip = asset?.folder
         ? inspectorStrip(file, asset, {
@@ -657,24 +656,16 @@ function showMaterialInspectorView(file, asset, route) {
         : `Texture inspector failed. ${error.message}`;
       const preview = element('div', 'asset-preview asset-preview--message', message);
       const actions = element('div', 'asset-preview__actions');
-      const download = createAssetDownload(
-        assetURL(file.path), file.filename, mode === 'material' ? 'Download model source' : 'Download source map', 'asset-source-link',
-      );
-      actions.append(download);
+      if (mode === 'texture') {
+        actions.append(createAssetDownload(
+          assetURL(file.path), file.filename, 'Download source map', 'asset-source-link',
+        ));
+      }
       const targetPath = selectedOwnerPath || route.owner || (mode === 'material' ? file.path : undefined);
       if (targetPath) {
         const back = element('a', 'asset-source-link', 'Back to model');
         back.href = modelHref(selectedSlot, targetPath);
         actions.append(back);
-      }
-      const editableSource = mode === 'material' && asset?.folder
-        ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
-        : undefined;
-      if (editableSource) {
-        const editable = createAssetDownload(
-          assetURL(editableSource.path), editableSource.filename, `Download ${editableSource.filename}`, 'asset-source-link',
-        );
-        actions.append(editable);
       }
       host.replaceChildren(preview, actions);
       const modelStrip = asset?.folder
@@ -718,6 +709,8 @@ function currentRoute() {
 function render() {
   cleanup?.();
   cleanup = undefined;
+  headingDownloads.replaceChildren();
+  headingDownloads.hidden = true;
   const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
   const route = currentRoute();
   const { path: current, asset: scopedAsset } = route;

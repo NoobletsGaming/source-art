@@ -142,17 +142,6 @@
     }
   }
 
-  &__source-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-block-start: auto;
-
-    .asset-source-link {
-      margin: 0;
-    }
-  }
-
   &__details:not(:empty) {
     margin-block-end: 14px;
   }
