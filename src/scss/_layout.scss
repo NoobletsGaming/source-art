@@ -19,9 +19,14 @@
     color: inherit;
   }
 
-  &__name {
-    font: 600 26px/1.1 $font-display;
-    white-space: nowrap;
+  &__wordmark {
+    display: block;
+    width: 110px;
+    height: 50px;
+
+    &--light {
+      display: none;
+    }
   }
 
   &__folders,
@@ -83,6 +88,26 @@
     font: 12px $font-body;
     text-align: center;
   }
+}
+
+@mixin light-wordmark {
+  .site-header__wordmark--dark {
+    display: none;
+  }
+
+  .site-header__wordmark--light {
+    display: block;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include light-wordmark;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include light-wordmark;
 }
 
 .sh-trim {
@@ -159,10 +184,6 @@
 
     &__brand {
       gap: 6px;
-    }
-
-    &__name {
-      font-size: 17px;
     }
 
     &__folders {
