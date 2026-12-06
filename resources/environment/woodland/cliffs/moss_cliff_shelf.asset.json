@@ -1,0 +1,16 @@
+{
+  "id": "woodland.moss_cliff_shelf",
+  "display_name": "Moss Cliff Shelf",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "moss_cliff_shelf.glb",
+    "fbx": "SM_Valley_MossCliffShelf.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/moss_cliff_shelf.glb"
+}

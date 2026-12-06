@@ -1,0 +1,16 @@
+{
+  "id": "woodland.moss_promontory",
+  "display_name": "Moss Promontory",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "moss_promontory.glb",
+    "fbx": "SM_Valley_MossPromontory.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/moss_promontory.glb"
+}

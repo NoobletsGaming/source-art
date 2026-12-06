@@ -1,0 +1,16 @@
+{
+  "id": "woodland.creek_boulder_stepped_flank",
+  "display_name": "Creek Boulder Stepped Flank",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "creek_boulder_stepped_flank.glb",
+    "fbx": "SM_Valley_CreekBoulder_SteppedFlank.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/creek_boulder_stepped_flank.glb"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "woodland.creek_boulder_offset_bluff",
+  "display_name": "Creek Boulder Offset Bluff",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "creek_boulder_offset_bluff.glb",
+    "fbx": "SM_Valley_CreekBoulder_OffsetBluff.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/creek_boulder_offset_bluff.glb"
+}

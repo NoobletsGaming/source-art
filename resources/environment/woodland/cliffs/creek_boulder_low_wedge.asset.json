@@ -1,0 +1,16 @@
+{
+  "id": "woodland.creek_boulder_low_wedge",
+  "display_name": "Creek Boulder Low Wedge",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "creek_boulder_low_wedge.glb",
+    "fbx": "SM_Valley_CreekBoulder_LowWedge.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/creek_boulder_low_wedge.glb"
+}

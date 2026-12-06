@@ -1,0 +1,16 @@
+{
+  "id": "woodland.creeping_moss_boulder",
+  "display_name": "Creeping Moss Boulder",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "creeping_moss_boulder.glb",
+    "fbx": "SM_Valley_CreepingMossBoulder.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/creeping_moss_boulder.glb"
+}

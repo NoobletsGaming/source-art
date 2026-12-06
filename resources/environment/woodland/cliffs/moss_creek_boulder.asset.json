@@ -1,0 +1,16 @@
+{
+  "id": "woodland.moss_creek_boulder",
+  "display_name": "Moss Creek Boulder",
+  "family": "cliffs",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "moss_creek_boulder.glb",
+    "fbx": "SM_Valley_MossCreekBoulder.fbx"
+  },
+  "contents": {
+    "sources": [
+      "ValleyCliffs.blend"
+    ]
+  },
+  "game_model": "valley_cliffs/moss_creek_boulder.glb"
+}
