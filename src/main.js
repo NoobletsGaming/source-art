@@ -1,5 +1,6 @@
 import inventory from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
+import { createIcon, ChevronRight } from './icons.js';
 import './scss/style.scss';
 
 const element = (tag, className, content) => {
@@ -103,7 +104,11 @@ function showFolder(folder) {
   details.textContent = count + ' ' + (count === 1 ? 'folder' : 'folders') + ' · ' + folder.files.length + ' files';
   if (count) {
     const list = element('div', 'folder-list');
-    for (const child of folder.folders) list.append(link(child.name, child.path, 'folder-card'));
+    for (const child of folder.folders) {
+      const card = link(child.name, child.path, 'folder-card');
+      card.prepend(createIcon(ChevronRight, 'folder-card__icon'));
+      list.append(card);
+    }
     panel.append(list);
   }
   if (folder.files.length) {

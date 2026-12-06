@@ -21,6 +21,7 @@
     "vite": "8.4.1"
   },
   "dependencies": {
+    "lucide": "1.88.0",
     "three": "0.187.0"
   },
   "allowScripts": {

@@ -66,10 +66,12 @@
   font-size: 14px;
   font-weight: 650;
 
-  &::before {
-    margin-right: 9px;
+  &__icon {
+    width: 10px;
+    height: 14px;
+    margin-right: 6px;
     color: $color-folder-marker;
-    content: '▸';
+    vertical-align: -0.15em;
   }
 
   &:hover {

@@ -20,6 +20,12 @@ a {
   text-decoration: none;
 }
 
+.icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+}
+
 [aria-current='location'] {
   color: $color-current;
   font-weight: 700;
