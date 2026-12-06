@@ -1,5 +1,6 @@
 import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
+import { formatAudioDuration, readAudioDuration } from './audio-duration.js';
 import { countValidChildren, isWavFile } from './folder-count.js';
 import {
   AudioLines,
@@ -231,7 +232,16 @@ function fileRow(file) {
   const text = element('span', 'file-row__text');
   text.append(element('strong', 'file-row__name', file.name));
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
-  row.append(text, element('span', 'file-row__format', file.type.toUpperCase()));
+  const format = element('span', 'file-row__format', file.type.toUpperCase());
+  row.append(text, format);
+  if (audioTypes.has(file.type)) {
+    readAudioDuration(assetURL(file.path)).then(milliseconds => {
+      if (milliseconds === null || !format.isConnected) return;
+      const duration = element('time', 'file-row__duration', formatAudioDuration(milliseconds));
+      duration.dateTime = `PT${milliseconds / 1000}S`;
+      format.append(' ', duration);
+    });
+  }
   return row;
 }
 

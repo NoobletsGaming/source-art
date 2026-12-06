@@ -595,8 +595,16 @@
   }
 
   &__format {
+    display: inline-flex;
     flex: none;
+    align-items: baseline;
+    gap: 8px;
     margin-inline-start: auto;
+  }
+
+  &__duration {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 }
 
