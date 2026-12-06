@@ -115,7 +115,7 @@ function FolderListingDemo({
   const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
     setFilterStatus(hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '');
   }, []);
-  const labels = [...new Set(folder.files.flatMap(file => file.tags || []))];
+  const labels = folder.files.flatMap(file => file.tags || []);
 
   return (
     <section className="folder-controls-guide__listing-demo" aria-label={title}>

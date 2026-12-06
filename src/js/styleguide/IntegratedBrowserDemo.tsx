@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { StructuredAsset } from '../inventory-types';
+import type { BrowserFolder } from '../domain/asset-index';
 import { FolderControls } from '../components/FolderControls';
 import type { FolderView } from '../components/FolderControls';
 import { FolderListings } from '../components/listings/FolderListings';
@@ -25,22 +26,12 @@ export interface IntegratedBrowserDemoProps {
 
 export function IntegratedBrowserDemo({ route, navigationOpen }: IntegratedBrowserDemoProps) {
   const [view, setView] = useState<FolderView>('grid');
-  const [filter, setFilter] = useState('');
-  const [selectedTags, setSelectedTags] = useState<Set<string>>(() => new Set());
-  const [filterStatus, setFilterStatus] = useState('');
+  const routeKey = route.selectedFilePath
+    ? `file:${route.selectedFilePath}`
+    : `folder:${route.folderPath}`;
   const currentFolder = fixtureFolders.get(route.folderPath) ?? fixtureRoot;
   const currentPath = route.selectedFilePath ?? currentFolder.path;
   const selectedFile = route.selectedFilePath ? fixtureFiles.get(route.selectedFilePath) : undefined;
-
-  useEffect(() => {
-    setFilter('');
-    setSelectedTags(new Set());
-  }, [route.folderPath]);
-
-  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
-    setFilterStatus(hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '');
-  }, []);
-
   const selectedFileStatus = selectedFile
     ? `Selected fixture: ${selectedFile.name} (${selectedFile.path})`
     : '';
@@ -80,32 +71,12 @@ export function IntegratedBrowserDemo({ route, navigationOpen }: IntegratedBrows
         </aside>
 
         <div className="folder-controls-guide__contents">
-          <div className="folder-controls-guide__listing-toolbar">
-            <div className="folder-controls-guide__toolbar">
-              <FolderControls
-                view={view}
-                filter={filter}
-                onViewChange={setView}
-                onFilterChange={setFilter}
-              />
-            </div>
-            <TagFilter
-              labels={currentFolder.files.flatMap(file => [...new Set(file.tags || [])])}
-              selectedTags={selectedTags}
-              getKind={currentFolder.path === 'audio/sfx' ? soundTagKind : undefined}
-              onChange={setSelectedTags}
-            />
-          </div>
-          <p className="folder-controls__status" role="status" aria-live="polite">{filterStatus}</p>
-          {selectedFileStatus && <p className="folder-controls-guide__selection" role="status">{selectedFileStatus}</p>}
-          <FolderListings
-            folder={currentFolder}
+          <FixtureRouteControls
+            routeKey={routeKey}
+            currentFolder={currentFolder}
+            selectedFileStatus={selectedFileStatus}
             view={view}
-            filter={filter}
-            selectedTags={selectedTags}
-            href={guideHref}
-            assetURL={fixtureAssetURL}
-            onVisibleCountChange={reportVisibleCount}
+            onViewChange={setView}
           />
         </div>
       </div>
@@ -114,5 +85,74 @@ export function IntegratedBrowserDemo({ route, navigationOpen }: IntegratedBrows
         Use Tab to reach controls and links. Press Enter or Space to change a view or expand a folder. Search from the page header, then use an ordinary section anchor without changing the selected fixture route.
       </p>
     </section>
+  );
+}
+
+function FixtureRouteControls({
+  routeKey,
+  currentFolder,
+  selectedFileStatus,
+  view,
+  onViewChange,
+}: {
+  routeKey: string;
+  currentFolder: BrowserFolder;
+  selectedFileStatus: string;
+  view: FolderView;
+  onViewChange: (view: FolderView) => void;
+}) {
+  const [filterState, setFilterState] = useState(() => ({
+    routeKey,
+    filter: '',
+    selectedTags: new Set<string>(),
+    filterStatus: '',
+  }));
+  if (filterState.routeKey !== routeKey) {
+    // Reset route-scoped filters before committing the new fixture route.
+    setFilterState({ routeKey, filter: '', selectedTags: new Set<string>(), filterStatus: '' });
+  }
+  const { filter, selectedTags, filterStatus } = filterState;
+  const setFilter = (nextFilter: string) => {
+    setFilterState(previous => previous.routeKey === routeKey
+      ? { ...previous, filter: nextFilter }
+      : previous);
+  };
+  const setSelectedTags = (nextTags: Set<string>) => {
+    setFilterState(previous => previous.routeKey === routeKey
+      ? { ...previous, selectedTags: nextTags }
+      : previous);
+  };
+  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
+    const filterStatus = hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
+    setFilterState(previous => previous.routeKey === routeKey
+      ? { ...previous, filterStatus }
+      : previous);
+  }, [routeKey]);
+
+  return (
+    <>
+      <div className="folder-controls-guide__listing-toolbar">
+        <div className="folder-controls-guide__toolbar">
+          <FolderControls view={view} filter={filter} onViewChange={onViewChange} onFilterChange={setFilter} />
+        </div>
+        <TagFilter
+          labels={currentFolder.files.flatMap(file => file.tags || [])}
+          selectedTags={selectedTags}
+          getKind={currentFolder.path === 'audio/sfx' ? soundTagKind : undefined}
+          onChange={setSelectedTags}
+        />
+      </div>
+      <p className="folder-controls__status" role="status" aria-live="polite">{filterStatus}</p>
+      {selectedFileStatus && <p className="folder-controls-guide__selection" role="status">{selectedFileStatus}</p>}
+      <FolderListings
+        folder={currentFolder}
+        view={view}
+        filter={filter}
+        selectedTags={selectedTags}
+        href={guideHref}
+        assetURL={fixtureAssetURL}
+        onVisibleCountChange={reportVisibleCount}
+      />
+    </>
   );
 }
