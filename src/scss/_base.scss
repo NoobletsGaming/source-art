@@ -28,6 +28,11 @@ select {
   font: inherit;
 }
 
+input::placeholder {
+  color: $color-muted;
+  opacity: 1;
+}
+
 button {
   color: inherit;
 }

@@ -1,6 +1,8 @@
 import { createIcon, Moon, Sun } from './icons.js';
 
 const storageKey = 'asset-browser-theme';
+const themeColor = document.querySelector('meta[name="theme-color"]');
+const siteHeader = document.querySelector('.site-header');
 
 export function mountTheme(button) {
   const preference = window.matchMedia('(prefers-color-scheme: dark)');
@@ -16,6 +18,8 @@ export function mountTheme(button) {
     const theme = chosenTheme || (preference.matches ? 'dark' : 'light');
     if (chosenTheme) document.documentElement.dataset.theme = chosenTheme;
     else delete document.documentElement.dataset.theme;
+    const headerColor = siteHeader && getComputedStyle(siteHeader).backgroundColor;
+    if (headerColor) themeColor?.setAttribute('content', headerColor);
     const label = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`;
     button.setAttribute('aria-label', label);
     button.title = label;
