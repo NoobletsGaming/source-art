@@ -784,7 +784,7 @@
     max-height: min(726px, calc(65vh + 24px));
     overflow: hidden auto;
     padding: 8px;
-    border: 2px dashed $color-folder-marker;
+    border: 2px dashed color-mix(in srgb, var(--palette-coral) 55%, $color-parchment);
     border-radius: 10px;
     background: $color-parchment;
     box-shadow: 0 0 0 3px $color-parchment;
