@@ -104,10 +104,11 @@ function createInspector(
   materialHref,
   textureHref,
   onSelectSlot,
+  ownedSections,
 ) {
-  if (!inspector) return { sections: [], syncMaterialDimensions: () => {} };
+  ownedSections.length = 0;
+  if (!inspector) return { syncMaterialDimensions: () => {} };
 
-  const sections = [];
   const slotsByMaterial = new Map(materialSlots.map(slot => [slot.material, slot]));
   const materials = materialNames(facts.materials).map(entry => ({
     ...entry,
@@ -119,7 +120,7 @@ function createInspector(
   const materialList = element('ul', 'model-inspector__material-list');
   const materialDetails = element('div', 'model-inspector__material-details');
   materialsSection.append(materialList, materialDetails);
-  sections.push(materialsSection);
+  ownedSections.push(materialsSection);
 
   const selectedButtons = new Map();
   let selectedMaterial;
@@ -208,7 +209,7 @@ function createInspector(
   addFact(meshFacts, 'Unique materials', formatCount(facts.materials.length));
   addFact(meshFacts, 'File type', fileType.toUpperCase());
   meshSection.append(meshFacts);
-  sections.push(meshSection);
+  ownedSections.push(meshSection);
 
   const previewSection = createSection('Preview controls');
   const gridLabel = element('label', 'model-inspector__control');
@@ -301,11 +302,10 @@ function createInspector(
   keyboardGroups.append(orbitGroup, panGroup);
   keyboard.append(keyboardGroups);
   previewSection.append(keyboard);
-  sections.push(previewSection);
+  ownedSections.push(previewSection);
 
-  inspector.append(...sections);
+  inspector.append(...ownedSections);
   return {
-    sections,
     syncMaterialDimensions() {
       if (!pendingMaterialSize) return;
       if (pendingMaterialSize.material !== selectedMaterial || !pendingMaterialSize.node.isConnected) {
@@ -357,253 +357,290 @@ export function showModel(host, options) {
     signal,
   } = options;
   if (!host || signal?.aborted) return () => {};
-  const viewport = element('div', 'model-inspector__viewport');
-  const toolbar = element('div', 'model-inspector__stage-toolbar');
-  const modeGroup = element('div', 'model-inspector__stage-group');
-  const viewGroup = element('div', 'model-inspector__stage-group');
-  const shaded = button('Shaded', 'model-inspector__button');
-  const wireframe = button('Wireframe', 'model-inspector__button');
-  shaded.setAttribute('aria-pressed', 'true');
-  wireframe.setAttribute('aria-pressed', 'false');
-  shaded.disabled = true;
-  wireframe.disabled = true;
-  const status = element('span', 'model-inspector__stage-status', 'Loading model…');
-  status.setAttribute('role', 'status');
-  modeGroup.append(shaded, wireframe, status);
-
-  const fit = button('Fit view', 'model-inspector__button');
-  const zoomOut = button('−', 'model-inspector__button', 'Zoom out');
-  const zoomIn = button('+', 'model-inspector__button', 'Zoom in');
-  fit.disabled = true;
-  zoomOut.disabled = true;
-  zoomIn.disabled = true;
-  viewGroup.append(fit, zoomOut, zoomIn);
-  toolbar.append(modeGroup, viewGroup);
-
-  const gestureHelp = element('p', 'model-inspector__gesture-help', 'Drag to orbit · Scroll or pinch to zoom · Right-drag or two-finger drag to pan.');
-  host.append(toolbar, viewport, gestureHelp);
-
+  let viewport;
+  let toolbar;
+  let gestureHelp;
   let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  } catch {
-    status.textContent = 'WebGL is unavailable in this browser.';
-    gestureHelp.hidden = true;
-    return bindCleanupToSignal(() => {
-      viewport.remove();
-      toolbar.remove();
-      gestureHelp.remove();
-    }, signal);
-  }
-
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.domElement.className = 'model-inspector__canvas';
-  renderer.domElement.setAttribute('aria-label', 'Interactive 3D model preview. Use the stage controls or the orbit and pan controls in the details rail.');
-  renderer.domElement.tabIndex = 0;
-  viewport.append(renderer.domElement);
-
-  const scene = new THREE.Scene();
-  const hemisphere = new THREE.HemisphereLight(0xfff2dd, 0x819781, 2.6);
-  const key = new THREE.DirectionalLight(0xffe8bd, 2.4);
-  key.position.set(4, 7, 5);
-  scene.add(hemisphere, key);
-
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 1000);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  const grid = new THREE.GridHelper(6, 16, 0x81958a, 0x405750);
-  scene.add(grid);
-
+  let scene;
+  let camera;
+  let controls;
+  let grid;
+  let resize;
   let model;
   let mixer;
   let wireframeControl;
+  let listenerController;
+  let loadController;
+  let status;
+  let failureStatus;
   let disposed = false;
   let previousTime;
-  let fitView = () => {};
-  let zoom = () => {};
-  let orbit = () => {};
-  let pan = () => {};
   let syncMaterialDimensions = () => {};
-  const listenerController = new AbortController();
-  const loadController = new AbortController();
   const inspectorSections = [];
-  const listen = (target, event, callback) => {
-    target.addEventListener(event, callback, { signal: listenerController.signal });
-  };
-
-  listen(shaded, 'click', () => {
-    if (!wireframeControl) return;
-    wireframeControl.set(false);
-    shaded.setAttribute('aria-pressed', 'true');
-    wireframe.setAttribute('aria-pressed', 'false');
-  });
-  listen(wireframe, 'click', () => {
-    if (!wireframeControl?.supported) return;
-    wireframeControl.set(true);
-    shaded.setAttribute('aria-pressed', 'false');
-    wireframe.setAttribute('aria-pressed', 'true');
-  });
-  listen(fit, 'click', () => fitView());
-  listen(zoomOut, 'click', () => zoom(1.25));
-  listen(zoomIn, 'click', () => zoom(0.8));
-
-  const resizeViewport = () => {
-    const { clientWidth: width, clientHeight: height } = viewport;
-    if (!width || !height) return;
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setSize(width, height, false);
-  };
-  const resize = new ResizeObserver(resizeViewport);
-  resize.observe(viewport);
-  resizeViewport();
-
-  renderer.setAnimationLoop(time => {
-    if (previousTime !== undefined) mixer?.update(Math.max(0, Math.min((time - previousTime) / 1000, 0.05)));
-    previousTime = time;
-    controls.update();
-    syncMaterialDimensions();
-    renderer.render(scene, camera);
-  });
-
-  const cleanup = () => {
-    if (disposed) return;
-    disposed = true;
-    loadController.abort();
-    resize.disconnect();
-    renderer.setAnimationLoop(null);
-    controls.dispose();
-    syncMaterialDimensions = () => {};
-    listenerController.abort();
-    mixer?.stopAllAction();
-    if (model) {
-      mixer?.uncacheRoot(model);
-      wireframeControl?.set(false);
-      scene.remove(model);
-      disposeModel(model);
+  const safely = action => {
+    try {
+      action();
+    } catch {
+      // Continue cleaning the rest of the viewer after a teardown failure.
     }
-    grid.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
-    for (const section of inspectorSections) section.remove();
-    viewport.remove();
-    toolbar.remove();
-    gestureHelp.remove();
   };
-
-  loadModel(url, type, { signal: loadController.signal }).then(loaded => {
+  const cleanup = () => {
     if (disposed) {
-      disposeModel(loaded);
+      safely(() => failureStatus?.remove());
       return;
     }
-    model = loaded;
-    applyWoodlandMaterials(model, path);
-    const facts = inspectModel(model);
-    const materialSlots = getMaterialSlots(model, path);
-    wireframeControl = createWireframeControl(facts.materials);
-    wireframeControl.set(false);
+    disposed = true;
+    safely(() => loadController?.abort());
+    safely(() => resize?.disconnect());
+    safely(() => renderer?.setAnimationLoop(null));
+    safely(() => controls?.dispose());
+    syncMaterialDimensions = () => {};
+    safely(() => listenerController?.abort());
+    safely(() => mixer?.stopAllAction());
+    const ownedModel = model;
+    model = undefined;
+    if (ownedModel) {
+      safely(() => mixer?.uncacheRoot(ownedModel));
+      safely(() => wireframeControl?.set(false));
+      safely(() => scene?.remove(ownedModel));
+      safely(() => disposeModel(ownedModel));
+    }
+    safely(() => grid?.dispose());
+    safely(() => renderer?.dispose());
+    safely(() => renderer?.forceContextLoss());
+    for (const section of inspectorSections) safely(() => section.remove());
+    safely(() => viewport?.remove());
+    safely(() => toolbar?.remove());
+    safely(() => gestureHelp?.remove());
+  };
 
-    const bounds = new THREE.Box3().setFromObject(model, true);
-    const hasBounds = !bounds.isEmpty();
-    let center = new THREE.Vector3();
-    let radius = 0.001;
-    if (hasBounds) {
-      center = bounds.getCenter(new THREE.Vector3());
-      radius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius, 0.001);
-      camera.near = Math.max(radius / 1000, 0.00001);
-      camera.far = radius * 150;
+  try {
+    viewport = element('div', 'model-inspector__viewport');
+    toolbar = element('div', 'model-inspector__stage-toolbar');
+    const modeGroup = element('div', 'model-inspector__stage-group');
+    const viewGroup = element('div', 'model-inspector__stage-group');
+    const shaded = button('Shaded', 'model-inspector__button');
+    const wireframe = button('Wireframe', 'model-inspector__button');
+    shaded.setAttribute('aria-pressed', 'true');
+    wireframe.setAttribute('aria-pressed', 'false');
+    shaded.disabled = true;
+    wireframe.disabled = true;
+    status = element('span', 'model-inspector__stage-status', 'Loading model…');
+    status.setAttribute('role', 'status');
+    modeGroup.append(shaded, wireframe, status);
+
+    const fit = button('Fit view', 'model-inspector__button');
+    const zoomOut = button('−', 'model-inspector__button', 'Zoom out');
+    const zoomIn = button('+', 'model-inspector__button', 'Zoom in');
+    fit.disabled = true;
+    zoomOut.disabled = true;
+    zoomIn.disabled = true;
+    viewGroup.append(fit, zoomOut, zoomIn);
+    toolbar.append(modeGroup, viewGroup);
+
+    gestureHelp = element('p', 'model-inspector__gesture-help', 'Drag to orbit · Scroll or pinch to zoom · Right-drag or two-finger drag to pan.');
+    host.append(toolbar, viewport, gestureHelp);
+
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      status.textContent = 'WebGL is unavailable in this browser.';
+      gestureHelp.hidden = true;
+      return bindCleanupToSignal(cleanup, signal);
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.domElement.className = 'model-inspector__canvas';
+    renderer.domElement.setAttribute('aria-label', 'Interactive 3D model preview. Use the stage controls or the orbit and pan controls in the details rail.');
+    renderer.domElement.tabIndex = 0;
+    viewport.append(renderer.domElement);
+
+    scene = new THREE.Scene();
+    const hemisphere = new THREE.HemisphereLight(0xfff2dd, 0x819781, 2.6);
+    const key = new THREE.DirectionalLight(0xffe8bd, 2.4);
+    key.position.set(4, 7, 5);
+    scene.add(hemisphere, key);
+
+    camera = new THREE.PerspectiveCamera(38, 1, 0.01, 1000);
+    controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    grid = new THREE.GridHelper(6, 16, 0x81958a, 0x405750);
+    scene.add(grid);
+
+    let fitView = () => {};
+    let zoom = () => {};
+    let orbit = () => {};
+    let pan = () => {};
+    listenerController = new AbortController();
+    loadController = new AbortController();
+    const listen = (target, event, callback) => {
+      target.addEventListener(event, callback, { signal: listenerController.signal });
+    };
+
+    listen(shaded, 'click', () => {
+      if (!wireframeControl) return;
+      wireframeControl.set(false);
+      shaded.setAttribute('aria-pressed', 'true');
+      wireframe.setAttribute('aria-pressed', 'false');
+    });
+    listen(wireframe, 'click', () => {
+      if (!wireframeControl?.supported) return;
+      wireframeControl.set(true);
+      shaded.setAttribute('aria-pressed', 'false');
+      wireframe.setAttribute('aria-pressed', 'true');
+    });
+    listen(fit, 'click', () => fitView());
+    listen(zoomOut, 'click', () => zoom(1.25));
+    listen(zoomIn, 'click', () => zoom(0.8));
+
+    const resizeViewport = () => {
+      const { clientWidth: width, clientHeight: height } = viewport;
+      if (!width || !height) return;
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      controls.maxDistance = radius * 25;
-      controls.minDistance = radius * 0.05;
-      grid.scale.setScalar(radius * 0.75);
-      grid.position.set(center.x, bounds.min.y - radius * 0.015, center.z);
-      scene.add(model);
+      renderer.setSize(width, height, false);
+    };
+    resize = new ResizeObserver(resizeViewport);
+    resize.observe(viewport);
+    resizeViewport();
 
-      fitView = () => {
-        const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-        const viewAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
-        const distance = radius / Math.sin(viewAngle) * 1.12;
-        controls.target.copy(center);
-        camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.58, 1.35).normalize(), distance);
-        controls.update();
-      };
+    renderer.setAnimationLoop(time => {
+      if (previousTime !== undefined) mixer?.update(Math.max(0, Math.min((time - previousTime) / 1000, 0.05)));
+      previousTime = time;
+      controls.update();
+      syncMaterialDimensions();
+      renderer.render(scene, camera);
+    });
 
-      zoom = factor => {
-        const offset = camera.position.clone().sub(controls.target);
-        const distance = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
-        if (!offset.lengthSq()) offset.set(0, 0, 1);
-        camera.position.copy(controls.target).add(offset.normalize().multiplyScalar(distance));
-        controls.update();
-      };
+    let modelLoaded = false;
+    loadModel(url, type, { signal: loadController.signal }).then(loaded => {
+      if (disposed) {
+        disposeModel(loaded);
+        return;
+      }
+      modelLoaded = true;
+      model = loaded;
+      applyWoodlandMaterials(model, path);
+      const facts = inspectModel(model);
+      const materialSlots = getMaterialSlots(model, path);
+      wireframeControl = createWireframeControl(facts.materials);
+      wireframeControl.set(false);
 
-      orbit = (horizontal, vertical) => {
-        const offset = camera.position.clone().sub(controls.target);
-        const spherical = new THREE.Spherical().setFromVector3(offset);
-        spherical.theta += horizontal * THREE.MathUtils.degToRad(15);
-        const polarLimit = 0.01;
-        spherical.phi = THREE.MathUtils.clamp(
-          spherical.phi + vertical * THREE.MathUtils.degToRad(12),
-          Math.max(controls.minPolarAngle, polarLimit),
-          Math.min(controls.maxPolarAngle, Math.PI - polarLimit),
-        );
-        camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
-        camera.lookAt(controls.target);
-        controls.update();
-      };
+      const bounds = new THREE.Box3().setFromObject(model, true);
+      const hasBounds = !bounds.isEmpty();
+      let center = new THREE.Vector3();
+      let radius = 0.001;
+      if (hasBounds) {
+        center = bounds.getCenter(new THREE.Vector3());
+        radius = Math.max(bounds.getBoundingSphere(new THREE.Sphere()).radius, 0.001);
+        camera.near = Math.max(radius / 1000, 0.00001);
+        camera.far = radius * 150;
+        camera.updateProjectionMatrix();
+        controls.maxDistance = radius * 25;
+        controls.minDistance = radius * 0.05;
+        grid.scale.setScalar(radius * 0.75);
+        grid.position.set(center.x, bounds.min.y - radius * 0.015, center.z);
+        scene.add(model);
 
-      pan = (horizontal, vertical) => {
-        camera.updateMatrixWorld();
-        const distance = camera.position.distanceTo(controls.target);
-        const amount = distance * 0.08;
-        const translation = new THREE.Vector3()
-          .addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), horizontal * amount)
-          .addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), vertical * amount);
-        camera.position.add(translation);
-        controls.target.add(translation);
-        controls.update();
-      };
+        fitView = () => {
+          const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+          const viewAngle = Math.min(halfFov, Math.atan(Math.tan(halfFov) * camera.aspect));
+          const distance = radius / Math.sin(viewAngle) * 1.12;
+          controls.target.copy(center);
+          camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.58, 1.35).normalize(), distance);
+          controls.update();
+        };
 
-      fitView();
-      fit.disabled = false;
-      zoomOut.disabled = false;
-      zoomIn.disabled = false;
-    }
+        zoom = factor => {
+          const offset = camera.position.clone().sub(controls.target);
+          const distance = THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance);
+          if (!offset.lengthSq()) offset.set(0, 0, 1);
+          camera.position.copy(controls.target).add(offset.normalize().multiplyScalar(distance));
+          controls.update();
+        };
 
-    shaded.disabled = facts.meshes === 0 || facts.materials.length === 0;
-    wireframe.disabled = !wireframeControl.supported || facts.meshes === 0;
-    if (facts.meshes === 0 || !hasBounds) {
-      status.textContent = 'This file contains no renderable mesh.';
-    } else status.textContent = '';
+        orbit = (horizontal, vertical) => {
+          const offset = camera.position.clone().sub(controls.target);
+          const spherical = new THREE.Spherical().setFromVector3(offset);
+          spherical.theta += horizontal * THREE.MathUtils.degToRad(15);
+          const polarLimit = 0.01;
+          spherical.phi = THREE.MathUtils.clamp(
+            spherical.phi + vertical * THREE.MathUtils.degToRad(12),
+            Math.max(controls.minPolarAngle, polarLimit),
+            Math.min(controls.maxPolarAngle, Math.PI - polarLimit),
+          );
+          camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
+          camera.lookAt(controls.target);
+          controls.update();
+        };
 
-    const hasAnimations = Array.isArray(model.animations) && model.animations.length > 0;
-    if (hasAnimations) mixer = new THREE.AnimationMixer(model);
-    const inspectorState = createInspector(
-      inspector,
-      facts,
-      materialSlots,
-      type,
-      grid,
-      { hemisphere, key, originalHemisphere: hemisphere.intensity, originalKey: key.intensity },
-      { mixer, clips: hasAnimations ? model.animations : [] },
-      {
-        available: facts.meshes > 0 && hasBounds,
-        orbit: (...args) => orbit(...args),
-        pan: (...args) => pan(...args),
-      },
-      listenerController.signal,
-      slot,
-      materialHref,
-      textureHref,
-      onSelectSlot,
-    );
-    inspectorSections.push(...inspectorState.sections);
-    syncMaterialDimensions = inspectorState.syncMaterialDimensions;
-  }).catch(error => {
-    if (!disposed && error?.name !== 'AbortError') {
-      status.textContent = `Preview failed. ${error instanceof Error ? error.message : String(error)}`;
-    }
-  });
+        pan = (horizontal, vertical) => {
+          camera.updateMatrixWorld();
+          const distance = camera.position.distanceTo(controls.target);
+          const amount = distance * 0.08;
+          const translation = new THREE.Vector3()
+            .addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), horizontal * amount)
+            .addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), vertical * amount);
+          camera.position.add(translation);
+          controls.target.add(translation);
+          controls.update();
+        };
 
-  return bindCleanupToSignal(cleanup, signal);
+        fitView();
+        fit.disabled = false;
+        zoomOut.disabled = false;
+        zoomIn.disabled = false;
+      }
+
+      shaded.disabled = facts.meshes === 0 || facts.materials.length === 0;
+      wireframe.disabled = !wireframeControl.supported || facts.meshes === 0;
+      if (facts.meshes === 0 || !hasBounds) {
+        status.textContent = 'This file contains no renderable mesh.';
+      } else status.textContent = '';
+
+      const hasAnimations = Array.isArray(model.animations) && model.animations.length > 0;
+      if (hasAnimations) mixer = new THREE.AnimationMixer(model);
+      const inspectorState = createInspector(
+        inspector,
+        facts,
+        materialSlots,
+        type,
+        grid,
+        { hemisphere, key, originalHemisphere: hemisphere.intensity, originalKey: key.intensity },
+        { mixer, clips: hasAnimations ? model.animations : [] },
+        {
+          available: facts.meshes > 0 && hasBounds,
+          orbit: (...args) => orbit(...args),
+          pan: (...args) => pan(...args),
+        },
+        listenerController.signal,
+        slot,
+        materialHref,
+        textureHref,
+        onSelectSlot,
+        inspectorSections,
+      );
+      syncMaterialDimensions = inspectorState.syncMaterialDimensions;
+    }).catch(error => {
+      if (!disposed && error?.name !== 'AbortError') {
+        const message = `Preview failed. ${error instanceof Error ? error.message : String(error)}`;
+        if (!modelLoaded) {
+          status.textContent = message;
+          return;
+        }
+        safely(cleanup);
+        safely(() => {
+          failureStatus = element('p', 'model-inspector__gesture-help', message);
+          failureStatus.setAttribute('role', 'status');
+          host.append(failureStatus);
+        });
+      }
+    });
+
+    return bindCleanupToSignal(cleanup, signal);
+  } catch (error) {
+    safely(cleanup);
+    throw error;
+  }
 }
