@@ -286,7 +286,7 @@ function folderCard(folder, contactSheet = false) {
   if (contactSheet) {
     const heading = element('span', 'folder-card__heading');
     badge.textContent += conceptFiles.length === 1 ? ' file' : ' files';
-    heading.append(name, badge);
+    heading.append(createIcon(folderIcon(folder), 'folder-card__heading-icon'), name, badge);
     card.append(heading);
     if (previews.length || image) card.append(art);
   } else {

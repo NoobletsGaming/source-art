@@ -394,21 +394,36 @@
   }
 
   &--contact-sheet {
-    gap: 8px;
-    padding: 10px 14px;
+    gap: 10px;
+    padding: 12px 14px;
     border: 1px solid $color-folder-border;
-    background: $color-surface;
+    background: $color-parchment;
+    box-shadow: 0 3px 8px #30271f18;
     text-align: start;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       border-color: $color-card-hover;
+      box-shadow: 0 5px 14px #30271f25;
     }
   }
 
   &__heading {
     display: flex;
-    align-items: baseline;
-    gap: 12px;
+    align-items: center;
+    gap: 8px;
+
+    &:has(+ .folder-card__art) {
+      padding-bottom: 8px;
+      border-bottom: 1px solid $color-folder-border;
+    }
+  }
+
+  &__heading-icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: $color-folder-marker;
   }
 
   &--contact-sheet &__art,
