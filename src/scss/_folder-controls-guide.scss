@@ -1,9 +1,7 @@
 @use 'tokens' as *;
 
-.styleguide-page .site-header__guide-label {
-  margin-inline-start: auto;
-  color: $color-header-muted;
-  font-size: 13px;
+.styleguide-page .sh-trim {
+  margin-inline-start: 0;
 }
 
 .folder-controls-guide {
@@ -27,6 +25,224 @@
       color: $color-muted;
       line-height: 1.6;
     }
+  }
+
+  &__section-nav {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    margin-block: 24px 30px;
+    padding-block: 10px;
+    border-block: 1px solid $color-card-border;
+    background: $color-page;
+  }
+
+  &__section-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      padding: 7px 11px;
+      border: 1px solid $color-card-border;
+      border-radius: 6px;
+      background: $color-surface;
+      color: $color-text;
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+      white-space: nowrap;
+
+      &:hover {
+        border-color: $color-card-hover;
+        background: $color-surface-soft;
+      }
+
+      &:focus-visible {
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__section {
+    min-width: 0;
+    padding-block: clamp(28px, 5vw, 48px);
+    border-block-start: 1px solid $color-card-border;
+    scroll-margin-top: 72px;
+  }
+
+  &__section-header {
+    max-width: 780px;
+    margin-bottom: 18px;
+
+    h2 {
+      margin: 0 0 7px;
+      color: $color-ink;
+      font: 700 clamp(24px, 4vw, 32px) / 1.15 $font-display;
+      letter-spacing: -0.3px;
+    }
+  }
+
+  &__section-description {
+    max-width: 760px;
+    margin: 0;
+    color: $color-muted;
+    line-height: 1.55;
+  }
+
+  &__heading {
+    margin: 0 0 8px;
+    color: $color-ink;
+    font: 700 23px/1.2 $font-display;
+  }
+
+  &__samples,
+  &__component-grid,
+  &__listings {
+    display: grid;
+    align-items: start;
+    gap: 14px;
+  }
+
+  &__samples,
+  &__component-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+
+  &__sample {
+    display: flex;
+    min-width: 0;
+    min-height: 100%;
+    flex-direction: column;
+    gap: 14px;
+    padding: clamp(16px, 3vw, 22px);
+    border: 1px solid $color-card-border;
+    border-radius: 12px;
+    background: $color-surface;
+  }
+
+  &__sample-copy {
+    margin: 0;
+    color: $color-muted;
+    font-size: 13px;
+    line-height: 1.5;
+
+    h3 {
+      margin: 0 0 5px;
+      color: $color-ink;
+      font: 700 17px/1.25 $font-display;
+    }
+  }
+
+  &__type-samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 10px;
+  }
+
+  &__type-sample {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid $color-card-border;
+    border-radius: 8px;
+    background: $color-surface-soft;
+
+    p {
+      margin: 0;
+    }
+
+    p + p {
+      margin-top: 6px;
+    }
+  }
+
+  &__button-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__button-notes {
+    margin: 10px 0 0;
+    color: $color-muted;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  &__navigation-demo {
+    display: grid;
+    min-width: 0;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid $color-card-border;
+    border-radius: 12px;
+    background: $color-surface;
+    color: $color-text;
+  }
+
+  &__navigation-demo-tree {
+    min-width: 0;
+    height: 360px;
+    padding: 12px;
+    overflow: auto;
+    border: 1px solid $color-sidebar-border;
+    border-radius: 9px;
+    background: $color-sidebar;
+    color: $color-text;
+
+    .folder-tree {
+      height: 100%;
+      flex: none;
+    }
+  }
+
+  &__component-grid {
+    align-items: stretch;
+  }
+
+  &__listings {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  }
+
+  &__listing-demo {
+    min-width: 0;
+    padding: clamp(14px, 2.5vw, 20px);
+    border: 1px solid $color-card-border;
+    border-radius: 12px;
+    background: $color-surface;
+  }
+
+  &__listing-title {
+    margin: 0 0 12px;
+    color: $color-ink;
+    font: 700 19px/1.25 $font-display;
+  }
+
+  &__listing-toolbar {
+    margin-bottom: 10px;
+    padding: 10px;
+    border: 1px solid $color-card-border;
+    border-radius: 8px;
+    background: $color-surface-soft;
+
+    .folder-controls {
+      width: 100%;
+      margin: 0;
+    }
+  }
+
+  &__listing-status {
+    min-height: 1.4em;
+    margin: 0 0 10px;
+    color: $color-details;
+    font-size: 13px;
   }
 
   &__demo {
@@ -79,6 +295,10 @@
     }
   }
 
+  &__navigation--integrated {
+    min-height: 0;
+  }
+
   &__subheading {
     margin: 0 0 10px;
     color: $color-ink;
@@ -128,6 +348,10 @@
   .folder-controls-guide {
     width: min(100% - 24px, 1220px);
 
+    &__section-nav {
+      top: 0;
+    }
+
     &__browser {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -138,6 +362,32 @@
       .folder-tree {
         height: 250px;
       }
+    }
+
+    &__navigation-demo-tree {
+      height: 280px;
+
+      .folder-tree {
+        height: 100%;
+      }
+    }
+
+    &__navigation--integrated {
+      &[data-open='false'] {
+        display: none;
+      }
+
+      &[data-open='true'] {
+        display: block;
+      }
+
+      .folder-tree {
+        height: 250px;
+      }
+    }
+
+    &__listings {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

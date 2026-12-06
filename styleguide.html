@@ -16,23 +16,7 @@
   <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
 </head>
 <body class="styleguide-page">
-  <header class="site-header">
-    <a class="site-header__brand" href="./" aria-label="Strawberry Hollow asset browser">
-      <img class="site-header__wordmark site-header__wordmark--dark" src="./branding/strawberry-hollow-wordmark-dark.svg" alt="">
-      <img class="site-header__wordmark site-header__wordmark--light" src="./branding/strawberry-hollow-wordmark-light.svg" alt="">
-    </a>
-    <span class="site-header__guide-label">Component styleguide</span>
-    <button class="site-header__theme" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme"></button>
-  </header>
-  <div class="sh-trim" aria-hidden="true"></div>
-  <main class="folder-controls-guide" id="styleguide-top">
-    <div class="folder-controls-guide__intro">
-      <h1>Asset browser components</h1>
-      <p>Review the production folder controls, listings, breadcrumbs, folder tree and search dialog with local fixtures. Change view, filter by name or tag text, follow fixture links, and compare light and dark themes without loading the production inventory.</p>
-    </div>
-    <div data-folder-controls-styleguide></div>
-    <a class="folder-controls-guide__back" href="./">Return to the asset browser</a>
-  </main>
-  <script type="module" src="/src/js/folder-controls-styleguide.tsx"></script>
+  <div data-styleguide-app></div>
+  <script type="module" src="./src/js/folder-controls-styleguide.tsx"></script>
 </body>
 </html>

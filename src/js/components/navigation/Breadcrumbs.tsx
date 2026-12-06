@@ -7,9 +7,10 @@ export interface BreadcrumbsProps {
   folders: ReadonlyMap<string, BrowserFolder>;
   files: ReadonlyMap<string, BrowserFile>;
   href: (path: string) => string;
+  id?: string;
 }
 
-export function Breadcrumbs({ path, rootName, folders, files, href }: BreadcrumbsProps) {
+export function Breadcrumbs({ path, rootName, folders, files, href, id = 'breadcrumbs' }: BreadcrumbsProps) {
   const parts = path ? path.split('/') : [];
   const crumbs = parts.map((part, index) => {
     const partial = parts.slice(0, index + 1).join('/');
@@ -18,7 +19,7 @@ export function Breadcrumbs({ path, rootName, folders, files, href }: Breadcrumb
   });
 
   return (
-    <nav id="breadcrumbs" className="breadcrumbs" aria-label="Current location">
+    <nav id={id} className="breadcrumbs" aria-label="Current location">
       <a href={href('')} aria-current={path === '' ? 'location' : undefined}>{rootName}</a>
       {crumbs.map(crumb => (
         <Fragment key={crumb.path}>
