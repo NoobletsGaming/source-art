@@ -22,6 +22,12 @@ function makeModel(resources) {
   };
 }
 
+function captureCleanupErrors(t) {
+  const errors = [];
+  t.mock.method(console, 'error', (...args) => errors.push(args));
+  return errors;
+}
+
 test('disposeModel releases unique model resources once', () => {
   const geometry = disposable();
   const skeleton = disposable();
@@ -40,6 +46,54 @@ test('disposeModel releases unique model resources once', () => {
   assert.equal(skeleton.calls, 1);
   assert.equal(material.calls, 1);
   assert.equal(texture.calls, 1);
+});
+
+test('disposeModel reports the first traversal failure and continues cleanup', t => {
+  const traversalError = new Error('broken model object');
+  const invalidObject = Object.defineProperty({}, 'geometry', {
+    get() {
+      throw traversalError;
+    },
+  });
+  const geometry = disposable();
+  const material = disposable();
+  const cleanupError = new Error('geometry cleanup failed');
+  const invalidGeometry = { dispose() { throw cleanupError; } };
+  const errors = captureCleanupErrors(t);
+  const model = {
+    traverse(visit) {
+      visit(invalidObject);
+      visit({ geometry: invalidGeometry, material });
+      visit({ geometry });
+    },
+  };
+
+  disposeModel(model, { context: 'viewer route teardown' });
+
+  assert.equal(geometry.calls, 1);
+  assert.equal(material.calls, 1);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0][0], /traverse model resources.*viewer route teardown/);
+  assert.strictEqual(errors[0][1], traversalError);
+});
+
+test('disposeModel logs a falsy cleanup failure and releases later resources', t => {
+  const errors = captureCleanupErrors(t);
+  const geometry = { dispose() { throw 0; } };
+  const material = disposable();
+  const model = {
+    traverse(visit) {
+      visit({ geometry });
+      visit({ material });
+    },
+  };
+
+  disposeModel(model, { context: 'inspector teardown' });
+
+  assert.equal(material.calls, 1);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0][0], /dispose geometry.*inspector teardown/);
+  assert.strictEqual(errors[0][1], 0);
 });
 
 test('loadModel selects the FBX and OBJ loaders and attaches GLTF animations', async t => {
@@ -84,7 +138,14 @@ test('aborting a load disposes a model that resolves late', async t => {
   });
   t.mock.method(GLTFLoader.prototype, 'loadAsync', () => result);
 
-  const geometry = disposable();
+  const errors = captureCleanupErrors(t);
+  const geometry = {
+    calls: 0,
+    dispose() {
+      this.calls += 1;
+      throw new Error('late geometry cleanup failed');
+    },
+  };
   const material = disposable();
   const model = makeModel({ geometry, material });
   const controller = new AbortController();
@@ -97,4 +158,7 @@ test('aborting a load disposes a model that resolves late', async t => {
 
   assert.equal(geometry.calls, 1);
   assert.equal(material.calls, 1);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0][0], /dispose geometry.*cancelled late model load/);
+  assert.equal(errors[0][1].message, 'late geometry cleanup failed');
 });

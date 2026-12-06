@@ -14,7 +14,7 @@ function abortError() {
 function loadWithSignal(load, signal) {
   if (!signal) return load;
   if (signal.aborted) {
-    load.then(model => releaseModel(model), () => {});
+    load.then(model => releaseModel(model, 'cancelled late model load'), () => {});
     return Promise.reject(abortError());
   }
 
@@ -31,7 +31,7 @@ function loadWithSignal(load, signal) {
 
     load.then(model => {
       if (settled || signal.aborted) {
-        releaseModel(model);
+        releaseModel(model, 'cancelled late model load');
         if (!settled) onAbort();
         return;
       }
@@ -92,7 +92,7 @@ function bitmapSources(texture, bitmaps) {
   }
 }
 
-function collectModelResources(model) {
+function collectModelResources(model, onFailure) {
   const resources = {
     geometries: new Set(),
     materials: new Set(),
@@ -101,22 +101,40 @@ function collectModelResources(model) {
   };
   try {
     model.traverse(object => {
-      if (object.geometry) resources.geometries.add(object.geometry);
-      if (object.skeleton) resources.skeletons.add(object.skeleton);
-      for (const material of [object.material].flat().filter(Boolean)) {
-        resources.materials.add(material);
-        addMaterialTextures(material, resources.textures);
+      try {
+        if (object.geometry) resources.geometries.add(object.geometry);
+        if (object.skeleton) resources.skeletons.add(object.skeleton);
+        for (const material of [object.material].flat().filter(Boolean)) {
+          resources.materials.add(material);
+          addMaterialTextures(material, resources.textures);
+        }
+      } catch (error) {
+        onFailure?.('traverse model resources', error);
       }
     });
-  } catch {
-    // Keep resources found before an invalid object interrupted traversal.
+  } catch (error) {
+    onFailure?.('traverse model resources', error);
   }
   return resources;
 }
 
-export function disposeModel(model) {
+function createFailureReporter(context) {
+  let hasReported = false;
+  return (operation, error) => {
+    if (hasReported) return;
+    hasReported = true;
+    try {
+      console.error(`Model cleanup failed during ${operation} (${context}).`, error);
+    } catch {
+      // Logging must not interrupt best-effort cleanup.
+    }
+  };
+}
+
+export function disposeModel(model, { context = 'model' } = {}) {
   if (!model || typeof model.traverse !== 'function' || disposedModels.has(model)) return;
   disposedModels.add(model);
+  const reportFailure = createFailureReporter(context);
   const ownedTextures = modelResourceSnapshots.get(model);
   modelResourceSnapshots.delete(model);
   const geometries = new Set();
@@ -124,32 +142,36 @@ export function disposeModel(model) {
   const textures = new Set(ownedTextures || []);
   const skeletons = new Set();
   const bitmaps = new Set();
-  const current = collectModelResources(model);
+  const current = collectModelResources(model, reportFailure);
   current.geometries.forEach(resource => geometries.add(resource));
   current.materials.forEach(resource => materials.add(resource));
   current.textures.forEach(resource => textures.add(resource));
   current.skeletons.forEach(resource => skeletons.add(resource));
-  for (const geometry of geometries) safeRelease(geometry);
-  for (const skeleton of skeletons) safeRelease(skeleton);
-  for (const material of materials) safeRelease(material);
+  for (const geometry of geometries) safeRelease(geometry, 'dispose', 'dispose geometry', reportFailure);
+  for (const skeleton of skeletons) safeRelease(skeleton, 'dispose', 'dispose skeleton', reportFailure);
+  for (const material of materials) safeRelease(material, 'dispose', 'dispose material', reportFailure);
   for (const texture of textures) {
-    bitmapSources(texture, bitmaps);
-    safeRelease(texture);
+    try {
+      bitmapSources(texture, bitmaps);
+    } catch (error) {
+      reportFailure('collect texture image bitmaps', error);
+    }
+    safeRelease(texture, 'dispose', 'dispose texture', reportFailure);
   }
-  for (const bitmap of bitmaps) safeRelease(bitmap, 'close');
+  for (const bitmap of bitmaps) safeRelease(bitmap, 'close', 'close image bitmap', reportFailure);
 }
 
-function safeRelease(resource, method = 'dispose') {
+function safeRelease(resource, method, operation, reportFailure) {
   try {
     resource?.[method]?.();
-  } catch {
-    // Continue releasing the model if one resource has already failed cleanup.
+  } catch (error) {
+    reportFailure(operation, error);
   }
 }
 
-function releaseModel(model) {
+function releaseModel(model, context) {
   try {
-    disposeModel(model);
+    disposeModel(model, { context });
   } catch {
     // Late results must not create an unhandled rejection after cancellation.
   }
