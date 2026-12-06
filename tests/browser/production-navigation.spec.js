@@ -57,3 +57,43 @@ test('search opens focused and Escape returns focus to its opener', async ({ pag
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });
+
+test('spotlight reports fixture result count and Enter opens the focused result', async ({ page }) => {
+  const targetPath = 'search-fixtures/visible/spotlight-contract.png';
+  const hiddenPath = 'search-fixtures/hidden/spotlight-contract.png';
+  const targetName = 'Spotlight Contract Target';
+  await page.route(
+    url => decodeURIComponent(url.pathname).includes('virtual:asset-inventory'),
+    route => route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: `export const folderMetadata = ${JSON.stringify({
+        'search-fixtures/hidden': { hidden: true },
+      })};\nexport const structuredAssets = [];\nexport default ${JSON.stringify([
+        { path: targetPath, size: 1, name: targetName },
+        { path: hiddenPath, size: 1, name: targetName },
+      ])};`,
+    }),
+  );
+  await page.goto('/');
+
+  const trigger = page.getByRole('button', { name: 'Find an asset' });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Find an asset' });
+  const search = page.getByRole('searchbox', { name: 'Search by name, path or asset ID' });
+  await search.fill(targetName);
+
+  await expect(dialog.getByRole('status')).toHaveText('1 match');
+  await expect(dialog.getByRole('link')).toHaveCount(1);
+  const result = dialog.getByRole('link', { name: new RegExp(targetName) });
+  await expect(result).toHaveAttribute('href', `#${encodeURIComponent(targetPath)}`);
+  await search.press('ArrowDown');
+  await expect(result).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(`#${encodeURIComponent(targetPath)}`);
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(targetName);
+  await expect(page.locator('[data-viewer-root]')).toBeVisible();
+});
