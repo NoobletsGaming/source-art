@@ -15,6 +15,10 @@ export function isCollectionMetadata(path) {
   return /^metainfo\.ya?ml$/.test(basename(path));
 }
 
+export function isFinderMetadata(path) {
+  return basename(path) === '.DS_Store';
+}
+
 function isWithin(parent, child) {
   const path = relative(parent, child);
   return path !== '' && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
@@ -30,6 +34,7 @@ export function assetInventory() {
     async function walk(dir) {
       for (const entry of await readdir(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
+        if (isFinderMetadata(path)) continue;
         if (entry.isDirectory()) {
           directories.push(path);
           await walk(path);

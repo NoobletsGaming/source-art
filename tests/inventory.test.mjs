@@ -11,6 +11,8 @@ test('collection metadata validates artwork and omits metadata from the inventor
   await mkdir(join(resources, 'woodland', 'root'), { recursive: true });
   await writeFile(join(resources, 'woodland', 'root', 'cover.png'), 'image');
   await writeFile(join(resources, 'outside.png'), 'image');
+  await writeFile(join(resources, '.DS_Store'), 'Finder metadata');
+  await writeFile(join(resources, 'woodland', 'root', '.DS_Store'), 'Finder metadata');
   await writeFile(join(resources, 'woodland', 'metainfo.yaml'), [
     'title: Woodland',
     'cover_image: root/cover.png',
@@ -40,6 +42,7 @@ test('collection metadata validates artwork and omits metadata from the inventor
     assert.equal(child.cover_image, undefined);
     assert.equal(({ ...parent.entries.root, ...child }).title, 'Roots');
     assert.ok(data.default.every(record => !/metainfo\.ya?ml$/.test(record.path)));
+    assert.ok(data.default.every(record => !record.path.endsWith('.DS_Store')));
     assert.equal(warnings.length, 3);
   } finally {
     console.warn = originalWarn;
