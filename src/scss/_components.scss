@@ -1,35 +1,118 @@
 @use 'tokens' as *;
 
 .folder-tree {
-  margin-top: 24px;
-  font-size: 13px;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #74886e transparent;
+  font-size: 15px;
 
   &__branch {
-    margin: 3px 0;
+    margin: 1px 0;
   }
 
   &__label {
-    padding: 5px;
-    color: $color-folder-label;
+    display: flex;
+    min-height: 36px;
+    align-items: center;
     cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
   }
 
   &__children {
-    margin-left: 8px;
-    padding-left: 14px;
-    border-left: 1px solid $color-tree-line;
+    margin-inline-start: 8px;
+    padding-inline-start: 7px;
+    border-inline-start: 1px solid $color-tree-line;
   }
 
   &__root-link,
   &__link {
-    padding: 4px;
+    display: flex;
+    min-width: 0;
+    min-height: 34px;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 7px;
     border-radius: 5px;
+    color: inherit;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    &:hover {
+      background: #344d3b;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $color-focus;
+      outline-offset: 1px;
+    }
+  }
+
+  &__link {
+    &[aria-current='location'],
+    &[data-active-folder='true'] {
+      background: $color-current;
+      box-shadow: inset 3px 0 $color-cream;
+      color: $color-cream;
+    }
   }
 
   &__root-link {
-    display: block;
+    flex: none;
+    min-height: 48px;
+    justify-content: space-between;
     margin-bottom: 8px;
-    font-weight: 700;
+    padding: 6px 10px 6px 12px;
+    background: $color-parchment;
+    color: $color-ink;
+    font: 700 19px/1.2 $font-display;
+
+    &:hover {
+      background: #ead9b9;
+    }
+
+    &[data-active-folder='true'] {
+      box-shadow: inset 3px 0 $color-current;
+    }
+  }
+
+  &__icon {
+    width: 19px;
+    height: 19px;
+    flex: none;
+    color: $color-folder-marker;
+  }
+
+  &__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__disclosure {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    color: #b6c49e;
+    transition: transform 120ms ease;
+  }
+
+  &__branch[open] > &__label &__disclosure {
+    transform: rotate(90deg);
+  }
+
+  &__blossom {
+    width: 48px;
+    height: 34px;
+    flex: none;
+    object-fit: contain;
   }
 }
 
@@ -39,9 +122,127 @@
   gap: 8px;
   color: $color-muted;
   font-size: 12px;
+  overflow-wrap: anywhere;
 
   &__separator {
     color: #bac7b9;
+  }
+}
+
+.spotlight {
+  position: fixed;
+  inset: 0;
+  width: min(40rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: min(80dvh, 48rem);
+  margin: auto;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid #95856d;
+  border-radius: 10px;
+  background: $color-parchment;
+  box-shadow: 0 12px 45px #0006;
+  color: $color-ink;
+
+  &::backdrop {
+    background: #11191499;
+  }
+
+  &__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+
+    h2 {
+      margin: 0;
+      font: 700 24px/1.2 $font-display;
+    }
+  }
+
+  &__label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  &__input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid $color-search-border;
+    border-radius: 6px;
+    background: $color-surface;
+    color: $color-ink;
+    font: 16px $font-body;
+
+    &:focus-visible {
+      outline: 3px solid $color-focus;
+      outline-offset: 2px;
+    }
+  }
+
+  &__close {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #9e8d71;
+    border-radius: 6px;
+    background: transparent;
+    color: $color-ink;
+    cursor: pointer;
+
+    &:hover {
+      background: #e7d7b9;
+    }
+  }
+
+  &__close-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &__status {
+    margin: 12px 0 8px;
+    color: $color-muted;
+    font-size: 13px;
+  }
+
+  &__results {
+    max-height: 48dvh;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border-top: 1px solid #d0bd99;
+    list-style: none;
+    overscroll-behavior: contain;
+
+    li + li {
+      border-top: 1px solid #e0cfad;
+    }
+
+    a {
+      display: grid;
+      gap: 3px;
+      padding: 9px 8px;
+      border-radius: 4px;
+      color: $color-ink;
+      overflow-wrap: anywhere;
+
+      &:hover,
+      &:focus-visible {
+        background: #e5d7bb;
+      }
+    }
+
+    small {
+      color: #655a49;
+      font-size: 12px;
+    }
   }
 }
 

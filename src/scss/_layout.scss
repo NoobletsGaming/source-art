@@ -1,83 +1,285 @@
 @use 'tokens' as *;
 
 .site-header {
+  position: relative;
+  z-index: 5;
   display: flex;
   height: $site-header-height;
   align-items: center;
-  gap: 13px;
-  padding: 0 28px;
-  background: $color-surface;
-  border-bottom: 1px solid $color-header-border;
+  gap: 12px;
+  padding: 0 16px;
+  background: $color-header;
+  color: $color-header-text;
+
+  &__brand {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+  }
 
   &__logo {
+    width: 40px;
+    height: 40px;
+    flex: none;
     object-fit: contain;
   }
 
-  &__name,
-  &__tagline {
-    display: block;
-  }
-
   &__name {
-    font-family: $font-display;
-    font-size: 20px;
+    font: 600 26px/1.1 $font-display;
+    white-space: nowrap;
   }
 
-  &__tagline {
-    margin-top: 3px;
-    color: $color-header-tagline;
-    font-size: 12px;
+  &__product {
+    padding-inline-start: 18px;
+    border-inline-start: 1px solid #ada893;
+    color: $color-header-text;
+    font: 21px/1.2 $font-display;
+    white-space: nowrap;
   }
+
+  &__folders,
+  &__search {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border: 1px solid #827f72;
+    border-radius: 7px;
+    background: #30312d;
+    color: $color-header-text;
+    cursor: pointer;
+
+    &:hover {
+      background: #3b3d36;
+    }
+  }
+
+  &__folders {
+    display: none;
+  }
+
+  &__search {
+    margin-inline-start: auto;
+    justify-content: flex-start;
+    min-width: min(20rem, 25vw);
+    font: 16px $font-display;
+  }
+
+  &__search-icon,
+  &__folders-icon {
+    width: 19px;
+    height: 19px;
+    flex: none;
+  }
+
+  kbd {
+    min-width: 24px;
+    margin-inline-start: auto;
+    padding: 2px 6px;
+    border: 1px solid #77766e;
+    border-radius: 4px;
+    color: $color-header-muted;
+    font: 12px $font-body;
+    text-align: center;
+  }
+}
+
+.sh-trim {
+  height: $trim-height;
+  margin-inline-start: $sidebar-width;
+  background-color: $color-parchment;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 4px, #a9364599 4px 8px),
+    repeating-linear-gradient(90deg, transparent 0 4px, #a9364599 4px 8px);
 }
 
 .workspace {
   display: grid;
-  min-height: calc(100vh - $site-header-height);
+  height: calc(100dvh - $site-header-height - $trim-height);
   grid-template-columns: $sidebar-width minmax(0, 1fr);
+  overflow: hidden;
 
   &__sidebar {
-    overflow: auto;
-    padding: 24px 16px;
+    z-index: 4;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    padding: 14px 12px 12px;
+    overflow: hidden;
     background: $color-sidebar;
-    border-right: 1px solid $color-sidebar-border;
+    border-inline-end: 1px solid $color-sidebar-border;
+    color: $color-cream;
+  }
+
+  &__sidebar-heading {
+    display: none;
+  }
+
+  &__drawer-close {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #71846a;
+    border-radius: 7px;
+    background: transparent;
+    color: $color-cream;
+    cursor: pointer;
+  }
+
+  &__drawer-close-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &__scrim {
+    display: none;
   }
 
   &__content {
     width: 100%;
-    max-width: 1600px;
-    padding: 38px clamp(24px, 5vw, 72px);
-  }
-
-  &__search-label {
-    display: block;
-    margin: 0 0 8px;
-    color: $color-search-label;
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  &__search-input {
-    width: 100%;
-    padding: 10px;
-    background: $color-surface-soft;
-    border: 1px solid $color-search-border;
-    border-radius: 8px;
-    outline-color: $color-focus;
+    min-width: 0;
+    padding: 26px clamp(20px, 3vw, 48px);
+    overflow: auto;
+    background: $color-page;
   }
 }
 
 @media (max-width: $mobile-breakpoint) {
+  .site-header {
+    gap: 7px;
+    padding-inline: 8px;
+
+    &__brand {
+      gap: 6px;
+    }
+
+    &__logo {
+      width: 32px;
+      height: 32px;
+    }
+
+    &__name {
+      font-size: 17px;
+    }
+
+    &__product {
+      display: none;
+    }
+
+    &__folders {
+      display: inline-flex;
+      min-width: 44px;
+      min-height: 44px;
+      gap: 5px;
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+
+    &__folders-icon,
+    &__search-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    &__search {
+      min-width: 44px;
+      min-height: 44px;
+      gap: 5px;
+      padding: 6px 9px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    kbd {
+      display: none;
+    }
+  }
+
+  .sh-trim {
+    margin-inline-start: 0;
+  }
+
   .workspace {
-    grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100dvh - $site-header-height - $trim-height);
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
 
     &__sidebar {
-      max-height: 250px;
-      border-right: 0;
-      border-bottom: 1px solid $color-sidebar-border;
+      position: fixed;
+      top: calc($site-header-height + $trim-height);
+      bottom: 0;
+      left: 0;
+      width: min(22rem, calc(100vw - 48px));
+      height: auto;
+      padding: 12px;
+      border: 0;
+      box-shadow: 8px 0 24px #10191340;
+      transform: translateX(-105%);
+      transition: transform 160ms ease, visibility 160ms ease;
+      visibility: hidden;
+
+      &[data-open='true'] {
+        transform: translateX(0);
+        visibility: visible;
+      }
+    }
+
+    &__sidebar-heading {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 8px;
+
+      h2 {
+        margin: 0;
+        font: 20px $font-display;
+      }
+    }
+
+    &__drawer-close {
+      width: 44px;
+      height: 44px;
+    }
+
+    &__scrim {
+      position: fixed;
+      z-index: 3;
+      inset: calc($site-header-height + $trim-height) 0 0;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: #11191499;
+      overscroll-behavior: contain;
+
+      &[hidden] {
+        display: none;
+      }
     }
 
     &__content {
-      padding: 28px 20px;
+      padding: 22px 16px;
     }
+  }
+
+  .folder-tree {
+    &__label,
+    &__link {
+      min-height: 44px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace__sidebar {
+    transition: none;
   }
 }

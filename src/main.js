@@ -1,6 +1,20 @@
 import inventory from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
-import { createIcon, ChevronRight } from './icons.js';
+import {
+  AudioLines,
+  BriefcaseBusiness,
+  createIcon,
+  ChevronRight,
+  Folder,
+  Lightbulb,
+  Menu,
+  Package,
+  Search,
+  Trees,
+  UsersRound,
+  X,
+} from './icons.js';
+import { mountSpotlight } from './spotlight.js';
 import './scss/style.scss';
 
 const element = (tag, className, content) => {
@@ -14,9 +28,13 @@ const breadcrumbs = document.querySelector('#breadcrumbs');
 const title = document.querySelector('#title');
 const details = document.querySelector('#details');
 const panel = document.querySelector('#panel');
-const search = document.querySelector('#search');
+const sidebar = document.querySelector('#folder-drawer');
+const drawerScrim = document.querySelector('#drawer-scrim');
+const folderTrigger = document.querySelector('[data-open-folders]');
+const searchTrigger = document.querySelector('[data-open-search]');
 const folders = new Map();
 const files = new Map();
+const expandedFolders = new Set();
 const makeFolder = (path, name) => ({ path, name, folders: [], files: [] });
 const root = makeFolder('', 'Source art');
 folders.set('', root);
@@ -57,20 +75,47 @@ function link(name, path, className, current) {
   return anchor;
 }
 
-function folderBranch(folder, current) {
+const categoryIcons = {
+  audio: AudioLines,
+  characters: UsersRound,
+  concepts: Lightbulb,
+  environment: Trees,
+  gear: BriefcaseBusiness,
+  items: Package,
+};
+
+function folderIcon(folder) {
+  const category = folder.path.split('/')[0];
+  return !folder.path.includes('/') ? categoryIcons[category] || Folder : Folder;
+}
+
+function folderLink(name, path, current, activeFolderPath) {
+  const anchor = link('', path, 'folder-tree__link', current);
+  if (path === activeFolderPath) anchor.dataset.activeFolder = 'true';
+  anchor.append(createIcon(folderIcon({ path }), 'folder-tree__icon'), element('span', 'folder-tree__name', name));
+  return anchor;
+}
+
+function folderBranch(folder, current, activeFolderPath) {
   const branch = element('details', 'folder-tree__branch');
-  branch.open = current === folder.path || current.startsWith(folder.path + '/');
+  branch.dataset.path = folder.path;
   const summary = element('summary', 'folder-tree__label');
-  summary.append(link(folder.name, folder.path, 'folder-tree__link', current));
+  const isCurrentBranch = current === folder.path || current.startsWith(folder.path + '/');
+  branch.addEventListener('toggle', () => {
+    if (branch.open) expandedFolders.add(folder.path);
+    else expandedFolders.delete(folder.path);
+  });
+  branch.open = expandedFolders.has(folder.path) || isCurrentBranch;
+  summary.append(createIcon(ChevronRight, 'folder-tree__disclosure'), folderLink(folder.name, folder.path, current, activeFolderPath));
   branch.append(summary);
   const nested = element('div', 'folder-tree__children');
-  for (const child of folder.folders) nested.append(folderBranch(child, current));
+  for (const child of folder.folders) nested.append(folderBranch(child, current, activeFolderPath));
   branch.append(nested);
   return branch;
 }
 
 function breadcrumbsFor(path) {
-  breadcrumbs.replaceChildren(link(root.name, ''));
+  breadcrumbs.replaceChildren(link(root.name, '', '', path));
   const parts = path ? path.split('/') : [];
   parts.forEach((part, index) => {
     const partial = parts.slice(0, index + 1).join('/');
@@ -156,20 +201,20 @@ function render() {
   let current = '';
   try { current = decodeURIComponent(location.hash.slice(1)); } catch { /* Use the root for invalid URLs. */ }
   if (!folders.has(current) && !files.has(current)) current = '';
-  const query = search.value.trim().toLowerCase();
-  tree.replaceChildren(link(root.name, '', 'folder-tree__root-link', current), ...root.folders.map(folder => folderBranch(folder, current)));
+  const activeFolderPath = files.has(current)
+    ? current.split('/').slice(0, -1).join('/')
+    : current;
+  const rootLink = link(root.name, '', 'folder-tree__root-link', current);
+  if (activeFolderPath === '') rootLink.dataset.activeFolder = 'true';
+  const blossom = element('img', 'folder-tree__blossom');
+  blossom.src = import.meta.env.BASE_URL + 'phase1/blossom.svg';
+  blossom.alt = '';
+  blossom.setAttribute('aria-hidden', 'true');
+  rootLink.append(blossom);
+  tree.replaceChildren(rootLink, ...root.folders.map(folder => folderBranch(folder, current, activeFolderPath)));
   panel.replaceChildren();
-  breadcrumbsFor(query ? '' : current);
-  if (query) {
-    const matches = [...files.values()].filter(file =>
-      [file.path, file.name, file.id].some(value => value?.toLowerCase().includes(query))
-    ).sort(order);
-    title.textContent = 'Search results';
-    details.textContent = matches.length + ' matching files';
-    const cards = element('div', 'asset-grid');
-    for (const file of matches) cards.append(fileCard(file));
-    panel.append(cards);
-  } else if (files.has(current)) {
+  breadcrumbsFor(current);
+  if (files.has(current)) {
     showFile(files.get(current)).catch(error => {
       if (decodeURIComponent(location.hash.slice(1)) === current) {
         panel.append(element('p', '', 'Preview failed. ' + error.message));
@@ -179,16 +224,83 @@ function render() {
     showFolder(folders.get(current));
   }
 }
-search.addEventListener('input', event => {
-  if (event.target.value.trim() || event.target.value === '') render();
+
+const header = document.querySelector('.site-header');
+document.querySelector('.site-header__brand').href = import.meta.env.BASE_URL;
+searchTrigger.prepend(createIcon(Search, 'site-header__search-icon'));
+folderTrigger.prepend(createIcon(Menu, 'site-header__folders-icon'));
+document.querySelector('[data-close-folders]').append(createIcon(X, 'workspace__drawer-close-icon'));
+document.querySelector('.spotlight__close').append(createIcon(X, 'spotlight__close-icon'));
+
+let drawerOpener;
+function closeDrawer({ restoreFocus = true } = {}) {
+  if (!sidebar.dataset.open) return;
+  delete sidebar.dataset.open;
+  sidebar.removeAttribute('role');
+  sidebar.removeAttribute('aria-modal');
+  drawerScrim.hidden = true;
+  folderTrigger.setAttribute('aria-expanded', 'false');
+  header.inert = false;
+  document.querySelector('.workspace__content').inert = false;
+  if (restoreFocus && drawerOpener?.isConnected) drawerOpener.focus();
+}
+
+function openDrawer() {
+  drawerOpener = folderTrigger;
+  sidebar.dataset.open = 'true';
+  sidebar.setAttribute('role', 'dialog');
+  sidebar.setAttribute('aria-modal', 'true');
+  drawerScrim.hidden = false;
+  folderTrigger.setAttribute('aria-expanded', 'true');
+  header.inert = true;
+  document.querySelector('.workspace__content').inert = true;
+  sidebar.querySelector('[data-close-folders]').focus();
+}
+
+folderTrigger.addEventListener('click', () => {
+  if (sidebar.dataset.open) closeDrawer();
+  else openDrawer();
 });
-document.addEventListener('click', event => {
-  if (!event.target.closest('a[href^="#"]')) return;
-  if (search.value) {
-    search.value = '';
-    render();
+document.querySelector('[data-close-folders]').addEventListener('click', () => closeDrawer());
+drawerScrim.addEventListener('click', () => closeDrawer());
+sidebar.addEventListener('click', event => {
+  if (event.target.closest('a[href^="#"]')) closeDrawer();
+});
+sidebar.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeDrawer();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const focusable = [...sidebar.querySelectorAll('a[href], summary, button:not([disabled])')]
+    .filter(node => node.getClientRects().length);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable.at(-1);
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
   }
 });
-window.addEventListener('hashchange', render);
+window.matchMedia('(min-width: 761px)').addEventListener('change', event => {
+  if (event.matches) closeDrawer({ restoreFocus: false });
+});
+
+mountSpotlight({
+  dialog: document.querySelector('#asset-search'),
+  trigger: searchTrigger,
+  folders,
+  files,
+  href,
+  beforeOpen: () => closeDrawer(),
+});
+window.addEventListener('hashchange', () => {
+  closeDrawer();
+  render();
+});
 render();
 

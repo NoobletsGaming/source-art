@@ -1,5 +1,17 @@
 import { createElement } from 'lucide';
-export { ChevronRight } from 'lucide';
+export {
+  AudioLines,
+  BriefcaseBusiness,
+  ChevronRight,
+  Folder,
+  Lightbulb,
+  Menu,
+  Package,
+  Search,
+  Trees,
+  UsersRound,
+  X,
+} from 'lucide';
 
 const decorativeAttributes = {
   'aria-hidden': 'true',
