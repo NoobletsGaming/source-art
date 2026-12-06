@@ -2,6 +2,29 @@
 
 Strawberry Hollow is the game. Chibi is its playable character. Keep established filenames, tool names and asset IDs when writing about either.
 
+## Commit messages
+
+All commits must follow the Commitizen convention. Write the subject as `type(scope): Summary`, with an optional scope. Keep the type and scope lowercase, and capitalize the first word of the summary.
+
+1. Separate the subject from the body with a blank line.
+2. Limit the entire subject line, including the type and any scope, to 50 characters.
+3. Start the summary with a capital letter.
+4. Omit the trailing period from the subject line.
+5. Use the imperative mood in the summary.
+6. Wrap the body at 72 characters per line.
+7. Use the body to explain what changed and why. Leave implementation details to the diff.
+
+Keep each commit focused on a single feature or coherent change. If the summary needs “and” to tie together unrelated changes, split the work into separate commits.
+
+Commit at checkpoints as each focused change is ready. The user decides when to push. Push only when the user explicitly asks.
+
+```text
+docs(repo): Clarify commit message rules
+
+Record the subject and body requirements so contributors can apply them
+consistently.
+```
+
 ## Where work belongs
 
 | Location | Contents |
