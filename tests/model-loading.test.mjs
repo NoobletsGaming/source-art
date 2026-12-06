@@ -111,7 +111,7 @@ test('disposeModel logs a falsy cleanup failure and releases later resources', t
   assert.strictEqual(errors[0][1], 0);
 });
 
-test('loadModel selects the FBX and OBJ loaders and attaches GLTF animations', async t => {
+test('loadModel selects a loader by format and preserves the GLTF fallback', async t => {
   const loaded = [];
   const fbx = makeModel({});
   const obj = makeModel({});
@@ -134,11 +134,13 @@ test('loadModel selects the FBX and OBJ loaders and attaches GLTF animations', a
   assert.equal(await loadModel('runner.fbx', 'fbx'), fbx);
   assert.equal(await loadModel('rock.obj', 'obj'), obj);
   assert.equal(await loadModel('flower.glb', 'glb'), gltf);
+  assert.equal(await loadModel('legacy.model', 'unknown'), gltf);
   assert.equal(gltf.animations, animations);
   assert.deepEqual(loaded, [
     ['fbx', 'runner.fbx'],
     ['obj', 'rock.obj'],
     ['gltf', 'flower.glb'],
+    ['gltf', 'legacy.model'],
   ]);
 
   disposeModel(fbx);
@@ -146,12 +148,34 @@ test('loadModel selects the FBX and OBJ loaders and attaches GLTF animations', a
   disposeModel(gltf);
 });
 
+test('an abort before the loader fetch prevents the model request', async t => {
+  let fetchCalls = 0;
+  t.mock.method(FBXLoader.prototype, 'loadAsync', async () => {
+    fetchCalls += 1;
+    return makeModel({});
+  });
+
+  const controller = new AbortController();
+  const load = loadModel('cancel-before-fetch.fbx', 'fbx', { signal: controller.signal });
+  controller.abort();
+
+  await assert.rejects(load, { name: 'AbortError' });
+  assert.equal(fetchCalls, 0);
+});
+
 test('aborting a load disposes a model that resolves late', async t => {
   let resolveLoad;
+  let notifyFetchStarted;
+  const fetchStarted = new Promise(resolve => {
+    notifyFetchStarted = resolve;
+  });
   const result = new Promise(resolve => {
     resolveLoad = resolve;
   });
-  t.mock.method(GLTFLoader.prototype, 'loadAsync', () => result);
+  t.mock.method(GLTFLoader.prototype, 'loadAsync', () => {
+    notifyFetchStarted();
+    return result;
+  });
 
   const errors = captureCleanupErrors(t);
   const geometry = {
@@ -165,6 +189,7 @@ test('aborting a load disposes a model that resolves late', async t => {
   const model = makeModel({ geometry, material });
   const controller = new AbortController();
   const load = loadModel('late.glb', 'glb', { signal: controller.signal });
+  await fetchStarted;
   controller.abort();
 
   await assert.rejects(load, { name: 'AbortError' });

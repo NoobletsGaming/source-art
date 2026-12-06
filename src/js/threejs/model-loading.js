@@ -1,7 +1,3 @@
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-
 const modelResourceSnapshots = new WeakMap();
 const disposedModels = new WeakSet();
 
@@ -49,11 +45,16 @@ function loadWithSignal(load, signal) {
 
 export async function loadModel(url, type, { signal } = {}) {
   if (signal?.aborted) throw abortError();
-  let load;
-  if (type === 'fbx') load = new FBXLoader().loadAsync(url);
-  else if (type === 'obj') load = new OBJLoader().loadAsync(url);
-  else {
-    load = new GLTFLoader().loadAsync(url).then(gltf =>
+
+  let Loader;
+  if (type === 'fbx') ({ FBXLoader: Loader } = await import('three/addons/loaders/FBXLoader.js'));
+  else if (type === 'obj') ({ OBJLoader: Loader } = await import('three/addons/loaders/OBJLoader.js'));
+  else ({ GLTFLoader: Loader } = await import('three/addons/loaders/GLTFLoader.js'));
+  if (signal?.aborted) throw abortError();
+
+  let load = new Loader().loadAsync(url);
+  if (type !== 'fbx' && type !== 'obj') {
+    load = load.then(gltf =>
       Object.assign(gltf.scene, { animations: gltf.animations }),
     );
   }
