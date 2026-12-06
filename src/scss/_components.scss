@@ -1175,13 +1175,40 @@
 .audio-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  margin: -6px;
+  overflow: visible;
+  padding: 6px;
+}
+
+.file-list--sfx {
+  margin: -6px;
+  overflow: visible;
+  padding: 6px;
 }
 
 .audio-card.audio-card--sfx,
 .file-row.file-row--sfx,
 .file-list--sfx .file-row {
-  border: 2px dashed $color-trim;
+  position: relative;
+  isolation: isolate;
+  border: 1px solid $color-card-border;
+  border-radius: 14px;
+
+  &::after {
+    position: absolute;
+    z-index: 1;
+    inset: 7px;
+    border: 1px dashed $color-trim;
+    border-radius: 8px;
+    content: '';
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+    z-index: 2;
+  }
 }
 
 .audio-card {
@@ -1193,6 +1220,10 @@
   border-radius: 10px;
   background: $color-surface;
   box-shadow: 0 3px 12px #314c3b08;
+
+  &.audio-card--sfx {
+    padding: 24px;
+  }
 
   &--playing {
     border-color: $color-folder-marker;
@@ -1598,6 +1629,11 @@
     gap: 8px 12px;
   }
 
+  &--sfx,
+  .file-list--sfx & {
+    padding: 16px 18px;
+  }
+
   &__play,
   &__download {
     display: grid;
@@ -1628,6 +1664,13 @@
     align-self: stretch;
     margin: -10px 0 -10px -14px;
     border-radius: 8px 0 0 8px;
+  }
+
+  &--audio.file-row--sfx &__play,
+  .file-list--sfx &--audio &__play {
+    width: calc(100% + 18px);
+    height: calc(100% + 32px);
+    margin: -16px 0 -16px -18px;
   }
 
   &__play-icon {
