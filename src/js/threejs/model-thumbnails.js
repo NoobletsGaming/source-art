@@ -111,15 +111,25 @@ function waitForTextures(model, signal) {
   });
 }
 
-function attachThumbnail(art, imageUrl, isActive) {
+function attachThumbnail(art, imageUrl, signal, isActive) {
+  if (signal.aborted) return;
   const image = new Image();
   image.className = 'asset-strip__thumbnail';
   image.alt = '';
   image.setAttribute('aria-hidden', 'true');
   image.decoding = 'async';
-  image.addEventListener('load', () => {
+  const cleanup = () => {
+    image.removeEventListener('load', onLoad);
+    image.removeEventListener('error', cleanup);
+    signal.removeEventListener('abort', cleanup);
+  };
+  const onLoad = () => {
+    cleanup();
     if (isActive() && art.isConnected) art.replaceChildren(image);
-  }, { once: true });
+  };
+  image.addEventListener('load', onLoad, { once: true });
+  image.addEventListener('error', cleanup, { once: true });
+  signal.addEventListener('abort', cleanup, { once: true });
   image.src = imageUrl;
 }
 
@@ -128,7 +138,7 @@ async function renderThumbnail(art, path, type, signal, isActive) {
 
   let model;
   try {
-    model = await loadModel(assetURL(path), type);
+    model = await loadModel(assetURL(path), type, { signal });
     if (!isActive() || !art.isConnected || signal.aborted) return;
 
     applyWoodlandMaterials(model, path);
@@ -151,7 +161,7 @@ async function renderThumbnail(art, path, type, signal, isActive) {
 
     scene.add(model);
     renderer.render(scene, camera);
-    attachThumbnail(art, renderer.domElement.toDataURL('image/png'), isActive);
+    attachThumbnail(art, renderer.domElement.toDataURL('image/png'), signal, isActive);
   } catch {
     // Keep the format icon in place if loading or rendering fails.
   } finally {

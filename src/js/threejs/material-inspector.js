@@ -149,7 +149,14 @@ function routeHref(callback, ...args) {
   }
 }
 
-function addRange(section, label, initial, { min = 0, max = 1, step = 0.01, format = value => value.toFixed(2), onInput }) {
+function addRange(section, label, initial, {
+  min = 0,
+  max = 1,
+  step = 0.01,
+  format = value => value.toFixed(2),
+  onInput,
+  signal,
+}) {
   const wrapper = element('label', 'material-inspector__setting');
   const heading = element('span', 'material-inspector__setting-name', label);
   const range = document.createElement('input');
@@ -166,7 +173,7 @@ function addRange(section, label, initial, { min = 0, max = 1, step = 0.01, form
     output.value = format(value);
     output.textContent = format(value);
     onInput(value);
-  });
+  }, { signal });
   wrapper.append(heading, range, output);
   section.append(wrapper);
   return {
@@ -182,7 +189,7 @@ function addRange(section, label, initial, { min = 0, max = 1, step = 0.01, form
   };
 }
 
-function addNumber(section, label, initial, { min = -64, max = 64, step = 0.1, onInput }) {
+function addNumber(section, label, initial, { min = -64, max = 64, step = 0.1, onInput, signal }) {
   const wrapper = element('label', 'material-inspector__setting');
   const heading = element('span', 'material-inspector__setting-name', label);
   const number = document.createElement('input');
@@ -195,7 +202,7 @@ function addNumber(section, label, initial, { min = -64, max = 64, step = 0.1, o
   number.addEventListener('input', () => {
     const value = Number(number.value);
     if (Number.isFinite(value)) onInput(value);
-  });
+  }, { signal });
   wrapper.append(heading, number);
   section.append(wrapper);
   return {
@@ -225,15 +232,30 @@ function createSurface(parent, title, mode) {
   return { surface, viewport };
 }
 
+function bindCleanupToSignal(cleanup, signal) {
+  if (!signal) return cleanup;
+  let cleaned = false;
+  const dispose = () => {
+    if (cleaned) return;
+    cleaned = true;
+    signal.removeEventListener('abort', dispose);
+    cleanup();
+  };
+  if (signal.aborted) dispose();
+  else signal.addEventListener('abort', dispose, { once: true });
+  return dispose;
+}
+
 /**
  * Mounts the Phase 3 material workspace. `model` is owned by the route caller;
  * the returned cleanup releases only this workspace's renderer and preview clones.
  */
 export function showMaterialInspector(host, options = {}) {
-  if (!host) return () => {};
+  if (!host || options.signal?.aborted) return () => {};
 
   const {
     model,
+    signal: lifecycleSignal,
     path = '',
     slot: requestedSlot = '',
     materialHref,
@@ -257,6 +279,8 @@ export function showMaterialInspector(host, options = {}) {
     if (selectedMapIndex < 0 && maps.length) selectedMapIndex = 0;
   }
   let selectedMap = selectedMapIndex >= 0 ? maps[selectedMapIndex] : standaloneMap;
+  const listenerController = new AbortController();
+  const { signal } = listenerController;
 
   const root = element('section', 'material-inspector');
   root.setAttribute('aria-label', 'Material and texture inspector');
@@ -293,20 +317,19 @@ export function showMaterialInspector(host, options = {}) {
   ];
   for (const [label, name, dx, dy] of panControls) {
     const control = button(label, name, 'material-inspector__pan-button');
-    control.addEventListener('click', () => moveMap(dx, dy));
+    control.addEventListener('click', () => moveMap(dx, dy), { signal });
     mapPan.append(control);
   }
   mapToolbar.append(mapPan);
   const mapReadout = element('p', 'material-inspector__map-readout');
   mapSurface.viewport.append(mapToolbar, mapReadout);
 
-  const listenerController = new AbortController();
-  const { signal } = listenerController;
   const ownedTextures = new Set();
   let previewMaterial;
   let renderer;
   let sphereGeometry;
   let resizeObserver;
+  let mapResize;
   let scene;
   let camera;
   let keyLight;
@@ -317,9 +340,40 @@ export function showMaterialInspector(host, options = {}) {
   let mapOffsetX = 0;
   let mapOffsetY = 0;
   let disposed = false;
+  let pointerController;
   let sourceMapTexture = selectedMap?.texture;
   const channelButtons = new Map();
   const owners = activeTextureOwners(textureMode ? texturePath : selectedMap?.path);
+
+  const cleanup = () => {
+    if (disposed) return;
+    disposed = true;
+    const releases = [
+      () => pointerController?.abort(),
+      () => listenerController.abort(),
+      () => mapResize?.disconnect(),
+      () => resizeObserver?.disconnect(),
+      () => renderer?.setAnimationLoop(null),
+      () => sphereGeometry?.dispose(),
+      () => previewMaterial?.dispose(),
+      ...[...ownedTextures].map(texture => () => texture.dispose()),
+      () => renderer?.dispose(),
+      () => renderer?.forceContextLoss(),
+      () => scene?.clear(),
+    ];
+    for (const release of releases) {
+      try {
+        release();
+      } catch {
+        // Continue releasing the workspace if one resource has already failed cleanup.
+      }
+    }
+    pointerController = undefined;
+    image.onload = null;
+    image.onerror = null;
+    image.removeAttribute('src');
+    root.remove();
+  };
 
   function updateMapTransform() {
     if (!imageWidth || !imageHeight) return;
@@ -357,6 +411,8 @@ export function showMaterialInspector(host, options = {}) {
     mapOffsetX = 0;
     mapOffsetY = 0;
     mapScale = 1;
+    image.onload = null;
+    image.onerror = null;
     image.removeAttribute('src');
     image.hidden = true;
     image.alt = selectedMap ? `${displayMapLabel(selectedMap)} texture map` : 'No texture map selected';
@@ -643,12 +699,14 @@ export function showMaterialInspector(host, options = {}) {
     if (typeof material.roughness === 'number') {
       const initial = material.roughness;
       resetters.push(addRange(surface, 'Roughness', initial, {
+        signal,
         onInput: value => { material.roughness = value; material.needsUpdate = true; },
       }));
     }
     if (typeof material.metalness === 'number') {
       const initial = material.metalness;
       resetters.push(addRange(surface, 'Metalness', initial, {
+        signal,
         onInput: value => { material.metalness = value; material.needsUpdate = true; },
       }));
     }
@@ -660,6 +718,7 @@ export function showMaterialInspector(host, options = {}) {
         max: 2,
         step: 0.05,
         format: value => `${value.toFixed(2)}×`,
+        signal,
         onInput: value => material.normalScale.set(startX * value, startY * value),
       }));
     }
@@ -670,6 +729,7 @@ export function showMaterialInspector(host, options = {}) {
         min: Math.min(-4, initial),
         max: Math.max(4, initial),
         step: 0.05,
+        signal,
         onInput: value => { material[heightProperty] = value; material.needsUpdate = true; },
       }));
     }
@@ -721,6 +781,7 @@ export function showMaterialInspector(host, options = {}) {
       min: 0.05,
       max: 16,
       step: 0.1,
+      signal,
       onInput: value => textureEntries.forEach(([key, texture]) => {
         texture.repeat.x = original.get(key).repeatX * value;
         texture.needsUpdate = true;
@@ -730,6 +791,7 @@ export function showMaterialInspector(host, options = {}) {
       min: 0.05,
       max: 16,
       step: 0.1,
+      signal,
       onInput: value => textureEntries.forEach(([key, texture]) => {
         texture.repeat.y = original.get(key).repeatY * value;
         texture.needsUpdate = true;
@@ -751,144 +813,141 @@ export function showMaterialInspector(host, options = {}) {
       max: 2,
       step: 0.05,
       format: value => `${value.toFixed(2)}×`,
+      signal,
       onInput: value => { keyLight.intensity = initial.intensity * value; },
     });
     const lightX = addRange(section, 'Light direction X', initial.x / 5, {
       min: -1,
       max: 1,
       step: 0.05,
+      signal,
       onInput: value => keyLight.position.set(value * 5, keyLight.position.y, keyLight.position.z),
     });
     const lightY = addRange(section, 'Light direction Y', initial.y / 5, {
       min: -1,
       max: 1,
       step: 0.05,
+      signal,
       onInput: value => keyLight.position.set(keyLight.position.x, value * 5, keyLight.position.z),
     });
     return { initial, lightFactor, lightX, lightY };
   }
 
   const initialMap = selectedMap;
-  host.replaceChildren(root);
-  previews.append(materialSurface.surface, mapSurface.surface);
-  stage.append(previews, channelNav);
-  layout.append(stage, rail);
-  root.append(layout);
-  status.textContent = textureMode && !model ? 'Standalone texture preview' : '';
-  rail.append(status);
+  try {
+    host.replaceChildren(root);
+    previews.append(materialSurface.surface, mapSurface.surface);
+    stage.append(previews, channelNav);
+    layout.append(stage, rail);
+    root.append(layout);
+    status.textContent = textureMode && !model ? 'Standalone texture preview' : '';
+    rail.append(status);
 
-  if (textureMode && !model) {
-    root.classList.add('material-inspector--texture-only');
-    materialSurface.surface.hidden = true;
-  }
-  initSphere();
-  renderChannels();
-  setMap(selectedMap);
-
-  const slotsSection = slots.length > 1 ? addSection(rail, 'Material slot') : null;
-  if (slotsSection) {
-    const selectLabel = element('label', 'material-inspector__setting');
-    const selectText = element('span', 'material-inspector__setting-name', 'Material slot');
-    const select = document.createElement('select');
-    select.setAttribute('aria-label', 'Material slot');
-    for (const entry of slots) select.add(new Option(entry.name || entry.id, entry.id));
-    select.value = currentSlot.id;
-    select.addEventListener('change', () => {
-      const href = routeHref(materialHref, select.value, path);
-      if (href) window.location.assign(href);
-    }, { signal });
-    selectLabel.append(selectText, select);
-    slotsSection.append(selectLabel);
-  }
-  const resetSurfaceControls = addSurfaceControls();
-  const tilingState = addTilingControls();
-  const lightState = addLightControls();
-  renderOwners();
-  const mapSourceSection = addSection(rail, 'Source');
-  mapSourceLink = element('div', 'material-inspector__source-links');
-  mapSourceSection.append(mapSourceLink);
-  renderMapSourceLink();
-
-  if (textureMode && currentSlot) {
-    const href = routeHref(modelHref, currentSlot.id, path);
-    if (href) {
-      const back = element('a', 'material-inspector__text-link material-inspector__back-link', 'Back to model');
-      back.href = href;
-      rail.append(back);
+    if (textureMode && !model) {
+      root.classList.add('material-inspector--texture-only');
+      materialSurface.surface.hidden = true;
     }
-  }
+    initSphere();
+    renderChannels();
+    setMap(selectedMap);
 
-  const reset = button('Reset preview', 'Reset preview', 'material-inspector__reset');
-  reset.addEventListener('click', () => {
-    resetSurfaceControls?.();
-    if (tilingState) {
-      for (const [key, texture] of tilingState.textureEntries) {
-        const start = tilingState.original.get(key);
-        texture.repeat.set(start.repeatX, start.repeatY);
-        texture.wrapS = start.wrapS;
-        texture.wrapT = start.wrapT;
-        texture.needsUpdate = true;
+    const slotsSection = slots.length > 1 ? addSection(rail, 'Material slot') : null;
+    if (slotsSection) {
+      const selectLabel = element('label', 'material-inspector__setting');
+      const selectText = element('span', 'material-inspector__setting-name', 'Material slot');
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', 'Material slot');
+      for (const entry of slots) select.add(new Option(entry.name || entry.id, entry.id));
+      select.value = currentSlot.id;
+      select.addEventListener('change', () => {
+        const href = routeHref(materialHref, select.value, path);
+        if (href) window.location.assign(href);
+      }, { signal });
+      selectLabel.append(selectText, select);
+      slotsSection.append(selectLabel);
+    }
+    const resetSurfaceControls = addSurfaceControls();
+    const tilingState = addTilingControls();
+    const lightState = addLightControls();
+    renderOwners();
+    const mapSourceSection = addSection(rail, 'Source');
+    mapSourceLink = element('div', 'material-inspector__source-links');
+    mapSourceSection.append(mapSourceLink);
+    renderMapSourceLink();
+
+    if (textureMode && currentSlot) {
+      const href = routeHref(modelHref, currentSlot.id, path);
+      if (href) {
+        const back = element('a', 'material-inspector__text-link material-inspector__back-link', 'Back to model');
+        back.href = href;
+        rail.append(back);
       }
-      const repeatValues = tilingState.textureEntries.map(([, texture]) =>
-        texture.wrapS === THREE.RepeatWrapping && texture.wrapT === THREE.RepeatWrapping,
-      );
-      tilingState.repeat.checked = repeatValues.every(Boolean);
-      tilingState.repeat.indeterminate = repeatValues.some(value => value !== repeatValues[0]);
-      tilingState.repeat.setAttribute('aria-checked', tilingState.repeat.indeterminate ? 'mixed' : String(tilingState.repeat.checked));
-      tilingState.multiplierX.reset(1);
-      tilingState.multiplierY.reset(1);
     }
-    if (lightState) {
-      keyLight.position.set(lightState.initial.x, lightState.initial.y, lightState.initial.z);
-      keyLight.intensity = lightState.initial.intensity;
-      lightState.lightFactor.reset(1);
-      lightState.lightX.reset(lightState.initial.x / 5);
-      lightState.lightY.reset(lightState.initial.y / 5);
-    }
-    setMap(initialMap);
-    fitMap(false);
-  }, { signal });
-  rail.append(reset);
 
-  mapFit.addEventListener('click', () => fitMap(false), { signal });
-  mapOneToOne.addEventListener('click', () => fitMap(true), { signal });
-  mapZoomOut.addEventListener('click', () => { mapScale = Math.max(0.1, mapScale / 1.25); updateMapTransform(); }, { signal });
-  mapZoomIn.addEventListener('click', () => { mapScale = Math.min(16, mapScale * 1.25); updateMapTransform(); }, { signal });
-  image.addEventListener('pointerdown', event => {
-    if (!imageWidth || !imageHeight) return;
-    image.setPointerCapture(event.pointerId);
-    const startX = event.clientX;
-    const startY = event.clientY;
-    const originalX = mapOffsetX;
-    const originalY = mapOffsetY;
-    const move = next => {
-      mapOffsetX = THREE.MathUtils.clamp(originalX + next.clientX - startX, -imageWidth, imageWidth);
-      mapOffsetY = THREE.MathUtils.clamp(originalY + next.clientY - startY, -imageHeight, imageHeight);
-      updateMapTransform();
-    };
-    const end = () => {
-      image.removeEventListener('pointermove', move);
-      image.removeEventListener('pointerup', end);
-      image.removeEventListener('pointercancel', end);
-    };
-    image.addEventListener('pointermove', move);
-    image.addEventListener('pointerup', end, { once: true });
-    image.addEventListener('pointercancel', end, { once: true });
-  }, { signal });
-  const mapResize = new ResizeObserver(() => fitMap(false));
-  mapResize.observe(mapSurface.viewport);
+    const reset = button('Reset preview', 'Reset preview', 'material-inspector__reset');
+    reset.addEventListener('click', () => {
+      resetSurfaceControls?.();
+      if (tilingState) {
+        for (const [key, texture] of tilingState.textureEntries) {
+          const start = tilingState.original.get(key);
+          texture.repeat.set(start.repeatX, start.repeatY);
+          texture.wrapS = start.wrapS;
+          texture.wrapT = start.wrapT;
+          texture.needsUpdate = true;
+        }
+        const repeatValues = tilingState.textureEntries.map(([, texture]) =>
+          texture.wrapS === THREE.RepeatWrapping && texture.wrapT === THREE.RepeatWrapping,
+        );
+        tilingState.repeat.checked = repeatValues.every(Boolean);
+        tilingState.repeat.indeterminate = repeatValues.some(value => value !== repeatValues[0]);
+        tilingState.repeat.setAttribute('aria-checked', tilingState.repeat.indeterminate ? 'mixed' : String(tilingState.repeat.checked));
+        tilingState.multiplierX.reset(1);
+        tilingState.multiplierY.reset(1);
+      }
+      if (lightState) {
+        keyLight.position.set(lightState.initial.x, lightState.initial.y, lightState.initial.z);
+        keyLight.intensity = lightState.initial.intensity;
+        lightState.lightFactor.reset(1);
+        lightState.lightX.reset(lightState.initial.x / 5);
+        lightState.lightY.reset(lightState.initial.y / 5);
+      }
+      setMap(initialMap);
+      fitMap(false);
+    }, { signal });
+    rail.append(reset);
 
-  return () => {
-    if (disposed) return;
-    disposed = true;
-    listenerController.abort();
-    mapResize.disconnect();
-    resizeObserver?.disconnect();
-    renderer?.setAnimationLoop(null);
-    sphereGeometry?.dispose();
-    previewMaterial?.dispose();
-    for (const texture of ownedTextures) texture.dispose();
-    renderer?.dispose();
-    host.replaceChildren();
-  };
+    mapFit.addEventListener('click', () => fitMap(false), { signal });
+    mapOneToOne.addEventListener('click', () => fitMap(true), { signal });
+    mapZoomOut.addEventListener('click', () => { mapScale = Math.max(0.1, mapScale / 1.25); updateMapTransform(); }, { signal });
+    mapZoomIn.addEventListener('click', () => { mapScale = Math.min(16, mapScale * 1.25); updateMapTransform(); }, { signal });
+    image.addEventListener('pointerdown', event => {
+      if (!imageWidth || !imageHeight) return;
+      pointerController?.abort();
+      pointerController = new AbortController();
+      const { signal: pointerSignal } = pointerController;
+      image.setPointerCapture(event.pointerId);
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const originalX = mapOffsetX;
+      const originalY = mapOffsetY;
+      const move = next => {
+        mapOffsetX = THREE.MathUtils.clamp(originalX + next.clientX - startX, -imageWidth, imageWidth);
+        mapOffsetY = THREE.MathUtils.clamp(originalY + next.clientY - startY, -imageHeight, imageHeight);
+        updateMapTransform();
+      };
+      const end = () => {
+        pointerController?.abort();
+        pointerController = undefined;
+      };
+      image.addEventListener('pointermove', move, { signal: pointerSignal });
+      image.addEventListener('pointerup', end, { once: true, signal: pointerSignal });
+      image.addEventListener('pointercancel', end, { once: true, signal: pointerSignal });
+    }, { signal });
+    mapResize = new ResizeObserver(() => fitMap(false));
+    mapResize.observe(mapSurface.viewport);
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+  return bindCleanupToSignal(cleanup, lifecycleSignal);
 }

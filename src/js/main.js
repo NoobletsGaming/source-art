@@ -27,6 +27,7 @@ import { FolderListings } from './components/listings/FolderListings';
 import { audioTypes, imageTypes } from './components/listings/folder-listing-models';
 import { AssetBrowserShell } from './components/navigation/AssetBrowserShell';
 import { publishNavigationSnapshot } from './components/navigation/navigation-store';
+import { ViewerLifecycleHost } from './components/viewer/ViewerLifecycleHost';
 import '../scss/style.scss';
 
 const shellRoot = createRoot(document.querySelector('#app'));
@@ -44,6 +45,7 @@ const title = document.querySelector('#title');
 const headingDownloads = document.querySelector('[data-heading-downloads]');
 const details = document.querySelector('#details');
 const viewerOutlet = document.querySelector('[data-viewer-root]');
+const viewerRoot = createRoot(viewerOutlet);
 const listingOutlet = document.querySelector('[data-listing-root]');
 const listingRoot = createRoot(listingOutlet);
 const tagFilterHost = document.querySelector('[data-tag-filter-host]');
@@ -55,6 +57,7 @@ let folderFilterValue = '';
 let currentFolder;
 let selectedTags = new Set();
 let listingRenderKey = 0;
+let activeViewerRouteController;
 const folders = new Map();
 const files = new Map();
 const makeFolder = (path, name) => ({ path, name, folders: [], files: [] });
@@ -355,7 +358,7 @@ function onVisibleCountChange(count, hasFilter) {
     : '';
 }
 
-function showFolder(folder) {
+function showFolder(folder, host, lifecycle) {
   currentFolder = folder;
   folderControls.hidden = false;
   folderFilterValue = '';
@@ -381,7 +384,7 @@ function showFolder(folder) {
   }
   if (folder.path.startsWith('concepts/') && folder.files.some(file => imageTypes.has(file.type))) {
     folderControls.hidden = true;
-    showConceptGallery(folder);
+    showConceptGallery(folder, undefined, host, lifecycle);
   } else {
     renderFolderContents();
   }
@@ -393,21 +396,7 @@ const tagFilter = createTagFilter({ onChange: tags => {
 } });
 tagFilterHost.append(tagFilter.element);
 
-let cleanup;
-
-function registerCleanup(callback) {
-  if (typeof callback !== 'function') return;
-  const previous = cleanup;
-  cleanup = () => {
-    try {
-      callback();
-    } finally {
-      previous?.();
-    }
-  };
-}
-
-function showConceptGallery(folder, initialFile) {
+function showConceptGallery(folder, initialFile, host, lifecycle) {
   const images = folder.files.filter(file => imageTypes.has(file.type));
   let selected = Math.max(0, images.indexOf(initialFile));
   const gallery = element('section', 'concept-gallery');
@@ -540,7 +529,7 @@ function showConceptGallery(folder, initialFile) {
   window.addEventListener('keydown', onKeydown);
   document.addEventListener('fullscreenchange', onFullscreenChange);
   showControls();
-  registerCleanup(() => {
+  lifecycle.registerCleanup(() => {
     clearTimeout(idleTimer);
     stripObserver.disconnect();
     window.removeEventListener('pointermove', showControls);
@@ -550,7 +539,7 @@ function showConceptGallery(folder, initialFile) {
   });
   previous.hidden = next.hidden = images.length < 2;
   gallery.append(stage, stripFrame);
-  viewerOutlet.append(gallery);
+  host.append(gallery);
   const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
   if (otherFiles.length || folder.folders.length) {
     listingOutlet.hidden = false;
@@ -569,10 +558,12 @@ function showConceptGallery(folder, initialFile) {
   select(selected);
 }
 
-function initializeStripPreviews(strip) {
+function initializeStripPreviews(strip, lifecycle) {
   if (!strip) return;
   import('./threejs/model-thumbnails.js').then(({ mountRelatedModelPreviews }) => {
-    if (strip.isConnected) registerCleanup(mountRelatedModelPreviews(strip));
+    if (!lifecycle.isActive() || !strip.isConnected) return;
+    const cleanup = mountRelatedModelPreviews(strip);
+    if (cleanup) lifecycle.registerCleanup(cleanup);
   }).catch(() => {
     // Keep the format icon in place if the optional preview module is unavailable.
   });
@@ -712,7 +703,7 @@ function showHeadingDownloads(file, asset) {
   headingDownloads.hidden = false;
 }
 
-function showFile(file, asset, route = {}) {
+function showFile(file, asset, route, host, lifecycle) {
   currentFolder = undefined;
   folderControls.hidden = true;
   filterStatus.textContent = '';
@@ -724,7 +715,7 @@ function showFile(file, asset, route = {}) {
   ].filter(Boolean).join(' · ');
   const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
   if (parent?.path.startsWith('concepts/') && imageTypes.has(file.type)) {
-    showConceptGallery(parent, file);
+    showConceptGallery(parent, file, host, lifecycle);
     return;
   }
   const url = assetURL(file.path);
@@ -746,41 +737,44 @@ function showFile(file, asset, route = {}) {
     const strip = inspectorStrip(file, asset);
     if (strip) layout.append(strip);
     layout.append(rail);
-    viewerOutlet.append(layout);
-    initializeStripPreviews(strip);
+    host.append(layout);
+    initializeStripPreviews(strip, lifecycle);
   }
   if (isModel) {
     const loading = element('p', 'model-inspector__gesture-help', 'Loading preview…');
     loading.setAttribute('role', 'status');
     stage.append(loading);
     import('./threejs/viewer.js').then(({ showModel }) => {
-      if (!stage.isConnected) return;
+      if (!lifecycle.isActive() || !stage.isConnected) return;
       loading.remove();
       const materialAsset = asset?.models.includes(file.path) ? asset : undefined;
-      const materialHref = slotId => scopedHref(file.path, {
+      const materialHref = slotId => lifecycle.isActive() ? scopedHref(file.path, {
         asset: materialAsset?.id,
         view: 'material',
         slot: slotId,
-      });
+      }) : location.hash;
       let selectedSlot = route.slot;
-      const textureHref = path => scopedHref(path, {
+      const textureHref = path => lifecycle.isActive() ? scopedHref(path, {
         asset: materialAsset?.textures.includes(path) ? materialAsset.id : undefined,
         view: 'texture',
         owner: file.path,
         slot: selectedSlot,
-      });
-      registerCleanup(showModel(stage, url, file.type, file.path, {
+      }) : location.hash;
+      const cleanup = showModel(stage, url, file.type, file.path, {
         inspector: railDetails,
         slot: route.slot,
         materialHref,
         textureHref,
+        signal: lifecycle.signal,
         onSelectSlot: slotId => {
+          if (!lifecycle.isActive()) return;
           selectedSlot = slotId;
           replaceRouteSlot(slotId);
         },
-      }));
+      });
+      lifecycle.registerCleanup(cleanup);
     }).catch(error => {
-      if (!stage.isConnected) return;
+      if (!lifecycle.isActive() || !stage.isConnected) return;
       loading.textContent = 'Preview failed. ' + error.message;
       stage.append(loading);
     });
@@ -788,7 +782,7 @@ function showFile(file, asset, route = {}) {
   }
 
   const preview = element('div', 'asset-preview');
-  (stage || viewerOutlet).append(preview);
+  (stage || host).append(preview);
   let facts;
   if (railDetails) {
     const section = element('section', 'model-inspector__section');
@@ -801,6 +795,7 @@ function showFile(file, asset, route = {}) {
     const image = element('img');
     image.alt = file.name;
     if (facts) image.addEventListener('load', () => {
+      if (!lifecycle.isActive()) return;
       facts.append(element('dt', '', 'Dimensions'), element('dd', '', `${image.naturalWidth} × ${image.naturalHeight}`));
     }, { once: true });
     image.src = url;
@@ -826,14 +821,14 @@ function showFile(file, asset, route = {}) {
         view: 'texture',
       });
       actions.append(inspect, source);
-      viewerOutlet.append(actions);
+      host.append(actions);
     } else {
-      viewerOutlet.append(source);
+      host.append(source);
     }
   }
 }
 
-function showMaterialInspectorView(file, asset, route) {
+function showMaterialInspectorView(file, asset, route, host, lifecycle) {
   currentFolder = undefined;
   folderControls.hidden = true;
   filterStatus.textContent = '';
@@ -843,17 +838,18 @@ function showMaterialInspectorView(file, asset, route) {
   details.textContent = mode === 'material'
     ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
     : ['Texture', asset?.name, file.filename].filter(Boolean).join(' · ');
-  const host = element('div', 'material-inspector-host');
-  viewerOutlet.replaceChildren(host);
+  const inspectorHost = element('div', 'material-inspector-host');
+  host.replaceChildren(inspectorHost);
   const loading = element('p', 'model-inspector__gesture-help', 'Loading material inspector…');
   loading.setAttribute('role', 'status');
-  host.append(loading);
+  inspectorHost.append(loading);
   let selectedOwnerPath = mode === 'material' ? file.path : undefined;
   let selectedSlot = route.slot;
   const assetForModel = ownerModelPath => asset?.models.includes(ownerModelPath)
     ? asset
     : assetsByFile.get(ownerModelPath);
   const materialHref = (slotId, ownerModelPath) => {
+    if (!lifecycle.isActive()) return location.hash;
     const targetPath = ownerModelPath || selectedOwnerPath || route.owner || file.path;
     const ownerAsset = assetForModel(targetPath);
     return scopedHref(targetPath, {
@@ -863,6 +859,7 @@ function showMaterialInspectorView(file, asset, route) {
     });
   };
   const modelHref = (slotId, ownerModelPath) => {
+    if (!lifecycle.isActive()) return location.hash;
     const targetPath = ownerModelPath || selectedOwnerPath || route.owner || file.path;
     const ownerAsset = assetForModel(targetPath);
     return scopedHref(targetPath, {
@@ -870,25 +867,37 @@ function showMaterialInspectorView(file, asset, route) {
       slot: slotId,
     });
   };
-  const textureHref = path => scopedHref(path, {
+  const textureHref = path => lifecycle.isActive() ? scopedHref(path, {
     asset: asset?.textures.includes(path) ? asset.id : assetsByFile.get(path)?.textures.includes(path)
       ? assetsByFile.get(path).id
       : undefined,
     view: 'texture',
     owner: selectedOwnerPath || route.owner,
     slot: selectedSlot,
-  });
+  }) : location.hash;
   void (async () => {
     let model;
     let disposeModel;
     let ownerLoadError;
+    let inspectorCleanup;
+    let modelStrip;
+    const releaseModel = () => {
+      const ownedModel = model;
+      model = undefined;
+      if (ownedModel) disposeModel?.(ownedModel);
+    };
+    const releaseInspector = () => {
+      const cleanup = inspectorCleanup;
+      inspectorCleanup = undefined;
+      cleanup?.();
+    };
     try {
       const [inspectorModule, viewer, woodlandMaterials] = await Promise.all([
         import('./threejs/material-inspector.js'),
         import('./threejs/viewer.js'),
         import('./threejs/woodland-materials.js'),
       ]);
-      if (!host.isConnected) return;
+      if (!lifecycle.isActive() || !inspectorHost.isConnected) return;
       disposeModel = viewer.disposeModel;
       let ownerFile;
       if (mode === 'material') {
@@ -901,25 +910,30 @@ function showMaterialInspectorView(file, asset, route) {
         if (ownerFile) selectedSlot = owner.slot;
       }
       if (ownerFile) {
-        if (mode === 'texture') showHeadingDownloads(ownerFile, assetForModel(ownerFile.path));
+        if (mode === 'texture' && lifecycle.isActive()) showHeadingDownloads(ownerFile, assetForModel(ownerFile.path));
         try {
-          model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type);
+          model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type, { signal: lifecycle.signal });
+          lifecycle.registerCleanup(releaseModel);
+          if (!lifecycle.isActive()) {
+            releaseModel();
+            return;
+          }
           woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path);
           selectedOwnerPath = ownerFile.path;
         } catch (error) {
-          if (model) disposeModel(model);
-          model = undefined;
+          releaseModel();
+          if (!lifecycle.isActive()) return;
           if (mode === 'material') throw error;
           ownerLoadError = error;
           selectedOwnerPath = undefined;
           selectedSlot = undefined;
         }
       }
-      if (!host.isConnected) {
-        if (model) disposeModel(model);
+      if (!lifecycle.isActive() || !inspectorHost.isConnected) {
+        releaseModel();
         return;
       }
-      const inspectorCleanup = inspectorModule.showMaterialInspector(host, {
+      inspectorCleanup = inspectorModule.showMaterialInspector(inspectorHost, {
         model,
         path: selectedOwnerPath,
         slot: selectedSlot,
@@ -929,27 +943,23 @@ function showMaterialInspectorView(file, asset, route) {
         mode,
         texturePath: mode === 'texture' ? file.path : undefined,
         sourceHref: assetURL(file.path),
+        signal: lifecycle.signal,
       });
+      lifecycle.registerCleanup(releaseInspector);
       const stripPath = selectedOwnerPath || file.path;
       const stripAsset = modelTypes.has(files.get(stripPath)?.type) ? assetForModel(stripPath) : asset;
-      const modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
-      if (modelStrip) host.append(modelStrip);
-      initializeStripPreviews(modelStrip);
+      modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
+      if (modelStrip) inspectorHost.append(modelStrip);
+      initializeStripPreviews(modelStrip, lifecycle);
       if (ownerLoadError) {
-        const status = host.querySelector('.material-inspector__status');
+        const status = inspectorHost.querySelector('.material-inspector__status');
         if (status) status.textContent = 'Owner model preview failed; showing the texture by itself.';
       }
-      let cleaned = false;
-      registerCleanup(() => {
-        if (cleaned) return;
-        cleaned = true;
-        inspectorCleanup?.();
-        modelStrip?.remove();
-        if (model) disposeModel(model);
-      });
     } catch (error) {
-      if (model) disposeModel?.(model);
-      if (!host.isConnected) return;
+      modelStrip?.remove();
+      releaseInspector();
+      releaseModel();
+      if (!lifecycle.isActive() || !inspectorHost.isConnected) return;
       const message = mode === 'material'
         ? `Material preview failed. ${error.message}`
         : `Texture inspector failed. ${error.message}`;
@@ -966,12 +976,12 @@ function showMaterialInspectorView(file, asset, route) {
         back.href = modelHref(selectedSlot, targetPath);
         actions.append(back);
       }
-      host.replaceChildren(preview, actions);
+      inspectorHost.replaceChildren(preview, actions);
       const stripPath = targetPath || file.path;
       const stripAsset = modelTypes.has(files.get(stripPath)?.type) ? assetForModel(stripPath) : asset;
       const modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
-      if (modelStrip) host.append(modelStrip);
-      initializeStripPreviews(modelStrip);
+      if (modelStrip) inspectorHost.append(modelStrip);
+      initializeStripPreviews(modelStrip, lifecycle);
     }
   })();
 }
@@ -997,44 +1007,56 @@ function currentRoute() {
 }
 
 function render() {
+  const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
+  activeViewerRouteController?.abort();
+  const routeController = new AbortController();
+  activeViewerRouteController = routeController;
   activeAudio?.pause();
   activeAudio = undefined;
-  cleanup?.();
-  cleanup = undefined;
   listingRoot.render(null);
   listingOutlet.hidden = true;
   viewerOutlet.hidden = false;
   headingDownloads.replaceChildren();
   headingDownloads.hidden = true;
-  const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
   const route = currentRoute();
   const { path: current, asset: scopedAsset } = route;
   const activeFolderPath = files.has(current)
     ? current.split('/').slice(0, -1).join('/')
     : current;
   publishNavigationSnapshot({ root, folders, files, assetsByFolder, currentPath: current, activeFolderPath });
-  viewerOutlet.replaceChildren();
   const folderAsset = assetsByFolder.get(current);
   const file = files.get(current) || files.get(folderAsset?.models[0]);
-  if (file) {
-    const fileAsset = modelTypes.has(file.type) ? assetsByFile.get(file.path) : undefined;
-    const asset = scopedAsset || folderAsset || fileAsset;
-    if (route.view === 'material' && modelTypes.has(file.type)) showMaterialInspectorView(file, asset, route);
-    else if (route.view === 'texture' && textureTypes.has(file.type)) showMaterialInspectorView(file, asset, route);
-    else showFile(file, asset, route);
-    if (restoreStripFocus) {
-      const selected = viewerOutlet.querySelector('.asset-strip__link[aria-current]');
-      if (selected) {
-        selected.focus({ preventScroll: true });
-        selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const mount = (host, lifecycle) => {
+    if (!lifecycle.isActive()) return;
+    if (file) {
+      const fileAsset = modelTypes.has(file.type) ? assetsByFile.get(file.path) : undefined;
+      const asset = scopedAsset || folderAsset || fileAsset;
+      if (route.view === 'material' && modelTypes.has(file.type)) {
+        showMaterialInspectorView(file, asset, route, host, lifecycle);
+      } else if (route.view === 'texture' && textureTypes.has(file.type)) {
+        showMaterialInspectorView(file, asset, route, host, lifecycle);
       } else {
-        title.setAttribute('tabindex', '-1');
-        title.focus({ preventScroll: true });
+        showFile(file, asset, route, host, lifecycle);
       }
+      if (restoreStripFocus) {
+        const selected = host.querySelector('.asset-strip__link[aria-current]');
+        if (selected) {
+          selected.focus({ preventScroll: true });
+          selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        } else {
+          title.setAttribute('tabindex', '-1');
+          title.focus({ preventScroll: true });
+        }
+      }
+    } else {
+      showFolder(folders.get(current), host, lifecycle);
     }
-  } else {
-    showFolder(folders.get(current));
-  }
+  };
+  viewerRoot.render(createReactElement(ViewerLifecycleHost, {
+    key: location.hash,
+    routeSignal: routeController.signal,
+    mount,
+  }));
 }
 
 window.addEventListener('hashchange', () => {
