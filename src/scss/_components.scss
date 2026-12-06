@@ -253,30 +253,72 @@
 }
 
 .folder-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 28px;
+  display: grid;
+  gap: 24px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  margin-bottom: 36px;
 }
 
 .folder-card {
-  padding: 14px 18px;
-  background: $color-surface;
-  border: 1px solid $color-folder-border;
-  border-radius: 9px;
-  font-size: 14px;
-  font-weight: 650;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding-top: 15px;
+  border-radius: 10px;
+  text-align: center;
 
-  &__icon {
-    width: 10px;
-    height: 14px;
-    margin-right: 6px;
-    color: $color-folder-marker;
-    vertical-align: -0.15em;
+  &__art {
+    position: relative;
+    display: grid;
+    aspect-ratio: 1.6;
+    border: 1px solid $color-folder-border;
+    border-radius: 3px 11px 11px;
+    background: $color-thumbnail;
+    box-shadow: 0 3px 8px #30271f18;
+    place-items: center;
+
+    &::before {
+      position: absolute;
+      bottom: 100%;
+      left: -1px;
+      width: 38%;
+      height: 15px;
+      border: 1px solid $color-folder-border;
+      border-bottom: 0;
+      border-radius: 9px 12px 0 0;
+      background: $color-thumbnail;
+      content: '';
+    }
   }
 
-  &:hover {
+  &__image {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+
+  &__icon {
+    width: 52px;
+    height: 52px;
+    color: $color-folder-marker;
+    stroke-width: 1.25;
+  }
+
+  &__name {
+    margin: 10px 4px 0;
+    color: $color-text;
+    font: 700 20px/1.2 $font-display;
+    overflow-wrap: anywhere;
+  }
+
+  &:hover &__art {
     border-color: $color-card-hover;
+    box-shadow: 0 5px 14px #30271f25;
+  }
+
+  &:hover &__name {
+    color: $color-current;
   }
 }
 

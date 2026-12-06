@@ -146,6 +146,40 @@ function fileCard(file) {
   return card;
 }
 
+// Prefer presentation images over raw material maps when illustrating folders.
+function folderArtwork(folder) {
+  const candidates = [];
+  function collect(current, depth) {
+    for (const file of current.files) {
+      if (!imageTypes.has(file.type)) continue;
+      if (/(^|\/)textures?\//i.test(file.path) || /^T_/i.test(file.filename)) continue;
+      if (!/(render|preview|beauty|turnaround|concept|in.game)/i.test(file.path)) continue;
+      candidates.push({ file, depth });
+    }
+    for (const child of current.folders) collect(child, depth + 1);
+  }
+  collect(folder, 0);
+  candidates.sort((a, b) => a.depth - b.depth || order(a.file, b.file));
+  return candidates[0]?.file;
+}
+
+function folderCard(folder) {
+  const card = link('', folder.path, 'folder-card');
+  const art = element('span', 'folder-card__art');
+  const image = folderArtwork(folder);
+  if (image) {
+    const thumbnail = element('img', 'folder-card__image');
+    thumbnail.src = assetURL(image.path);
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+    art.append(thumbnail);
+  } else {
+    art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
+  }
+  card.append(art, element('span', 'folder-card__name', folder.name));
+  return card;
+}
+
 function showFolder(folder) {
   const count = folder.folders.length;
   title.textContent = folder.name;
@@ -153,9 +187,7 @@ function showFolder(folder) {
   if (count) {
     const list = element('div', 'folder-list');
     for (const child of folder.folders) {
-      const card = link(child.name, child.path, 'folder-card');
-      card.prepend(createIcon(ChevronRight, 'folder-card__icon'));
-      list.append(card);
+      list.append(folderCard(child));
     }
     panel.append(list);
   }
