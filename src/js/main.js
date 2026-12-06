@@ -209,11 +209,11 @@ function render() {
     : current;
   const rootLink = link(root.name, '', 'folder-tree__root-link', current);
   if (activeFolderPath === '') rootLink.dataset.activeFolder = 'true';
-  const blossom = element('img', 'folder-tree__blossom');
-  blossom.src = import.meta.env.BASE_URL + 'phase1/blossom.svg';
-  blossom.alt = '';
-  blossom.setAttribute('aria-hidden', 'true');
-  rootLink.append(blossom);
+  const brandmark = element('img', 'folder-tree__brandmark');
+  brandmark.src = import.meta.env.BASE_URL + 'strawberry.svg';
+  brandmark.alt = '';
+  brandmark.setAttribute('aria-hidden', 'true');
+  rootLink.append(brandmark);
   tree.replaceChildren(rootLink, ...root.folders.map(folder => folderBranch(folder, current, activeFolderPath)));
   panel.replaceChildren();
   breadcrumbsFor(current);

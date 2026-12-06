@@ -19,23 +19,8 @@
     color: inherit;
   }
 
-  &__logo {
-    width: 40px;
-    height: 40px;
-    flex: none;
-    object-fit: contain;
-  }
-
   &__name {
     font: 600 26px/1.1 $font-display;
-    white-space: nowrap;
-  }
-
-  &__product {
-    padding-inline-start: 18px;
-    border-inline-start: 1px solid $color-header-border;
-    color: $color-header-text;
-    font: 21px/1.2 $font-display;
     white-space: nowrap;
   }
 
@@ -64,15 +49,15 @@
   }
 
   &__search {
-    margin-inline-start: auto;
-    justify-content: flex-start;
-    min-width: min(20rem, 25vw);
-    font: 16px $font-display;
+    min-height: 36px;
+    padding: 5px 9px;
+    font: 13px $font-body;
   }
 
   &__theme {
     width: 42px;
     flex: none;
+    margin-inline-start: auto;
     padding: 7px;
   }
 
@@ -171,17 +156,8 @@
       gap: 6px;
     }
 
-    &__logo {
-      width: 32px;
-      height: 32px;
-    }
-
     &__name {
       font-size: 17px;
-    }
-
-    &__product {
-      display: none;
     }
 
     &__folders {
@@ -202,6 +178,7 @@
     &__search {
       min-width: 44px;
       min-height: 44px;
+      flex: none;
       gap: 5px;
       padding: 6px 9px;
       font-size: 13px;
@@ -302,7 +279,8 @@
 }
 
 @media (width <= 420px) {
-  .site-header__search span {
+  .site-header__search span,
+  .site-header__folders span {
     display: none;
   }
 }
