@@ -4,6 +4,7 @@ import {
   createModelRecipeIndex,
   fallbackSlotId,
   getTextureOwnersFromManifest,
+  materialSlotIdentity,
   recipeSlotId,
   resolveTexturePath,
 } from '../src/js/threejs/material-paths.js';
@@ -290,4 +291,20 @@ test('texture owner names keep models distinct when their asset names match', ()
 test('recipe and fallback slot IDs remain stable', () => {
   assert.equal(recipeSlotId('Woodland_00'), 'Woodland_00');
   assert.equal(fallbackSlotId('environment/props/rock.fbx', [1, 0, 3], 2), 'slot:environment/props/rock.fbx:1.0.3:2');
+});
+
+test('recipe slot identity keeps its first route ID and gives later instances unique IDs', () => {
+  const path = 'environment/woodland/root/SM_RootArch.fbx';
+  const seenRecipeKeys = new Set();
+  const first = materialSlotIdentity(path, [0], 0, 'Woodland_00', seenRecipeKeys);
+  const second = materialSlotIdentity(path, [1], 1, 'Woodland_00', seenRecipeKeys);
+  const unconfigured = materialSlotIdentity(path, [2], 0, undefined, seenRecipeKeys);
+
+  assert.deepEqual(first, { id: 'Woodland_00', recipeKey: 'Woodland_00' });
+  assert.deepEqual(second, {
+    id: fallbackSlotId(path, [1], 1),
+    recipeKey: 'Woodland_00',
+  });
+  assert.deepEqual(unconfigured, { id: fallbackSlotId(path, [2], 0) });
+  assert.notEqual(first.id, second.id);
 });

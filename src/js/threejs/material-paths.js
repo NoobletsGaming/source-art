@@ -87,6 +87,17 @@ export function fallbackSlotId(modelPath, childIndices, slotIndex) {
   return `slot:${modelPath}:${childPath}:${slotIndex}`;
 }
 
+export function materialSlotIdentity(modelPath, childIndices, slotIndex, recipeKey, seenRecipeKeys) {
+  const isFirstRecipeInstance = Boolean(recipeKey) && !seenRecipeKeys.has(recipeKey);
+  if (isFirstRecipeInstance) seenRecipeKeys.add(recipeKey);
+  return {
+    id: isFirstRecipeInstance
+      ? recipeSlotId(recipeKey)
+      : fallbackSlotId(modelPath, childIndices, slotIndex),
+    ...(recipeKey ? { recipeKey } : {}),
+  };
+}
+
 export function getRecipeTextureFields() {
   return mapFields;
 }

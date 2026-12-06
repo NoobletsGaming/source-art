@@ -4,11 +4,10 @@ import inventory, { structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from '../asset-url.js';
 import {
   createModelRecipeIndex,
-  fallbackSlotId,
   getMaterialTextureChannels,
   getRecipeTextureFields,
   getTextureOwnersFromManifest,
-  recipeSlotId,
+  materialSlotIdentity,
   resolveTexturePath,
   resolveTexturePathFromURL,
 } from './material-paths.js';
@@ -155,6 +154,7 @@ export function getMaterialSlots(model, path) {
   const modelEntry = modelRecipeFor(path)?.[1];
   const slots = [];
   const seenMaterials = new Set();
+  const seenRecipeKeys = new Set();
 
   const visit = (object, childIndices) => {
     if (object.isMesh && object.material) {
@@ -165,12 +165,10 @@ export function getMaterialSlots(model, path) {
         const match = recipeForMaterial(material, modelEntry);
         const recipeKey = material.userData?.woodlandRecipeKey || match?.key;
         const recipe = recipeKey ? modelEntry?.materials?.[recipeKey] : match?.recipe;
-        const id = recipeKey
-          ? recipeSlotId(recipeKey)
-          : fallbackSlotId(path, childIndices, slotIndex);
+        const identity = materialSlotIdentity(path, childIndices, slotIndex, recipeKey, seenRecipeKeys);
 
         const slot = {
-          id,
+          ...identity,
           name: material.name?.trim() || recipe?.source_slot || recipeKey || `Material ${slots.length + 1}`,
           material,
           maps: mapsForMaterial(material, recipe),
