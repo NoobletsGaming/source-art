@@ -796,6 +796,18 @@
     grid-column: 2 / -1;
     margin: 0;
     accent-color: $color-folder-marker;
+    opacity: 0;
+  }
+
+  &--audio:hover &__seek,
+  &--audio:focus-within &__seek {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    &__seek {
+      opacity: 1;
+    }
   }
 }
 

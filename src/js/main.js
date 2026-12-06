@@ -260,13 +260,16 @@ function audioRow(file) {
     button.replaceChildren(createIcon(playing ? Pause : EighthNote, 'file-row__note'), createIcon(playing ? Pause : Play, 'file-row__play-icon'));
     row.classList.toggle('file-row--playing', playing);
   };
+  const startPlayback = () => {
+    if (activeAudio && activeAudio !== audio) activeAudio.pause();
+    activeAudio = audio;
+    if (audio.paused) audio.play().catch(() => updateButton());
+  };
   button.addEventListener('click', () => {
     if (!audio.paused) audio.pause();
     else {
       if (audio.ended) audio.currentTime = 0;
-      if (activeAudio && activeAudio !== audio) activeAudio.pause();
-      activeAudio = audio;
-      audio.play().catch(() => updateButton());
+      startPlayback();
     }
   });
   const text = element('span', 'file-row__text');
@@ -296,7 +299,10 @@ function audioRow(file) {
     seek.disabled = audio.duration <= 0;
   });
   audio.addEventListener('timeupdate', () => { seek.value = String(audio.currentTime); });
+  seek.addEventListener('pointerdown', () => audio.pause());
   seek.addEventListener('input', () => { audio.currentTime = Number(seek.value); });
+  seek.addEventListener('change', startPlayback);
+  seek.addEventListener('pointerup', startPlayback);
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
   updateButton();
   row.append(button, text, duration, download, seek);
