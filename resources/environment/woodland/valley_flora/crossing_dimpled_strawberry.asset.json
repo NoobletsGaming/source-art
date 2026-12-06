@@ -8,7 +8,7 @@
     "fbx": "SM_Crossing_DimpledStrawberry.fbx"
   },
   "contents": {
-    "sources": ["ValleyFlora.blend"]
+    "sources": ["ValleyFlora_FBXRecovery.blend"]
   },
   "game_model": "valley_flora/crossing_dimpled_strawberry.glb"
 }

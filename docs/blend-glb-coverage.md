@@ -9,9 +9,9 @@ checks.
 
 ## Source-art GLBs and their Blender masters
 
-Source-art has **37 Blend files and 9 GLBs**. All nine GLBs map through their
-asset record and FBX input to one of the two shared masters below. The other
-**35 Blend files** have a disposition in the next sections. The nine existing
+At the inventory revision, source-art had **37 Blend files and 9 GLBs**. The
+nine GLBs map through their asset records and FBX inputs to the sources below.
+The other **35 Blend files** have a disposition in the next sections. The nine existing
 browser GLBs differ byte-for-byte from the corresponding game GLBs. Use them
 as the reference for browser packaging and review each game export before
 publishing a browser copy.
@@ -21,7 +21,8 @@ publishing a browser copy.
 | Blender master | Existing browser GLBs | Plan |
 | --- | --- | --- |
 | [CloverBank.blend](../resources/environment/woodland/clover_bank/CloverBank.blend) | `bank_arch_tuft.glb`, `bank_clover.glb`, `bank_satin_grass.glb` | Add the shared master to each existing asset record’s `contents.sources` so the browser shows the source alongside its model. |
-| [ValleyFlora.blend](../resources/environment/woodland/valley_flora/ValleyFlora.blend) | `crossing_arching_bellflowers.glb`, `crossing_dimpled_strawberry.glb`, `mixed_bellflower_cluster.glb`, `valley_bellflowers.glb`, `valley_leaf_shrub.glb`, `valley_strawberry.glb` | Add the shared master to each of the six existing records. Check the record’s exact source and preview paths. |
+| [ValleyFlora.blend](../resources/environment/woodland/valley_flora/ValleyFlora.blend) | `valley_bellflowers.glb`, `valley_leaf_shrub.glb`, `valley_strawberry.glb` | Link the three meshes present in this master. |
+| [ValleyFlora_FBXRecovery.blend](../resources/environment/woodland/valley_flora/ValleyFlora_FBXRecovery.blend) | `crossing_arching_bellflowers.glb`, `crossing_dimpled_strawberry.glb`, `mixed_bellflower_cluster.glb` | Blender inspection found these three meshes absent from the original family master. The recovery master contains their exact FBX geometry, UVs, normals, material slots and recorded provenance. |
 
 ## Blender masters with reusable game GLBs
 
@@ -133,7 +134,10 @@ matched re-export comparison.
    materials without Godot post-import scripts, orbit scale, texture loading,
    and the current FBX, GLB and Blender download paths.
 3. **Finish the matched sets, then export the gaps.** Proceed family by family
-   with scratch exports. Compare fixed close and gameplay-size views, node and
+   with scratch GLB and FBX exports. Store the FBX alongside the paired preview
+   and source. Compare any replacement of an existing FBX against its current
+   export before updating the file at its existing path. Compare fixed close and
+   gameplay-size views, node and
    material names, dimensions, origins and animation lists where applicable.
    Check the two Olive Cushions as separate assets and validate their baked
    texture cost. Reopen each changed master from disk.

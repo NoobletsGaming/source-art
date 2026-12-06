@@ -8,7 +8,7 @@
     "fbx": "SM_Valley_MixedBellflowerCluster.fbx"
   },
   "contents": {
-    "sources": ["ValleyFlora.blend"]
+    "sources": ["ValleyFlora_FBXRecovery.blend"]
   },
   "game_model": "valley_flora/mixed_bellflower_cluster.glb"
 }
