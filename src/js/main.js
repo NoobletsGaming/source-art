@@ -1,4 +1,5 @@
 import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
+import { createAssetDownload } from './asset-download.js';
 import { assetURL } from './asset-url.js';
 import { formatAudioDuration, readAudioDuration } from './audio-duration.js';
 import { countValidChildren, isWavFile } from './folder-count.js';
@@ -415,9 +416,7 @@ function showFile(file, asset, route = {}) {
     title.textContent !== file.filename ? file.filename : '',
   ].filter(Boolean).join(' · ');
   const url = assetURL(file.path);
-  const source = element('a', 'asset-source-link', 'Download source');
-  source.href = url;
-  source.download = file.filename;
+  const source = createAssetDownload(url, file.filename, 'Download source', 'asset-source-link');
   const isModel = modelTypes.has(file.type);
   const layout = isModel || asset ? element('div', 'model-inspector') : null;
   let railDetails;
@@ -433,9 +432,9 @@ function showFile(file, asset, route = {}) {
       : null;
     if (editableSource) {
       const actions = element('div', 'model-inspector__source-actions');
-      const editable = element('a', 'asset-source-link', `Download ${editableSource.filename}`);
-      editable.href = assetURL(editableSource.path);
-      editable.download = editableSource.filename;
+      const editable = createAssetDownload(
+        assetURL(editableSource.path), editableSource.filename, `Download ${editableSource.filename}`, 'asset-source-link',
+      );
       actions.append(source, editable);
       rail.append(actions);
     } else {
@@ -658,9 +657,9 @@ function showMaterialInspectorView(file, asset, route) {
         : `Texture inspector failed. ${error.message}`;
       const preview = element('div', 'asset-preview asset-preview--message', message);
       const actions = element('div', 'asset-preview__actions');
-      const download = element('a', 'asset-source-link', mode === 'material' ? 'Download model source' : 'Download source map');
-      download.href = assetURL(file.path);
-      download.download = file.filename;
+      const download = createAssetDownload(
+        assetURL(file.path), file.filename, mode === 'material' ? 'Download model source' : 'Download source map', 'asset-source-link',
+      );
       actions.append(download);
       const targetPath = selectedOwnerPath || route.owner || (mode === 'material' ? file.path : undefined);
       if (targetPath) {
@@ -672,9 +671,9 @@ function showMaterialInspectorView(file, asset, route) {
         ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
         : undefined;
       if (editableSource) {
-        const editable = element('a', 'asset-source-link', `Download ${editableSource.filename}`);
-        editable.href = assetURL(editableSource.path);
-        editable.download = editableSource.filename;
+        const editable = createAssetDownload(
+          assetURL(editableSource.path), editableSource.filename, `Download ${editableSource.filename}`, 'asset-source-link',
+        );
         actions.append(editable);
       }
       host.replaceChildren(preview, actions);

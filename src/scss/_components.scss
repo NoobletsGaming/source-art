@@ -438,6 +438,35 @@
   font-weight: 650;
 }
 
+.asset-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  &__blender {
+    display: block;
+    width: 62px;
+    height: 20px;
+    flex: none;
+    padding: 2px 3px;
+    border-radius: 3px;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  &__fbx {
+    flex: none;
+    padding: 3px 5px;
+    border: 1px solid $color-folder-border;
+    border-radius: 4px;
+    background: $color-thumbnail;
+    color: $color-format;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1;
+  }
+}
+
 .asset-preview__actions {
   display: flex;
   flex-wrap: wrap;

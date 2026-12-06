@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createAssetDownload } from '../asset-download.js';
 import { assetURL } from '../asset-url.js';
 import { getMaterialSlots, getTextureOwners } from './woodland-materials.js';
 
@@ -490,23 +491,17 @@ export function showMaterialInspector(host, options = {}) {
         mapSourceLink.append(choice);
       }
     }
-    const modelHrefValue = textureMode ? modelSourceHref : sourceHref;
+    const modelHrefValue = (textureMode ? modelSourceHref : sourceHref) || (model && path ? assetURL(path) : '');
     if (modelHrefValue) {
-      const modelDownload = element('a', 'material-inspector__text-link', 'Download model source');
-      modelDownload.href = modelHrefValue;
-      modelDownload.download = path.split('/').at(-1) || '';
-      mapSourceLink.append(modelDownload);
-    } else if (model && path) {
-      const modelDownload = element('a', 'material-inspector__text-link', 'Download model source');
-      modelDownload.href = assetURL(path);
-      modelDownload.download = path.split('/').at(-1);
-      mapSourceLink.append(modelDownload);
+      mapSourceLink.append(createAssetDownload(
+        modelHrefValue, path.split('/').at(-1), 'Download model source', 'material-inspector__text-link',
+      ));
     }
     if (editableSourceHref) {
-      const editable = element('a', 'material-inspector__text-link', 'Download editable source');
-      editable.href = editableSourceHref;
-      editable.download = editableSourceHref.split('/').at(-1);
-      mapSourceLink.append(editable);
+      mapSourceLink.append(createAssetDownload(
+        editableSourceHref, decodeURIComponent(editableSourceHref.split('/').at(-1)),
+        'Download Blender source', 'material-inspector__text-link',
+      ));
     }
   }
 
