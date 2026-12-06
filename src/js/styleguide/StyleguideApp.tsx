@@ -205,7 +205,6 @@ export function StyleguideApp() {
   return (
     <>
       <SiteHeader
-        baseUrl={import.meta.env.BASE_URL}
         searchTriggerRef={searchTrigger}
         foldersTriggerRef={foldersTrigger}
         searchLabel="Search local fixtures"
@@ -214,8 +213,6 @@ export function StyleguideApp() {
         foldersControlsId="styleguide-integrated-tree"
         onSearchOpen={openSearch}
         onFoldersToggle={() => setNavigationOpen(open => !open)}
-        showFolders
-        showThemeToggle
         className="styleguide-page__site-header"
       />
       <div className="sh-trim" aria-hidden="true" />
