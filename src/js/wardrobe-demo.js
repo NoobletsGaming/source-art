@@ -55,6 +55,10 @@ const saveStatus = document.querySelector('#save-status');
 const resetColorButton = document.querySelector('#reset-color');
 const restoreBaseButton = document.querySelector('#restore-base');
 const saveLookButton = document.querySelector('#save-look');
+const renderPosesButton = document.querySelector('#render-poses');
+const poseGrid = document.querySelector('#pose-grid');
+const poseStatus = document.querySelector('#pose-status');
+const poseDownload = document.querySelector('#download-poses');
 
 let catalog;
 let renderer;
@@ -67,6 +71,7 @@ let activeCategory = 'Hair';
 let bundles = new Map();
 let currentLook = { base: 'chibi', styles: {}, colors: {} };
 let resizeObserver;
+let runnerAnimations;
 
 const status = message => {
   previewStatus.textContent = message;
@@ -480,6 +485,101 @@ function frameModel() {
   scene.add(floor);
 }
 
+function poseCamera() {
+  const bounds = new THREE.Box3();
+  const character = bundles.get('chibi').scene;
+  for (const slot of Object.keys(catalog.styles)) {
+    const group = character.getObjectByName(`wardrobe-${slot}`);
+    if (group) bounds.union(new THREE.Box3().setFromObject(group));
+  }
+  if (bounds.isEmpty()) throw new Error('Could not frame the current look.');
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const extent = Math.max(size.x, size.y, size.z * 0.8);
+  const view = camera.clone();
+  const cropFactor = Math.min(1, view.aspect);
+  const distance = extent * 1.25 / (2 * Math.tan(THREE.MathUtils.degToRad(view.fov / 2)) * cropFactor);
+  view.position.set(center.x, center.y + extent * 0.04, bounds.max.z + distance);
+  view.lookAt(center);
+  view.updateMatrixWorld();
+  return view;
+}
+
+async function renderPoseReview() {
+  if (!modelRoot || !targetSkeleton) return;
+  renderPosesButton.disabled = true;
+  poseStatus.textContent = 'Loading Runner animations…';
+  try {
+    if (!runnerAnimations) {
+      const runner = await new GLTFLoader().loadAsync(`${BASE_URL}wardrobe-demo/models/runner-animations.glb`);
+      validateBundleRig(runner, 'Runner animations');
+      runnerAnimations = runner.animations;
+    }
+    const poses = [
+      { label: 'Idle', clip: 'Anim_Chibi_Idle', fraction: 0 },
+      { label: 'Sprint', clip: 'Anim_Chibi_Sprint', fraction: 0.25 },
+      { label: 'Ledge hang', clip: 'Anim_Chibi_LedgeHang', fraction: 0.5 },
+    ];
+    const clips = poses.map(pose => {
+      const clip = runnerAnimations.find(candidate => candidate.name === pose.clip);
+      if (!clip) throw new Error(`Missing ${pose.label} animation.`);
+      return clip;
+    });
+    const mixer = new THREE.AnimationMixer(bundles.get('chibi').scene);
+    const previousRotation = modelRoot.rotation.y;
+    const results = [];
+    try {
+      modelRoot.rotation.y = 0;
+      for (const [index, pose] of poses.entries()) {
+        mixer.stopAllAction();
+        const action = mixer.clipAction(clips[index]);
+        action.reset().play();
+        mixer.setTime(clips[index].duration * pose.fraction);
+        modelRoot.updateMatrixWorld(true);
+        renderer.render(scene, poseCamera());
+        const image = document.createElement('canvas');
+        image.width = 480;
+        image.height = 480;
+        const side = Math.min(canvas.width, canvas.height);
+        image.getContext('2d').drawImage(canvas, (canvas.width - side) / 2,
+          (canvas.height - side) / 2, side, side, 0, 0, image.width, image.height);
+        results.push({ label: pose.label, image });
+      }
+    } finally {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(bundles.get('chibi').scene);
+      modelRoot.rotation.y = previousRotation;
+      modelRoot.updateMatrixWorld(true);
+    }
+    const sheet = document.createElement('canvas');
+    sheet.width = 1440;
+    sheet.height = 530;
+    const context = sheet.getContext('2d');
+    context.fillStyle = '#f5ede5';
+    context.fillRect(0, 0, sheet.width, sheet.height);
+    context.fillStyle = '#252525';
+    context.font = 'bold 24px sans-serif';
+    context.textAlign = 'center';
+    poseGrid.replaceChildren();
+    results.forEach(({ label, image }, index) => {
+      const figure = document.createElement('figure');
+      image.setAttribute('aria-label', `${label} pose of the current look`);
+      image.setAttribute('role', 'img');
+      figure.append(image, createElement('figcaption', '', label));
+      poseGrid.append(figure);
+      context.drawImage(image, index * 480, 0);
+      context.fillText(label, index * 480 + 240, 512);
+    });
+    poseDownload.href = sheet.toDataURL('image/png');
+    poseDownload.hidden = false;
+    poseStatus.textContent = 'Showing the current look in three Runner poses.';
+  } catch (error) {
+    poseStatus.textContent = `Could not render poses: ${error.message}`;
+  } finally {
+    renderPosesButton.disabled = false;
+  }
+}
+
 async function loadModels() {
   const loader = new GLTFLoader();
   const models = await Promise.all(PRESETS.map(async preset => {
@@ -510,6 +610,15 @@ async function loadModels() {
 }
 
 function bindInteractions() {
+  renderPosesButton.addEventListener('click', renderPoseReview);
+  document.querySelector('#wardrobe-form').addEventListener('click', event => {
+    if (event.target.closest('.wardrobe-demo__style-card, .wardrobe-demo__swatch, #reset-color, #restore-base') && poseGrid.childElementCount) {
+      poseStatus.textContent = 'The look changed. Render poses again to update the comparison.';
+    }
+  });
+  colorTint.addEventListener('input', () => {
+    if (poseGrid.childElementCount) poseStatus.textContent = 'The look changed. Render poses again to update the comparison.';
+  });
   for (const button of document.querySelectorAll('[data-turn]')) {
     button.addEventListener('click', () => {
       if (modelRoot) modelRoot.rotation.y += THREE.MathUtils.degToRad(Number(button.dataset.turn));

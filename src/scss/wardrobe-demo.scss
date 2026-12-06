@@ -479,6 +479,77 @@
     }
   }
 
+  &__review {
+    margin-top: 20px;
+    padding: 22px;
+    border: 1px solid $color-card-border;
+    border-radius: 18px;
+    background: $color-surface;
+
+    p {
+      color: $color-muted;
+      font-size: 13px;
+    }
+  }
+
+  &__review-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    h2 {
+      margin: 0;
+      color: $color-ink;
+      font: 700 23px/1.15 $font-display;
+    }
+
+    button {
+      min-height: 43px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 750;
+    }
+  }
+
+  &__pose-grid {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+
+    figure {
+      margin: 0;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      border: 1px solid $color-card-border;
+      border-radius: 9px;
+    }
+
+    figcaption {
+      margin-top: 6px;
+      color: $color-ink;
+      font-weight: 700;
+    }
+  }
+
+  &__pose-download {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 750;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   &__provenance {
     margin: 18px 2px 0;
     color: $color-muted;

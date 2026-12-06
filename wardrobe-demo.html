@@ -30,7 +30,7 @@
         <p>Mix the hair, faces, clothes, and accessories used by the game’s wardrobe.</p>
       </div>
       <p class="wardrobe-demo__notice">
-        This preview uses a static pose. The game GLB bundles include no animation clips, and saving here only stores a draft in this browser.
+        Create a look and compare it in Runner poses. Saving here only stores a draft in this browser.
       </p>
     </section>
 
@@ -94,6 +94,19 @@
         <p class="wardrobe-demo__save-status" id="save-status" role="status" aria-live="polite"></p>
       </form>
     </div>
+
+    <section class="wardrobe-demo__review" aria-labelledby="review-title">
+      <div class="wardrobe-demo__review-heading">
+        <div>
+          <h2 id="review-title">Pose review</h2>
+          <p>Compare the current look in idle, sprint, and ledge-hang poses.</p>
+        </div>
+        <button type="button" id="render-poses" class="wardrobe-demo__primary-action">Render poses</button>
+      </div>
+      <p id="pose-status" role="status" aria-live="polite">Render the current look to create a comparison.</p>
+      <div class="wardrobe-demo__pose-grid" id="pose-grid"></div>
+      <a id="download-poses" class="wardrobe-demo__secondary-action wardrobe-demo__pose-download" hidden download="chibi-pose-review.png">Download comparison</a>
+    </section>
 
     <details class="wardrobe-demo__data">
       <summary>Draft data</summary>
