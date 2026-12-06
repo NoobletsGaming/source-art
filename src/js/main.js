@@ -655,7 +655,9 @@ function showConceptGallery(folder, initialFile) {
   previous.append(createIcon(ChevronRight));
   next.append(createIcon(ChevronRight));
   stage.append(previous, image, next, caption, controls);
+  const stripFrame = element('div', 'concept-gallery__strip-frame');
   const strip = element('div', 'concept-gallery__strip');
+  stripFrame.append(strip);
   strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', 'Choose an image');
   const thumbnails = images.map((file, index) => {
@@ -671,6 +673,19 @@ function showConceptGallery(folder, initialFile) {
     strip.append(button);
     return button;
   });
+  const updateStripShadows = () => {
+    const horizontal = getComputedStyle(strip).flexDirection === 'row';
+    const position = horizontal ? strip.scrollLeft : strip.scrollTop;
+    const remaining = horizontal
+      ? strip.scrollWidth - strip.clientWidth - position
+      : strip.scrollHeight - strip.clientHeight - position;
+    stripFrame.classList.toggle('has-scroll-start', position > 1);
+    stripFrame.classList.toggle('has-scroll-end', remaining > 1);
+  };
+  strip.addEventListener('scroll', updateStripShadows, { passive: true });
+  const stripObserver = new ResizeObserver(updateStripShadows);
+  stripObserver.observe(strip);
+  thumbnails.forEach(thumbnail => stripObserver.observe(thumbnail));
   function select(index) {
     selected = (index + images.length) % images.length;
     showControls();
@@ -741,13 +756,14 @@ function showConceptGallery(folder, initialFile) {
   showControls();
   registerCleanup(() => {
     clearTimeout(idleTimer);
+    stripObserver.disconnect();
     window.removeEventListener('pointermove', showControls);
     window.removeEventListener('keydown', onKeydown);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
   });
   previous.hidden = next.hidden = images.length < 2;
-  gallery.append(stage, strip);
+  gallery.append(stage, stripFrame);
   panel.append(gallery);
   const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
   if (otherFiles.length || folder.folders.length) {

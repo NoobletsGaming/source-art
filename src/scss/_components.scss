@@ -773,22 +773,58 @@
     }
   }
 
-  &__strip {
+  &__strip-frame {
     position: relative;
-    display: flex;
     min-height: 0;
+    min-width: 0;
     grid-column: 2;
     grid-row: 1;
-    flex-direction: column;
-    gap: 10px;
     max-height: min(726px, calc(65vh + 24px));
     margin: 6px;
+    border-radius: 10px;
+    box-shadow: 0 0 0 6px $color-parchment, 0 5px 12px 6px #30271f33;
+
+    &::before,
+    &::after {
+      position: absolute;
+      z-index: 1;
+      right: 2px;
+      left: 2px;
+      height: 28px;
+      opacity: 0;
+      pointer-events: none;
+      content: '';
+    }
+
+    &::before {
+      top: 2px;
+      border-radius: 8px 8px 0 0;
+      background: linear-gradient(to bottom, #30271f55, transparent);
+    }
+
+    &::after {
+      bottom: 2px;
+      border-radius: 0 0 8px 8px;
+      background: linear-gradient(to top, #30271f55, transparent);
+    }
+
+    &.has-scroll-start::before,
+    &.has-scroll-end::after {
+      opacity: 1;
+    }
+  }
+
+  &__strip {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    gap: 10px;
     overflow: hidden auto;
     padding: 8px;
     border: 2px dashed color-mix(in srgb, var(--palette-coral) 55%, $color-parchment);
     border-radius: 10px;
     background: $color-parchment;
-    box-shadow: 0 0 0 6px $color-parchment, 0 5px 12px 6px #30271f33;
   }
 
   &__thumbnail {
@@ -843,7 +879,7 @@
       padding: 8px;
     }
 
-    &__strip {
+    &__strip-frame {
       grid-column: 2;
       grid-row: 1;
       max-height: min(726px, calc(65vh + 16px));
@@ -858,10 +894,34 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
 
-    &__strip {
+    &__strip-frame {
       grid-column: 1;
       grid-row: 2;
       max-height: none;
+
+      &::before,
+      &::after {
+        top: 2px;
+        bottom: 2px;
+        width: 28px;
+        height: auto;
+      }
+
+      &::before {
+        right: auto;
+        border-radius: 8px 0 0 8px;
+        background: linear-gradient(to right, #30271f55, transparent);
+      }
+
+      &::after {
+        left: auto;
+        border-radius: 0 8px 8px 0;
+        background: linear-gradient(to left, #30271f55, transparent);
+      }
+    }
+
+    &__strip {
+      height: auto;
       flex-direction: row;
       overflow: auto hidden;
     }
