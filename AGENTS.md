@@ -30,7 +30,7 @@ consistently.
 | Location | Contents |
 | --- | --- |
 | [environment](resources/environment) | Reusable scenery grouped by kit, then family, such as Woodland → Valley Flora. Props have their own families. |
-| [characters](resources/characters), [gear](resources/gear), [items](resources/items) | Characters and wardrobe, fitted equipment, and pickups. Keep a master with its inputs. The [lineup](resources/characters/jade_shaun/lineup/Lineup.blend) assembles the linked Chibi, Jade and Shaun masters for comparison. Edit each character in its own master. |
+| [characters](resources/characters), [gear](resources/gear), [items](resources/items) | Characters and wardrobe, fitted equipment, and pickups. Keep a master with its inputs. Chibi is the runner base; retain Jade and Shaun's masters for their reusable wardrobe pieces. |
 | [concepts](resources/concepts), [audio](resources/audio) | Visual development by subject and source sounds by use. |
 | [docs](docs) | Maintained guidance and the illustrations it cites. Store temporary renders and before/after shots outside the checkout. |
 | [.agents/skills](.agents/skills) | One directory per repeatable authoring workflow. Its SKILL.md names the task and explains the Blender checks and game handoff. Link new skills from the relevant workflow below. |
