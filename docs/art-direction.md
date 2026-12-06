@@ -12,14 +12,14 @@ Follow the warm path with your eye through the bend. Hold the broad value differ
 
 ![First Steps flower palette](images/flower-palette.jpg)
 
-Use the palette to compare whole clusters against the ground. A taller arching stem can mark a turn while low, softer clusters leave the trail readable. Give each species a distinct stem gesture and flower outline before tuning hue. [Full palette](../environment/woodland/first_steps_moss_review/FirstSteps-Palette-Flowers.png)
+Use the palette to compare whole clusters against the ground. A taller arching stem can mark a turn while low, softer clusters leave the trail readable. Give each species a distinct stem gesture and flower outline before tuning hue. [Full palette](../resources/environment/woodland/first_steps_moss_review/FirstSteps-Palette-Flowers.png)
 
 ![Close view of the arching bellflower's folded petals](images/bellflower_folds_detail.jpg)
 
-At close range, follow the five lobes around the rim and the pale lining into the folds. At gameplay distance, those folds should still form a bell rather than a flat disc. Compare the authored arch with the [Valley Flora family](../environment/woodland/valley_flora).
+At close range, follow the five lobes around the rim and the pale lining into the folds. At gameplay distance, those folds should still form a bell rather than a flat disc. Compare the authored arch with the [Valley Flora family](../resources/environment/woodland/valley_flora).
 
 ## Read Pip in motion
 
 <img src="images/pip.jpg" width="300" alt="Clay view of Pip showing the face, wings and hover pose">
 
-This clay view of Pip strips away colour to show the space around the wings and the face. Scrub hover and celebration at a small viewport size. Check whether the pose change reads before inspecting wing detail. Compare fairy proportions beside Chibi and use species-specific outlines for other creatures. [Pip master and animations](../characters/pip)
+This clay view of Pip strips away colour to show the space around the wings and the face. Scrub hover and celebration at a small viewport size. Check whether the pose change reads before inspecting wing detail. Compare fairy proportions beside Chibi and use species-specific outlines for other creatures. [Pip master and animations](../resources/characters/pip)

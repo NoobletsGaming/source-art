@@ -3,7 +3,6 @@ import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { assetInventory } from './browser/inventory.mjs';
 
-const roots = ['audio', 'characters', 'concepts', 'environment', 'gear', 'items'];
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/source-art/' : '/',
   plugins: [
@@ -12,7 +11,7 @@ export default defineConfig({
       name: 'copy-source-assets',
       async closeBundle() {
         if (process.env.NODE_ENV !== 'production') return;
-        for (const root of roots) await cp(resolve(root), resolve('dist', root), { recursive: true });
+        await cp(resolve('resources'), resolve('dist', 'resources'), { recursive: true });
       },
     },
   ],

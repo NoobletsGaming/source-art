@@ -7,7 +7,7 @@ description: Model, rig, animate and refine Strawberry Hollow fairies, insects a
 
 ## Blender
 
-Inspect [Pip’s master](../../../characters/pip/PipFairy.blend) for fairy proportions and [the two animation inputs](../../../characters/pip/animation) for motion. For an insect, start from the species’ body and leg arrangement. Save a matched view of the original pose before adjusting a rigged mesh. Check face direction, wing separation and limb clearance at hover, extension and recovery. Inspect skin weights through the whole clip.
+Inspect [Pip’s master](../../../resources/characters/pip/PipFairy.blend) for fairy proportions and [the two animation inputs](../../../resources/characters/pip/animation) for motion. For an insect, start from the species’ body and leg arrangement. Save a matched view of the original pose before adjusting a rigged mesh. Check face direction, wing separation and limb clearance at hover, extension and recovery. Inspect skin weights through the whole clip.
 
 Inventory the armature, skinned meshes, named actions, scene units and images. Export the intended rig and clips to scratch and reopen the result. Compare posed bounds, bones, clip names and the close and gameplay-size silhouette with the baseline. [Pip silhouette reference](../../../docs/art-direction.md)
 

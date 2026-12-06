@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import manifest from './woodland-materials.json';
 import inventory from 'virtual:asset-inventory';
+import { assetURL } from './asset-url.js';
 
 const paths = new Map(inventory.map(file => [file.path, file]));
 const textures = new Map();
@@ -8,7 +9,6 @@ for (const file of inventory) {
   const match = file.path.match(/\/([^/]+)\.(png|jpe?g|webp)$/i);
   if (match && !textures.has(match[1])) textures.set(match[1], file.path);
 }
-const urlFor = path => import.meta.env.BASE_URL + path.split('/').map(encodeURIComponent).join('/');
 
 function recipeFor(path) {
   let entry = Object.values(manifest.models).find(model => model.source === path);
@@ -35,7 +35,7 @@ export function applyWoodlandMaterials(model, path) { const modelPath = path.toL
     if (!path) return null;
     const key = name + ':' + color;
     if (!cache.has(key)) {
-      const map = loader.load(urlFor(path));
+      const map = loader.load(assetURL(path));
       map.flipY = modelPath.endsWith('.fbx');
       if (color) map.colorSpace = THREE.SRGBColorSpace;
       cache.set(key, map);

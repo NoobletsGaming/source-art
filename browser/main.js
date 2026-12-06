@@ -1,4 +1,5 @@
 import inventory from 'virtual:asset-inventory';
+import { assetURL } from './asset-url.js';
 import './style.css';
 
 const element = (tag, className, content) => {
@@ -23,7 +24,6 @@ const modelTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
 const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif']);
 const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
 const videoTypes = new Set(['mp4', 'webm']);
-const assetURL = path => import.meta.env.BASE_URL + path.split('/').map(encodeURIComponent).join('/');
 const href = path => '#' + encodeURIComponent(path);
 const order = (first, second) => first.name.localeCompare(second.name, undefined, { numeric: true });
 

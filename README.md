@@ -8,10 +8,12 @@
 
 Explore the woodland at Chibi’s height. This library holds the editable models, textures, sounds and visual references that give Strawberry Hollow its scale.
 
+Source assets live in [`resources/`](resources). Pass that directory as the source root to game exporters.
+
 | Woodland | Pip | First Steps |
 | --- | --- | --- |
-| [![Folded bellflower petals](docs/images/bellflower_folds_detail.jpg)](environment/woodland) | [![Pip’s fairy silhouette](docs/images/pip.jpg)](characters/pip) | [![The trail at the creek bend](docs/images/first-steps-bend.jpg)](docs/art-direction.md) |
-| [Explore the plant families](environment/woodland) | [Inspect the rig and clips](characters/pip) | [Read the valley references](docs/art-direction.md) |
+| [![Folded bellflower petals](docs/images/bellflower_folds_detail.jpg)](resources/environment/woodland) | [![Pip’s fairy silhouette](docs/images/pip.jpg)](resources/characters/pip) | [![The trail at the creek bend](docs/images/first-steps-bend.jpg)](docs/art-direction.md) |
+| [Explore the plant families](resources/environment/woodland) | [Inspect the rig and clips](resources/characters/pip) | [Read the valley references](docs/art-direction.md) |
 
 ## On your Mac
 
