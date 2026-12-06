@@ -6,3 +6,4 @@
 *.jpeg filter=lfs diff=lfs merge=lfs -text
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+docs/images/*.jpg -filter -diff -merge -text

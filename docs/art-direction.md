@@ -1,0 +1,25 @@
+# Seeing Strawberry Hollow at gameplay scale
+
+Judge a model from the distance at which a player encounters it. On a landscape phone, the route should read first, a landmark flower should mark a turn, and a creature’s pose should tell the player what it is doing. Move closer to judge surface work. The valley colours and species below belong to **First Steps**. For another setting, choose references from that setting.
+
+## Follow the creek bend
+
+![First Steps gameplay view at the bend](images/first-steps-bend.jpg)
+
+Follow the warm path with your eye through the bend. Hold the broad value difference between earth, meadow and mossy stone when the ground enters shadow. Add grain and moss at the scale of Chibi’s foot contact. Check the route again after adding that detail. [First Steps surface swatches](images/first-steps-swatches.jpg)
+
+## Recognise a flower from the path
+
+![First Steps flower palette](images/flower-palette.jpg)
+
+Use the palette to compare whole clusters against the ground. A taller arching stem can mark a turn while low, softer clusters leave the trail readable. Give each species a distinct stem gesture and flower outline before tuning hue. [Full palette](../environment/woodland/first_steps_moss_review/FirstSteps-Palette-Flowers.png)
+
+![Close view of the arching bellflower's folded petals](images/bellflower_folds_detail.jpg)
+
+At close range, follow the five lobes around the rim and the pale lining into the folds. At gameplay distance, those folds should still form a bell rather than a flat disc. Compare the authored arch with the [Valley Flora family](../environment/woodland/valley_flora).
+
+## Read Pip in motion
+
+<img src="images/pip.jpg" width="300" alt="Clay view of Pip showing the face, wings and hover pose">
+
+This clay view of Pip strips away colour to show the space around the wings and the face. Scrub hover and celebration at a small viewport size. Check whether the pose change reads before inspecting wing detail. Compare fairy proportions beside Chibi and use species-specific outlines for other creatures. [Pip master and animations](../characters/pip)
