@@ -255,7 +255,6 @@ function ComponentStyleguide() {
           <h3 id="fixture-tree-heading" className="folder-controls-guide__subheading">Folder tree</h3>
           <FolderTree
             root={fixtureRoot}
-            folders={fixtureFolders}
             files={fixtureFiles}
             assetsByFolder={new Map<string, StructuredAsset>()}
             currentPath={currentPath}

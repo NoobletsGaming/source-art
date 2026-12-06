@@ -3,25 +3,10 @@ import { createElement as createReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createAssetDownload } from './asset-download.js';
-import {
-  replaceAssetRouteParam,
-  resolveAssetRoute,
-  resolveAssetRouteTargets,
-  serializeAssetRouteHash,
-} from './asset-route';
+import { replaceAssetRouteParam, serializeAssetRouteHash } from './asset-route';
 import { assetURL } from './asset-url.js';
-import { stopActiveAudio } from './audio-playback';
-import { soundTagKind } from './audio-tags';
-import {
-  Box,
-  createIcon,
-} from './icons.js';
+import { Box, createIcon } from './icons.js';
 import { mountTheme } from './theme.js';
-import { resolveWardrobePath } from './wardrobe-paths.js';
-import { createTagFilter } from './tags.js';
-import { FolderControls } from './components/FolderControls';
-import { ConceptGallery } from './components/gallery/ConceptGallery';
-import { FolderListings } from './components/listings/FolderListings';
 import {
   audioTypes,
   createAssetIndex,
@@ -30,15 +15,8 @@ import {
   textureTypes,
   videoTypes,
 } from './domain/asset-index';
-import { AssetBrowserShell } from './components/navigation/AssetBrowserShell';
-import { publishNavigationSnapshot } from './components/navigation/navigation-store';
-import { ViewerLifecycleHost } from './components/viewer/ViewerLifecycleHost';
+import { AssetBrowserApp } from './components/AssetBrowserApp';
 import '../scss/style.scss';
-
-const shellRoot = createRoot(document.querySelector('#app'));
-flushSync(() => shellRoot.render(createReactElement(AssetBrowserShell)));
-
-mountTheme(document.querySelector('[data-theme-toggle]'));
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -46,32 +24,8 @@ const element = (tag, className, content) => {
   if (content !== undefined) node.textContent = content;
   return node;
 };
-const title = document.querySelector('#title');
-const headingDownloads = document.querySelector('[data-heading-downloads]');
-const details = document.querySelector('#details');
-const viewerOutlet = document.querySelector('[data-viewer-root]');
-const viewerRoot = createRoot(viewerOutlet);
-const listingOutlet = document.querySelector('[data-listing-root]');
-const listingRoot = createRoot(listingOutlet);
-const tagFilterHost = document.querySelector('[data-tag-filter-host]');
-const folderControls = document.querySelector('[data-folder-controls]');
-const folderControlsRoot = createRoot(document.querySelector('[data-folder-controls-react]'));
-const filterStatus = document.querySelector('[data-filter-status]');
-let folderView = 'grid';
-let folderFilterValue = '';
-let currentFolder;
-let selectedTags = new Set();
-let listingRenderKey = 0;
-let activeViewerRouteController;
 const assetIndex = createAssetIndex(inventory, folderMetadata, structuredAssets);
-const {
-  root,
-  folders,
-  files,
-  assetsByFile,
-  assetsByFamily,
-  assetsByFolder,
-} = assetIndex;
+const { folders, files, assetsByFile, assetsByFamily } = assetIndex;
 const href = path => serializeAssetRouteHash({ path });
 const scopedHref = (path, values = {}) => serializeAssetRouteHash({ path, values });
 
@@ -81,110 +35,6 @@ function link(name, path, className, current) {
   if (path === current) anchor.setAttribute('aria-current', 'location');
   return anchor;
 }
-
-function renderFolderControls() {
-  folderControlsRoot.render(createReactElement(FolderControls, {
-    view: folderView,
-    filter: folderFilterValue,
-    onViewChange: view => {
-      folderView = view;
-      renderFolderControls();
-      renderFolderContents();
-    },
-    onFilterChange: value => {
-      folderFilterValue = value;
-      renderFolderControls();
-      renderFolderContents();
-    },
-  }));
-}
-
-function renderFolderContents() {
-  stopActiveAudio();
-  viewerOutlet.hidden = true;
-  listingOutlet.hidden = false;
-  listingRoot.render(createReactElement(FolderListings, {
-    key: ++listingRenderKey,
-    folder: currentFolder,
-    view: folderView,
-    filter: folderFilterValue,
-    selectedTags,
-    href,
-    assetURL,
-    onVisibleCountChange,
-  }));
-}
-
-function onVisibleCountChange(count, hasFilter) {
-  filterStatus.textContent = hasFilter
-    ? `${count} ${count === 1 ? 'result' : 'results'} in this folder`
-    : '';
-}
-
-function prepareFolderHeader(folder) {
-  currentFolder = folder;
-  folderControls.hidden = false;
-  folderFilterValue = '';
-  renderFolderControls();
-  selectedTags = new Set();
-  tagFilter.setOptions(folder.files.flatMap(file => [...new Set(file.tags || [])]), {
-    getKind: folder.path === 'audio/sfx' ? soundTagKind : undefined,
-  });
-  const count = folder.folders.length;
-  title.replaceChildren();
-  if (folder.metadata?.heading_image) {
-    const illustration = element('img', 'asset-title__illustration');
-    illustration.src = assetURL(folder.metadata.heading_image);
-    illustration.alt = '';
-    title.append(illustration);
-  }
-  title.append(document.createTextNode(folder.name));
-  details.textContent = count + ' ' + (count === 1 ? 'folder' : 'folders') + ' · ' + folder.files.length + ' files';
-  if (folder.path === 'characters/wardrobe') {
-    const demoLink = element('a', 'asset-source-link', 'Open the interactive 3D wardrobe demo');
-    demoLink.href = import.meta.env.BASE_URL + 'wardrobe-demo.html';
-    details.append(document.createTextNode(' · '), demoLink);
-  }
-}
-
-function showFolder(folder) {
-  prepareFolderHeader(folder);
-  renderFolderContents();
-}
-
-function prepareFileHeader(file, asset) {
-  currentFolder = undefined;
-  folderControls.hidden = true;
-  filterStatus.textContent = '';
-  title.textContent = asset?.name || file.name;
-  details.textContent = [
-    file.type.toUpperCase(),
-    asset?.id || file.id,
-    title.textContent !== file.filename ? file.filename : '',
-  ].filter(Boolean).join(' · ');
-}
-
-function renderConceptGalleryListings(folder) {
-  const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
-  if (!otherFiles.length && !folder.folders.length) return;
-  listingOutlet.hidden = false;
-  listingRoot.render(createReactElement(FolderListings, {
-    key: ++listingRenderKey,
-    folder: { ...folder, files: otherFiles },
-    view: 'list',
-    filter: '',
-    selectedTags: new Set(),
-    href,
-    assetURL,
-    onVisibleCountChange,
-  }));
-}
-
-const tagFilter = createTagFilter({ onChange: tags => {
-  selectedTags = tags;
-  renderFolderContents();
-} });
-tagFilterHost.append(tagFilter.element);
 
 function initializeStripPreviews(strip, lifecycle) {
   if (!strip) return;
@@ -280,55 +130,10 @@ function inspectorStrip(file, asset, { currentPath = file.path } = {}) {
   return strip;
 }
 
-let headingDownloadId = 0;
-
-function headingDownload(file) {
-  const format = file.type.toUpperCase();
-  const label = file.type === 'blend' ? 'Download Blender source file' : `Download ${format} model`;
-  const item = element('span', 'content-heading__download');
-  const link = createAssetDownload(assetURL(file.path), file.filename, label, 'asset-source-link', { iconOnly: true });
-  const tooltip = element('span', 'content-heading__download-tooltip');
-  tooltip.setAttribute('role', 'tooltip');
-  const description = element('span', 'content-heading__download-filename', file.filename);
-  description.id = `heading-download-filename-${++headingDownloadId}`;
-  link.setAttribute('aria-describedby', description.id);
-  tooltip.append(element('strong', '', label), description);
-  item.append(link, tooltip);
-  item.addEventListener('pointerleave', () => item.removeAttribute('data-tooltip-dismissed'));
-  link.addEventListener('blur', () => item.removeAttribute('data-tooltip-dismissed'));
-  return item;
-}
-
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  headingDownloads.querySelectorAll('.content-heading__download:is(:hover, :focus-within)').forEach(item => {
-    item.setAttribute('data-tooltip-dismissed', '');
-  });
-});
-
-function showHeadingDownloads(file, asset) {
-  const selectedVariant = asset?.modelVariants?.find(variant => variant.paths.includes(file.path));
-  const assetModelPaths = selectedVariant?.paths || asset?.models || [];
-  const modelPaths = [...new Set([...assetModelPaths, ...(modelTypes.has(file.type) ? [file.path] : [])])];
-  const sourcePaths = [...new Set([...(asset?.sources || []).filter(path => files.get(path)?.type === 'blend'), ...(file.type === 'blend' ? [file.path] : [])])];
-  const sortModels = paths => paths.sort((first, second) => modelFormatPriority.indexOf(files.get(first)?.type)
-    - modelFormatPriority.indexOf(files.get(second)?.type));
-  const downloadPaths = [...sortModels(modelPaths), ...sourcePaths.filter(path => !modelPaths.includes(path))];
-  if (!downloadPaths.length) return;
-  headingDownloads.append(element('span', 'content-heading__download-label', 'Download:'));
-  for (const path of downloadPaths) {
-    const member = files.get(path);
-    if (member) headingDownloads.append(headingDownload(member));
-  }
-  headingDownloads.hidden = false;
-}
-
 function showFile(file, asset, route, host, lifecycle) {
-  prepareFileHeader(file, asset);
   const url = assetURL(file.path);
   const isModel = modelTypes.has(file.type);
   const hasHeadingDownload = isModel || file.type === 'blend';
-  if (hasHeadingDownload) showHeadingDownloads(file, asset);
   const source = hasHeadingDownload ? null : createAssetDownload(url, file.filename, 'Download source', 'asset-source-link');
   const layout = isModel || asset ? element('div', 'model-inspector') : null;
   let railDetails;
@@ -435,16 +240,8 @@ function showFile(file, asset, route, host, lifecycle) {
   }
 }
 
-function showMaterialInspectorView(file, asset, route, host, lifecycle) {
-  currentFolder = undefined;
-  folderControls.hidden = true;
-  filterStatus.textContent = '';
+function showMaterialInspectorView(file, asset, route, host, lifecycle, onHeadingDownloadOwnerChange) {
   const mode = route.view;
-  if (mode === 'material') showHeadingDownloads(file, asset);
-  title.textContent = file.name;
-  details.textContent = mode === 'material'
-    ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
-    : ['Texture', asset?.name, file.filename].filter(Boolean).join(' · ');
   const inspectorHost = element('div', 'material-inspector-host');
   host.replaceChildren(inspectorHost);
   const loading = element('p', 'model-inspector__gesture-help', 'Loading material inspector…');
@@ -517,7 +314,9 @@ function showMaterialInspectorView(file, asset, route, host, lifecycle) {
         if (ownerFile) selectedSlot = owner.slot;
       }
       if (ownerFile) {
-        if (mode === 'texture' && lifecycle.isActive()) showHeadingDownloads(ownerFile, assetForModel(ownerFile.path));
+        if (mode === 'texture' && lifecycle.isActive()) {
+          onHeadingDownloadOwnerChange(ownerFile, assetForModel(ownerFile.path));
+        }
         try {
           model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type, { signal: lifecycle.signal });
           lifecycle.registerCleanup(releaseModel);
@@ -593,107 +392,19 @@ function showMaterialInspectorView(file, asset, route, host, lifecycle) {
   })();
 }
 
-function currentRoute() {
-  return resolveAssetRoute(location.hash, assetIndex, resolveWardrobePath);
-}
-
-function render() {
-  const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
-  activeViewerRouteController?.abort();
-  const routeController = new AbortController();
-  activeViewerRouteController = routeController;
-  stopActiveAudio();
-  listingRoot.render(null);
-  listingOutlet.hidden = true;
-  viewerOutlet.hidden = false;
-  headingDownloads.replaceChildren();
-  headingDownloads.hidden = true;
-  const route = currentRoute();
-  const {
-    path: current,
-    asset: scopedAsset,
-  } = route;
-  const {
-    requestedFile,
-    file,
-    folderAsset,
-    directGalleryFile,
-    galleryFolder,
-  } = resolveAssetRouteTargets(route, assetIndex);
-  const activeFolderPath = requestedFile
-    ? current.split('/').slice(0, -1).join('/')
-    : current;
-  publishNavigationSnapshot({ root, folders, files, assetsByFolder, currentPath: current, activeFolderPath });
-
-  if (galleryFolder) {
-    if (directGalleryFile) {
-      prepareFileHeader(directGalleryFile, scopedAsset || folderAsset);
-    } else {
-      prepareFolderHeader(galleryFolder);
-      folderControls.hidden = true;
-    }
-    renderConceptGalleryListings(galleryFolder);
-    if (restoreStripFocus) {
-      title.setAttribute('tabindex', '-1');
-      title.focus({ preventScroll: true });
-    }
-    const onSelectionChange = directGalleryFile ? selectedFile => {
-      title.textContent = selectedFile.name;
-      details.textContent = [
-        selectedFile.type.toUpperCase(),
-        selectedFile.id,
-        selectedFile.name !== selectedFile.filename ? selectedFile.filename : '',
-      ].filter(Boolean).join(' · ');
-    } : undefined;
-    viewerRoot.render(createReactElement(
-      'div',
-      { className: 'workspace__viewer-content', key: location.hash },
-      createReactElement(ConceptGallery, {
-        folder: galleryFolder,
-        initialFile: directGalleryFile,
-        assetURL,
-        routeSignal: routeController.signal,
-        onSelectionChange,
-      }),
-    ));
-    return;
+function mountLegacyDetail(host, props, lifecycle) {
+  if (!lifecycle.isActive()) return;
+  const { file, asset, route, onHeadingDownloadOwnerChange } = props;
+  if ((route.view === 'material' && modelTypes.has(file.type))
+      || (route.view === 'texture' && textureTypes.has(file.type))) {
+    showMaterialInspectorView(file, asset, route, host, lifecycle, onHeadingDownloadOwnerChange);
+  } else {
+    showFile(file, asset, route, host, lifecycle);
   }
-
-  const mount = (host, lifecycle) => {
-    if (!lifecycle.isActive()) return;
-    if (file) {
-      const fileAsset = modelTypes.has(file.type) ? assetsByFile.get(file.path) : undefined;
-      const asset = scopedAsset || folderAsset || fileAsset;
-      if (route.view === 'material' && modelTypes.has(file.type)) {
-        showMaterialInspectorView(file, asset, route, host, lifecycle);
-      } else if (route.view === 'texture' && textureTypes.has(file.type)) {
-        showMaterialInspectorView(file, asset, route, host, lifecycle);
-      } else {
-        showFile(file, asset, route, host, lifecycle);
-      }
-      if (restoreStripFocus) {
-        const selected = host.querySelector('.asset-strip__link[aria-current]');
-        if (selected) {
-          selected.focus({ preventScroll: true });
-          selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        } else {
-          title.setAttribute('tabindex', '-1');
-          title.focus({ preventScroll: true });
-        }
-      }
-    } else {
-      showFolder(folders.get(current));
-    }
-  };
-  viewerRoot.render(createReactElement(ViewerLifecycleHost, {
-    key: location.hash,
-    routeSignal: routeController.signal,
-    mount,
-  }));
 }
 
-window.addEventListener('hashchange', () => {
-  render();
-});
-render();
+const root = createRoot(document.querySelector('#app'));
+flushSync(() => root.render(createReactElement(AssetBrowserApp, { assetIndex, mountLegacyDetail, assetURL })));
+const themeToggle = document.querySelector('[data-theme-toggle]');
+if (themeToggle) mountTheme(themeToggle);
 

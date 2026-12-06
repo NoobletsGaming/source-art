@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { BrowserFile, BrowserFolder } from '../listings/folder-listing-models';
 import { imageTypes } from '../listings/folder-listing-models';
 import { LucideIcon } from '../LucideIcon';
+import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { ChevronRight, Download, Maximize2, X } from '../../icons.js';
 
 export interface ConceptGalleryProps {
@@ -200,15 +201,17 @@ export function ConceptGallery({
               {selectedFile.description || ''}
             </span>
           </span>
-          <a
+          <AssetDownloadLink
             className="concept-gallery__control"
             href={assetURL(selectedFile.path)}
-            download={selectedFile.filename}
-            aria-label="Download source"
+            filename={selectedFile.filename}
+            label="Download source"
             title="Download source"
+            iconOnly
+            showFormat={false}
           >
             <LucideIcon definition={Download} />
-          </a>
+          </AssetDownloadLink>
         </div>
         <div className="concept-gallery__controls">
           <button

@@ -1,16 +1,50 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
-import { Menu, Search, X } from '../../icons.js';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, Ref } from 'react';
 import { serializeAssetRouteHash } from '../../asset-route';
+import { isHiddenAssetPath } from '../../domain/asset-index';
+import type { AssetIndex } from '../../domain/asset-index';
+import { X } from '../../icons.js';
+import { AssetHeading } from '../shared/AssetHeading';
 import { LucideIcon } from '../LucideIcon';
 import { Breadcrumbs } from './Breadcrumbs';
 import { FolderTree } from './FolderTree';
+import { SiteHeader } from './SiteHeader';
 import { SpotlightSearch } from './SpotlightSearch';
-import { useNavigationSnapshot } from './navigation-store';
-import type { BrowserFile, BrowserFolder } from '../listings/folder-listing-models';
 
-export function AssetBrowserShell() {
-  const snapshot = useNavigationSnapshot();
+export type ShellNavigationSnapshot = Pick<AssetIndex, 'root' | 'folders' | 'files' | 'assetsByFolder'> & {
+  currentPath: string;
+  activeFolderPath: string;
+};
+
+export interface AssetBrowserShellProps {
+  snapshot: ShellNavigationSnapshot;
+  headingTitle: ReactNode;
+  headingDownloads?: ReactNode;
+  headingControls?: ReactNode;
+  headingRef?: Ref<HTMLHeadingElement>;
+  details?: ReactNode;
+  filterStatus?: string;
+  showViewer?: boolean;
+  showListing?: boolean;
+  viewer?: ReactNode;
+  listing?: ReactNode;
+  viewerRef?: Ref<HTMLDivElement>;
+}
+
+export function AssetBrowserShell({
+  snapshot,
+  headingTitle,
+  headingDownloads,
+  headingControls,
+  headingRef,
+  details,
+  filterStatus = '',
+  showViewer = false,
+  showListing = false,
+  viewer,
+  listing,
+  viewerRef,
+}: AssetBrowserShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
@@ -95,6 +129,11 @@ export function AssetBrowserShell() {
     setDrawerOpen(false);
   }
 
+  function toggleDrawer() {
+    if (drawerOpenRef.current) closeDrawer();
+    else openDrawer();
+  }
+
   function trapDrawerFocus(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -122,63 +161,18 @@ export function AssetBrowserShell() {
   }
 
   const href = (path: string) => serializeAssetRouteHash({ path });
-  const isHidden = (item: BrowserFile | BrowserFolder) => {
-    const parts = item.path.split('/');
-    return parts.some((_, index) =>
-      snapshot.folders.get(parts.slice(0, index + 1).join('/'))?.metadata?.hidden);
-  };
+  const isHidden = (item: { path: string }) => isHiddenAssetPath(item.path, snapshot.folders);
 
   return (
     <>
-      <header className="site-header" inert={drawerOpen || undefined}>
-        <a className="site-header__brand" href={import.meta.env.BASE_URL} aria-label="Strawberry Hollow home">
-          <img
-            className="site-header__wordmark site-header__wordmark--dark"
-            src={`${import.meta.env.BASE_URL}branding/strawberry-hollow-wordmark-dark.svg`}
-            alt=""
-          />
-          <img
-            className="site-header__wordmark site-header__wordmark--light"
-            src={`${import.meta.env.BASE_URL}branding/strawberry-hollow-wordmark-light.svg`}
-            alt=""
-          />
-        </a>
-        <button
-          ref={searchTrigger}
-          className="site-header__search"
-          type="button"
-          data-open-search
-          aria-label="Find an asset"
-          aria-haspopup="dialog"
-          aria-controls="asset-search"
-          aria-keyshortcuts="/"
-          onClick={openSearch}
-        >
-          <LucideIcon definition={Search} className="site-header__search-icon" />
-          <span>Search</span>
-          <kbd>/</kbd>
-        </button>
-        <button
-          ref={folderTrigger}
-          className="site-header__folders"
-          type="button"
-          data-open-folders
-          aria-label="Folders"
-          aria-controls="folder-drawer"
-          aria-expanded={drawerOpen}
-          onClick={() => drawerOpen ? closeDrawer() : openDrawer()}
-        >
-          <LucideIcon definition={Menu} className="site-header__folders-icon" />
-          <span>Folders</span>
-        </button>
-        <button
-          className="site-header__theme"
-          type="button"
-          data-theme-toggle
-          aria-label="Switch theme"
-          title="Switch theme"
-        />
-      </header>
+      <SiteHeader
+        searchTriggerRef={searchTrigger}
+        foldersTriggerRef={folderTrigger}
+        onSearchOpen={openSearch}
+        onFoldersToggle={toggleDrawer}
+        foldersOpen={drawerOpen}
+        isInert={drawerOpen}
+      />
       <div className="sh-trim" aria-hidden="true" />
 
       <main className="workspace">
@@ -217,7 +211,6 @@ export function AssetBrowserShell() {
           </div>
           <FolderTree
             root={snapshot.root}
-            folders={snapshot.folders}
             files={snapshot.files}
             assetsByFolder={snapshot.assetsByFolder}
             currentPath={snapshot.currentPath}
@@ -233,19 +226,17 @@ export function AssetBrowserShell() {
             files={snapshot.files}
             href={href}
           />
-          <div className="content-heading">
-            <h1 id="title" className="asset-title" />
-            <div className="content-heading__downloads" data-heading-downloads hidden />
-            <div className="folder-controls" data-folder-controls hidden>
-              <div className="folder-controls__react" data-folder-controls-react />
-              <div className="folder-controls__tag-filter" data-tag-filter-host />
-            </div>
-          </div>
-          <p id="details" className="asset-details" />
-          <p className="folder-controls__status" data-filter-status role="status" />
+          <AssetHeading
+            headingRef={headingRef}
+            title={headingTitle}
+            downloads={headingDownloads}
+            controls={headingControls}
+          />
+          <p id="details" className="asset-details">{details}</p>
+          <p className="folder-controls__status" data-filter-status role="status">{filterStatus}</p>
           <div id="panel">
-            <div className="workspace__viewer" data-viewer-root />
-            <div className="workspace__listing" data-listing-root />
+            <div ref={viewerRef} className="workspace__viewer" data-viewer-root hidden={!showViewer}>{viewer}</div>
+            <div className="workspace__listing" data-listing-root hidden={!showListing}>{listing}</div>
           </div>
         </section>
       </main>

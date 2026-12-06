@@ -8,12 +8,12 @@ import type { BrowserFolder } from '../listings/folder-listing-models';
 
 export interface FolderTreeProps {
   root: BrowserFolder;
-  folders: ReadonlyMap<string, BrowserFolder>;
   files: ReadonlyMap<string, unknown>;
   assetsByFolder: ReadonlyMap<string, StructuredAsset>;
   currentPath: string;
   activeFolderPath: string;
   href: (path: string) => string;
+  id?: string;
 }
 
 interface FolderLinkProps {
@@ -113,12 +113,12 @@ function currentBranchPaths(path: string, isFile: boolean): string[] {
 
 export function FolderTree({
   root,
-  folders,
   files,
   assetsByFolder,
   currentPath,
   activeFolderPath,
   href,
+  id = 'tree',
 }: FolderTreeProps) {
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());
   const isCurrentFile = files.has(currentPath);
@@ -130,7 +130,7 @@ export function FolderTree({
   }, [currentPath, isCurrentFile]);
 
   return (
-    <nav id="tree" className="folder-tree" aria-label="Source folders">
+    <nav id={id} className="folder-tree" aria-label="Source folders">
       <a
         className="folder-tree__root-link"
         href={href('')}

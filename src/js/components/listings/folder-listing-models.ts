@@ -1,32 +1,13 @@
-import type { AssetFolderMetadata } from '../../inventory-types';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
 
 export type { FolderView } from '../FolderControls';
-
-export interface BrowserFile {
-  path: string;
-  filename: string;
-  name: string;
-  type: string;
-  id?: string;
-  description?: string;
-  tags?: string[];
-}
-
-export interface BrowserFolder {
-  path: string;
-  name: string;
-  files: BrowserFile[];
-  folders: BrowserFolder[];
-  metadata?: AssetFolderMetadata;
-}
+export type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
+export { audioTypes, imageTypes } from '../../domain/asset-index.ts';
 
 export interface VisibleFolderItems {
   folders: BrowserFolder[];
   files: BrowserFile[];
 }
-
-export const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif']);
-export const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
 
 export function collectFolderFiles(folder: BrowserFolder): BrowserFile[] {
   return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];

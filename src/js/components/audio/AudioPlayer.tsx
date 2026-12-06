@@ -4,13 +4,13 @@ import { playExclusive, releaseAudio } from '../../audio-playback';
 import { soundTagKind } from '../../audio-tags';
 import type { BrowserFile } from '../listings/folder-listing-models';
 import { LucideIcon } from '../LucideIcon';
+import { AssetDownloadLink } from '../shared/AssetDownloadLink';
+import { TagBadge } from '../shared/TagBadge';
 import {
   Download,
   EighthNote,
   Pause,
   Play,
-  Smile,
-  Tag,
 } from '../../icons.js';
 import type { IconNode } from 'lucide';
 import { loadWaveform } from '../../audio-waveforms.js';
@@ -21,19 +21,6 @@ export interface AudioPlayerProps {
   file: BrowserFile;
   display: AudioDisplay;
   assetURL: (path: string) => string;
-}
-
-function AudioTag({ label, isSoundEffect }: { label: string; isSoundEffect: boolean }) {
-  const color = [...label].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4;
-  const kind = isSoundEffect ? soundTagKind(label) : undefined;
-  const icon = kind === 'mood' ? Smile : Tag;
-
-  return (
-    <span className={`tag tag--${color}`}>
-      <LucideIcon definition={icon} className="tag__icon" />
-      {label}
-    </span>
-  );
 }
 
 export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
@@ -181,7 +168,7 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
     <LucideIcon definition={definition} className={className} />
   );
   const soundTags = (file.tags || []).map(tag => (
-    <AudioTag key={tag} label={tag} isSoundEffect={isSoundEffect} />
+    <TagBadge key={tag} label={tag} kind={isSoundEffect ? soundTagKind(tag) : undefined} />
   ));
   const button = (
     <button
@@ -215,9 +202,17 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
           </span>
           <div className="audio-card__footer">
             <time ref={duration} className="audio-card__duration" />
-            <a className="audio-card__download" href={assetURL(file.path)} download={file.filename} aria-label={`Download ${file.name}`} title={`Download ${file.filename}`}>
+            <AssetDownloadLink
+              className="audio-card__download"
+              href={assetURL(file.path)}
+              filename={file.filename}
+              label={`Download ${file.name}`}
+              title={`Download ${file.filename}`}
+              iconOnly
+              showFormat={false}
+            >
               {buttonIcon(Download, '')}
-            </a>
+            </AssetDownloadLink>
           </div>
         </article>
         : <div ref={node => { root.current = node; }} className={`${rowClass}${playing ? ' file-row--playing' : ''}`}>
@@ -227,9 +222,17 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
             {file.name !== file.filename && <small className="file-row__filename">{file.filename}</small>}
           </span>
           <time ref={duration} className="file-row__duration" />
-          <a className="file-row__download" href={assetURL(file.path)} download={file.filename} aria-label={`Download ${file.name}`} title={`Download ${file.filename}`}>
+          <AssetDownloadLink
+            className="file-row__download"
+            href={assetURL(file.path)}
+            filename={file.filename}
+            label={`Download ${file.name}`}
+            title={`Download ${file.filename}`}
+            iconOnly
+            showFormat={false}
+          >
             {buttonIcon(Download, '')}
-          </a>
+          </AssetDownloadLink>
           <span className="file-row__timeline">
             <canvas ref={waveform} className="file-row__waveform" width="400" height="28" aria-hidden="true" />
             <input ref={seek} className="file-row__seek" type="range" min="0" max="0" step="any" defaultValue="0" disabled aria-label={`Seek within ${file.name}`} />
