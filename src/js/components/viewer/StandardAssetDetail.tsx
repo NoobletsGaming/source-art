@@ -18,20 +18,28 @@ function NativeAssetPreview({
   onDimensionsChange?: (dimensions: string) => void;
   routeSignal: AbortSignal;
 }) {
+  const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
   const url = assetURL(file.path);
   if (imageTypes.has(file.type)) {
     return (
-      <div className="asset-preview">
-        <img
-          src={url}
-          alt={file.name}
-          onLoad={event => {
-            if (onDimensionsChange && !routeSignal.aborted) {
-              const { naturalWidth, naturalHeight } = event.currentTarget;
-              onDimensionsChange(`${naturalWidth} × ${naturalHeight}`);
-            }
-          }}
-        />
+      <div className={`asset-preview${imagePreviewFailed ? ' asset-preview--message' : ''}`}>
+        {imagePreviewFailed ? (
+          <p role="status">Image preview unavailable for this file.</p>
+        ) : (
+          <img
+            src={url}
+            alt={file.name}
+            onLoad={event => {
+              if (onDimensionsChange && !routeSignal.aborted) {
+                const { naturalWidth, naturalHeight } = event.currentTarget;
+                onDimensionsChange(`${naturalWidth} × ${naturalHeight}`);
+              }
+            }}
+            onError={() => {
+              if (!routeSignal.aborted) setImagePreviewFailed(true);
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -152,7 +160,7 @@ export function StandardAssetDetail({
               <div ref={stageRef} className="workspace__viewer-content" />
             </>
           ) : (
-            <NativeAssetPreview file={file} onDimensionsChange={setDimensions} routeSignal={routeSignal} />
+            <NativeAssetPreview key={file.path} file={file} onDimensionsChange={setDimensions} routeSignal={routeSignal} />
           )}
         </div>
         <RelatedModelStrip file={file} asset={asset} currentPath={file.path} index={index} routeSignal={routeSignal} />
@@ -181,7 +189,7 @@ export function StandardAssetDetail({
 
   return (
     <>
-      <NativeAssetPreview file={file} routeSignal={routeSignal} />
+      <NativeAssetPreview key={file.path} file={file} routeSignal={routeSignal} />
       {sourceLink && (inspectTexture
         ? <div className="asset-preview__actions">{inspectTexture}{sourceLink}</div>
         : sourceLink)}
