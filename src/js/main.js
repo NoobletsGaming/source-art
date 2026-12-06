@@ -245,8 +245,9 @@ function fileCard(file) {
   return card;
 }
 
-function folderCard(folder) {
+function folderCard(folder, compact = false) {
   const card = link('', folder.path, 'folder-card');
+  if (compact) card.classList.add('folder-card--compact');
   const art = element('span', 'folder-card__art');
   const image = folder.metadata?.cover_image;
   const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
@@ -280,9 +281,10 @@ function folderCard(folder) {
   } else {
     art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
   }
-  const badge = folderCountBadge(folder, card, 'folder-card__count');
-  if (!previews.length) art.append(badge);
+  const badge = folderCountBadge(folder, card, compact ? 'file-row__format' : 'folder-card__count');
+  if (!compact && !previews.length) art.append(badge);
   card.append(art, element('span', 'folder-card__name', folder.name));
+  if (compact) card.append(badge);
   return card;
 }
 
@@ -470,7 +472,15 @@ function audioRow(file) {
 function fileRow(file) {
   if (audioTypes.has(file.type)) return audioRow(file);
   const row = link('', file.path, 'file-row');
-  row.append(createIcon(FileText, 'file-row__icon'));
+  if (file.path.startsWith('concepts/') && imageTypes.has(file.type)) {
+    const preview = element('img', 'file-row__preview');
+    preview.alt = '';
+    preview.loading = 'lazy';
+    preview.src = assetURL(file.path);
+    row.append(preview);
+  } else {
+    row.append(createIcon(FileText, 'file-row__icon'));
+  }
   const text = element('span', 'file-row__text');
   text.append(element('strong', 'file-row__name', file.name));
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
@@ -480,6 +490,7 @@ function fileRow(file) {
 }
 
 function folderRow(folder) {
+  if (folder.path.startsWith('concepts/')) return folderCard(folder, true);
   const row = link('', folder.path, 'file-row');
   row.append(
     createIcon(folderIcon(folder), 'file-row__icon'),

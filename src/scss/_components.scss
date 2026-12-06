@@ -393,6 +393,49 @@
     font-variant-numeric: tabular-nums;
   }
 
+  &--compact {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 14px 8px;
+    border: 1px solid $color-folder-border;
+    background: $color-surface;
+    text-align: start;
+
+    &:hover {
+      border-color: $color-card-hover;
+    }
+  }
+
+  &--compact &__art {
+    width: 96px;
+    flex: none;
+
+    &::before {
+      height: 8px;
+    }
+  }
+
+  &--compact &__name {
+    min-width: 0;
+    margin: 0;
+    font-size: 17px;
+  }
+
+  &--compact &__icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  &--compact &__more-count {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  &--compact &__more-dots {
+    font-size: 12px;
+  }
+
   &:hover &__art {
     border-color: $color-card-hover;
     box-shadow: 0 5px 14px #30271f25;
@@ -1002,6 +1045,14 @@
     height: 26px;
     flex: none;
     color: $color-folder-marker;
+  }
+
+  &__preview {
+    width: 96px;
+    aspect-ratio: 1.6;
+    flex: none;
+    border-radius: 5px;
+    object-fit: cover;
   }
 
   &__text {
