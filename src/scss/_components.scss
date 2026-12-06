@@ -463,7 +463,8 @@
   }
 
   &--contact-sheet &__previews {
-    position: static;
+    position: relative;
+    inset: auto;
     display: flex;
     gap: var(--preview-gap);
     border-radius: inherit;
