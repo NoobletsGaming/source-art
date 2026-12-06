@@ -32,3 +32,16 @@ folder cover.
 Available icons: `folder`, `trees`, `audio`, `characters`, `concepts`,
 `environment`, `gear`, `items`, `flower`, `leaf`, and `mountain`. Invalid
 metadata is reported in the Vite console and the browser uses its fallbacks.
+
+## Structured assets
+
+An existing `.asset.json` record can opt into **Asset contents** with a
+`contents` object. Its existing `models` mapping supplies the **Models** group.
+Add relative file paths to `contents.textures` and `contents.sources` to list
+textures and editable masters. The inspector lists files found in the library
+inventory. A source file can belong to more than one asset.
+
+For a dedicated asset folder, set `contents.folder` to its path relative to the
+record. Use `"."` when the record is inside the folder itself. Opening the folder
+previews the first available model from `models`. The Bellflower Arch opens from
+its existing FBX link and lists the shared Forest Kit master as its source.

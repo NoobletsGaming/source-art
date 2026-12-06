@@ -1,0 +1,12 @@
+{
+  "id": "woodland.bellflower_arch",
+  "display_name": "Bellflower Arch",
+  "family": "forest_v2",
+  "models": {
+    "fbx": "fbx/SM_Forest_BellflowerArch.fbx"
+  },
+  "game_model": "forest/bellflower_arch.glb",
+  "contents": {
+    "sources": ["ForestKit_V2.blend"]
+  }
+}

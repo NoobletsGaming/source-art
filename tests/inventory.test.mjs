@@ -46,3 +46,43 @@ test('collection metadata validates artwork and omits metadata from the inventor
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('structured asset contents resolve existing members without changing file paths', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'asset-contents-'));
+  const resources = join(root, 'resources');
+  try {
+    await mkdir(join(resources, 'arch', 'exports'), { recursive: true });
+    await writeFile(join(resources, 'arch', 'exports', 'Bellflower Arch.fbx'), '');
+    await writeFile(join(resources, 'arch', 'exports', 'Neighbor.fbx'), '');
+    await writeFile(join(resources, 'arch', 'Petals.png'), '');
+    await writeFile(join(resources, 'Shared Master.blend'), '');
+    await writeFile(join(resources, 'arch', 'arch.asset.json'), JSON.stringify({
+      id: 'woodland.arch',
+      display_name: 'Bellflower Arch',
+      models: { fbx: 'exports/Bellflower Arch.fbx', glb: 'exports/Missing.glb' },
+      contents: {
+        folder: '.',
+        textures: ['Petals.png', 'Missing.png'],
+        sources: ['../Shared Master.blend', '../Shared Master.blend'],
+      },
+    }));
+    const plugin = assetInventory();
+    plugin.configResolved({ root });
+    const moduleSource = await plugin.load('\0virtual:asset-inventory');
+    const data = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
+    assert.deepEqual(data.structuredAssets, [{
+      id: 'woodland.arch',
+      name: 'Bellflower Arch',
+      folder: 'arch',
+      models: ['arch/exports/Bellflower Arch.fbx'],
+      textures: ['arch/Petals.png'],
+      sources: ['Shared Master.blend'],
+    }]);
+    assert.deepEqual(data.default.find(record => record.name === 'Bellflower Arch'), {
+      id: 'woodland.arch', name: 'Bellflower Arch', path: 'arch/exports/Bellflower Arch.fbx', size: 0,
+    });
+    assert.ok(data.default.some(record => record.path === 'arch/exports/Neighbor.fbx'));
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

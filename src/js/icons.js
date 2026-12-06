@@ -1,11 +1,13 @@
 import { createElement } from 'lucide';
 export {
   AudioLines,
+  Box,
   BriefcaseBusiness,
   ChevronRight,
   FileText,
   Folder,
   Flower2,
+  Image,
   LayoutGrid,
   Leaf,
   Lightbulb,

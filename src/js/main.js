@@ -1,13 +1,15 @@
-import inventory, { folderMetadata } from 'virtual:asset-inventory';
+import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
 import {
   AudioLines,
   BriefcaseBusiness,
+  Box,
   createIcon,
   ChevronRight,
   FileText,
   Folder,
   Flower2,
+  Image,
   LayoutGrid,
   Leaf,
   Lightbulb,
@@ -93,6 +95,15 @@ for (const folder of folders.values()) {
   folder.folders.sort(order);
   folder.files.sort(order);
 }
+
+const assetsById = new Map(structuredAssets.map(asset => [asset.id, asset]));
+const assetsByFile = new Map();
+for (const asset of structuredAssets) {
+  for (const path of new Set([...asset.models, ...asset.textures])) {
+    assetsByFile.set(path, assetsByFile.has(path) ? null : asset);
+  }
+}
+const assetsByFolder = new Map(structuredAssets.filter(asset => folders.has(asset.folder)).map(asset => [asset.folder, asset]));
 
 function link(name, path, className, current) {
   const anchor = element('a', className, name);
@@ -285,22 +296,126 @@ for (const button of viewButtons) {
 }
 
 let cleanup;
-async function showFile(file) {
+
+function assetGroups(asset) {
+  return [
+    ['Models', Box, asset.models],
+    ['Textures', Image, asset.textures],
+    ['Source', FileText, asset.sources],
+  ];
+}
+
+function inspectorStrip(file, asset) {
+  const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
+  const siblings = parent.files.filter(candidate => modelTypes.has(candidate.type));
+  if (!asset && siblings.length < 2) return;
+
+  const label = asset ? 'Asset contents' : 'Related models';
+  const strip = element('nav', 'asset-strip');
+  strip.setAttribute('aria-label', label);
+  strip.append(element('h2', 'asset-strip__title', label));
+  const groups = element('div', 'asset-strip__groups');
+  const entries = asset ? assetGroups(asset) : [[null, Box, siblings.map(sibling => sibling.path)]];
+  for (const [name, icon, paths] of entries) {
+    if (!paths.length) continue;
+    const group = element('div', 'asset-strip__group');
+    if (name) group.append(element('h3', 'asset-strip__group-title', name));
+    const list = element('ul', 'asset-strip__files');
+    for (const path of paths) {
+      const member = files.get(path);
+      const item = element('li');
+      const card = link('', path, 'asset-strip__link', file.path);
+      if (asset && assetsByFile.get(path) !== asset) card.href += '?asset=' + encodeURIComponent(asset.id);
+      if (member.name !== member.filename) card.title = member.filename;
+      const art = element('span', 'asset-strip__art');
+      if (imageTypes.has(member.type)) {
+        const image = element('img');
+        image.src = assetURL(path);
+        image.alt = '';
+        image.loading = 'lazy';
+        art.append(image);
+      } else {
+        art.append(createIcon(icon));
+      }
+      const text = element('span', 'asset-strip__text');
+      text.append(
+        element('strong', 'asset-strip__name', member.name),
+        element('span', 'asset-strip__format', member.type.toUpperCase()),
+      );
+      card.append(art, text);
+      item.append(card);
+      list.append(item);
+    }
+    group.append(list);
+    groups.append(group);
+  }
+  strip.append(groups);
+  return strip;
+}
+
+function showFile(file, asset) {
   currentFolder = undefined;
   folderControls.hidden = true;
   filterStatus.textContent = '';
-  title.textContent = file.name;
-  details.textContent = [file.type.toUpperCase(), file.id, file.name !== file.filename ? file.filename : ''].filter(Boolean).join(' · ');
+  title.textContent = asset?.name || file.name;
+  details.textContent = [
+    file.type.toUpperCase(),
+    asset?.id || file.id,
+    title.textContent !== file.filename ? file.filename : '',
+  ].filter(Boolean).join(' · ');
   const url = assetURL(file.path);
+  const source = element('a', 'asset-source-link', 'Download source');
+  source.href = url;
+  source.download = file.filename;
+  const isModel = modelTypes.has(file.type);
+  const layout = isModel || asset ? element('div', 'model-inspector') : null;
+  let railDetails;
+  let stage;
+  if (layout) {
+    stage = element('div', 'model-inspector__stage');
+    const rail = element('aside', 'model-inspector__rail');
+    rail.setAttribute('aria-label', 'Asset inspector');
+    railDetails = element('div', 'model-inspector__details');
+    rail.append(railDetails, source);
+    layout.append(stage);
+    const strip = inspectorStrip(file, asset);
+    if (strip) layout.append(strip);
+    layout.append(rail);
+    panel.append(layout);
+  }
+  if (isModel) {
+    const loading = element('p', 'model-inspector__gesture-help', 'Loading preview…');
+    loading.setAttribute('role', 'status');
+    stage.append(loading);
+    import('./threejs/viewer.js').then(({ showModel }) => {
+      if (!stage.isConnected) return;
+      loading.remove();
+      cleanup = showModel(stage, url, file.type, file.path, { inspector: railDetails });
+    }).catch(error => {
+      if (!stage.isConnected) return;
+      loading.textContent = 'Preview failed. ' + error.message;
+      stage.append(loading);
+    });
+    return;
+  }
+
   const preview = element('div', 'asset-preview');
-  panel.append(preview);
-  if (modelTypes.has(file.type)) {
-    const { showModel } = await import('./threejs/viewer.js');
-    if (preview.isConnected) cleanup = showModel(preview, url, file.type, file.path);
-  } else if (imageTypes.has(file.type)) {
+  (stage || panel).append(preview);
+  let facts;
+  if (railDetails) {
+    const section = element('section', 'model-inspector__section');
+    facts = element('dl', 'model-inspector__facts');
+    facts.append(element('dt', '', 'Format'), element('dd', '', file.type.toUpperCase()));
+    section.append(element('h2', 'model-inspector__section-title', 'File details'), facts);
+    railDetails.append(section);
+  }
+  if (imageTypes.has(file.type)) {
     const image = element('img');
-    image.src = url;
     image.alt = file.name;
+    if (facts) image.addEventListener('load', () => {
+      facts.append(element('dt', '', 'Dimensions'), element('dd', '', `${image.naturalWidth} × ${image.naturalHeight}`));
+    }, { once: true });
+    image.src = url;
     preview.append(image);
   } else if (audioTypes.has(file.type) || videoTypes.has(file.type)) {
     const media = element(audioTypes.has(file.type) ? 'audio' : 'video');
@@ -313,18 +428,32 @@ async function showFile(file) {
       ? 'Open this master in Blender. To preview it here, open a GLB, glTF, FBX, or OBJ export.'
       : 'Open the source file to inspect it.';
   }
-  const source = element('a', 'asset-source-link', 'Download source');
-  source.href = url;
-  source.download = file.filename;
-  panel.append(source);
+  if (!layout) panel.append(source);
+}
+
+function currentRoute() {
+  const fragment = location.hash.slice(1);
+  try {
+    const existingPath = decodeURIComponent(fragment);
+    if (folders.has(existingPath) || files.has(existingPath)) return { path: existingPath };
+    const separator = fragment.indexOf('?');
+    if (separator !== -1) {
+      const path = decodeURIComponent(fragment.slice(0, separator));
+      const params = new URLSearchParams(fragment.slice(separator + 1));
+      const asset = assetsById.get(params.get('asset'));
+      if (asset && assetGroups(asset).some(([, , paths]) => paths.includes(path))) return { path, asset };
+    }
+  } catch {
+    // Use the root for invalid URLs.
+  }
+  return { path: '' };
 }
 
 function render() {
   cleanup?.();
   cleanup = undefined;
-  let current = '';
-  try { current = decodeURIComponent(location.hash.slice(1)); } catch { /* Use the root for invalid URLs. */ }
-  if (!folders.has(current) && !files.has(current)) current = '';
+  const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
+  const { path: current, asset: scopedAsset } = currentRoute();
   const activeFolderPath = files.has(current)
     ? current.split('/').slice(0, -1).join('/')
     : current;
@@ -338,12 +467,15 @@ function render() {
   tree.replaceChildren(rootLink, ...root.folders.map(folder => folderBranch(folder, current, activeFolderPath)));
   panel.replaceChildren();
   breadcrumbsFor(current);
-  if (files.has(current)) {
-    showFile(files.get(current)).catch(error => {
-      if (decodeURIComponent(location.hash.slice(1)) === current) {
-        panel.append(element('p', '', 'Preview failed. ' + error.message));
-      }
-    });
+  const folderAsset = assetsByFolder.get(current);
+  const file = files.get(current) || files.get(folderAsset?.models[0]);
+  if (file) {
+    showFile(file, scopedAsset || folderAsset || assetsByFile.get(current));
+    if (restoreStripFocus) {
+      const selected = panel.querySelector('.asset-strip__link[aria-current]');
+      selected?.focus({ preventScroll: true });
+      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   } else {
     showFolder(folders.get(current));
   }

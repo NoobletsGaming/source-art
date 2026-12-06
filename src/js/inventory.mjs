@@ -9,6 +9,7 @@ const icons = new Set([
   'flower', 'leaf', 'mountain',
 ]);
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
+const modelExtensions = new Set(['.fbx', '.glb', '.gltf', '.obj']);
 
 export function isCollectionMetadata(path) {
   return /^metainfo\.ya?ml$/.test(basename(path));
@@ -51,16 +52,33 @@ export function assetInventory() {
     for (const path of records.map(record => record.path)) addChild(path);
     for (const path of directories.map(path => relative(root, path).replaceAll('\\', '/'))) addChild(path);
 
+    const structuredAssets = [];
     for (const path of paths.filter(path => path.endsWith('.asset.json'))) {
       try {
         const metadata = JSON.parse(await readFile(path, 'utf8'));
-        for (const model of Object.values(metadata.models || {})) {
-          const modelPath = relative(root, resolve(dirname(path), model)).replaceAll('\\', '/');
+        const assetPath = value => relative(root, resolve(dirname(path), value)).replaceAll('\\', '/');
+        const filePaths = values => Array.isArray(values)
+          ? [...new Set(values.filter(value => typeof value === 'string').map(assetPath).filter(path => byPath.has(path)))]
+          : [];
+        const models = filePaths(Object.values(metadata.models || {}));
+        for (const modelPath of models) {
           const record = byPath.get(modelPath);
-          if (record) {
-            record.name = metadata.display_name;
-            record.id = metadata.id;
-          }
+          record.name = metadata.display_name;
+          record.id = metadata.id;
+        }
+        if (metadata.contents && models.length && typeof metadata.id === 'string' && metadata.id.trim()) {
+          const previewModels = models.filter(model => modelExtensions.has(extname(model).toLowerCase()));
+          if (!previewModels.length) continue;
+          const folder = typeof metadata.contents.folder === 'string' ? assetPath(metadata.contents.folder) : undefined;
+          structuredAssets.push({
+            id: metadata.id,
+            name: metadata.display_name,
+            folder: folder && children.has(folder) ? folder : undefined,
+            models: previewModels,
+            textures: filePaths(metadata.contents.textures)
+              .filter(texture => imageExtensions.has(extname(texture).toLowerCase())),
+            sources: filePaths(metadata.contents.sources),
+          });
         }
       } catch (error) {
         console.warn('Could not read asset metadata', path, error.message);
@@ -160,7 +178,7 @@ export function assetInventory() {
       folderMetadata[folderPath] = metadata;
     }
 
-    return { records, folderMetadata };
+    return { records, folderMetadata, structuredAssets };
   }
   return {
     name: 'asset-inventory',
@@ -169,7 +187,9 @@ export function assetInventory() {
     async load(source) {
       if (source === resolved) {
         const data = await inventory();
-        return `export const folderMetadata = ${JSON.stringify(data.folderMetadata)};\nexport default ${JSON.stringify(data.records)};`;
+        return `export const folderMetadata = ${JSON.stringify(data.folderMetadata)};
+export const structuredAssets = ${JSON.stringify(data.structuredAssets)};
+export default ${JSON.stringify(data.records)};`;
       }
     },
     configureServer(server) {
