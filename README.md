@@ -46,3 +46,7 @@ Install Playwright's Chromium build once, then run the browser checks:
 npx playwright install chromium
 npm run test:browser
 ```
+
+### Pages artifact smoke check
+
+Run `GITHUB_ACTIONS=true npm run build` followed by `npm run test:pages` to preview the built `/source-art/` artifact on port `4179`. The smoke check opens an encoded concept-image route and confirms its original PNG loads with valid image dimensions and signature.
