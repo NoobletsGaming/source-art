@@ -306,10 +306,8 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
     />
   ) : undefined;
 
-  const showViewer = Boolean(galleryViewer || detailsMount);
-  const showListing = Boolean(galleryListing || folderListing);
-  const viewer = galleryViewer || detailsMount;
-  const listing = galleryListing || folderListing;
+  const viewer = galleryViewer ?? detailsMount ?? null;
+  const listing = galleryListing ?? folderListing ?? null;
   return (
     <AssetBrowserShell
       snapshot={snapshot}
@@ -319,8 +317,6 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
       headingRef={headingRef}
       details={details}
       filterStatus={filterStatus}
-      showViewer={showViewer}
-      showListing={showListing}
       viewer={viewer}
       listing={listing}
       viewerRef={viewerRef}

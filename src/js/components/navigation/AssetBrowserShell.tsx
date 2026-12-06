@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, Ref } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement, ReactNode, Ref } from 'react';
 import { serializeAssetRouteHash } from '../../asset-route';
 import { isHiddenAssetPath } from '../../domain/asset-index';
 import type { AssetIndex } from '../../domain/asset-index';
@@ -24,10 +24,8 @@ export interface AssetBrowserShellProps {
   headingRef?: Ref<HTMLHeadingElement>;
   details?: ReactNode;
   filterStatus?: string;
-  showViewer?: boolean;
-  showListing?: boolean;
-  viewer?: ReactNode;
-  listing?: ReactNode;
+  viewer: ReactElement | null;
+  listing: ReactElement | null;
   viewerRef?: Ref<HTMLDivElement>;
 }
 
@@ -39,8 +37,6 @@ export function AssetBrowserShell({
   headingRef,
   details,
   filterStatus = '',
-  showViewer = false,
-  showListing = false,
   viewer,
   listing,
   viewerRef,
@@ -235,8 +231,8 @@ export function AssetBrowserShell({
           <p id="details" className="asset-details">{details}</p>
           <p className="folder-controls__status" data-filter-status role="status">{filterStatus}</p>
           <div id="panel">
-            <div ref={viewerRef} className="workspace__viewer" data-viewer-root hidden={!showViewer}>{viewer}</div>
-            <div className="workspace__listing" data-listing-root hidden={!showListing}>{listing}</div>
+            <div ref={viewerRef} className="workspace__viewer" data-viewer-root hidden={viewer === null}>{viewer}</div>
+            <div className="workspace__listing" data-listing-root hidden={listing === null}>{listing}</div>
           </div>
         </section>
       </main>
