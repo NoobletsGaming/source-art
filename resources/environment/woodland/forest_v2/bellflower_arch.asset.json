@@ -3,6 +3,7 @@
   "display_name": "Bellflower Arch",
   "family": "forest_v2",
   "models": {
+    "glb": "bellflower_arch.glb",
     "fbx": "fbx/SM_Forest_BellflowerArch.fbx"
   },
   "game_model": "forest/bellflower_arch.glb",

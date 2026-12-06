@@ -7,5 +7,8 @@
     "glb": "bank_clover.glb",
     "fbx": "SM_BankClover.fbx"
   },
+  "contents": {
+    "sources": ["CloverBank.blend"]
+  },
   "game_model": "clover_bank/bank_clover.glb"
 }
