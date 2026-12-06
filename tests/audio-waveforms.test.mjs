@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createWaveformLoader, extractWaveformPeaks } from '../src/js/audio-waveforms.js';
+import { createWaveformLoader, extractWaveformPeaks } from '../src/js/components/audio/audio-waveforms.js';
 
 const url = '/fixtures/meadow-loop.wav';
 

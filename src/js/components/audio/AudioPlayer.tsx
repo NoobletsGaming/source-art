@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { formatAudioDuration } from '../../audio-duration.js';
+import { formatAudioDuration } from './audio-duration.js';
 import type { BrowserFile } from '../../domain/asset-index';
-import { claimActiveAudio, ownsActiveAudio, releaseAudio } from '../../audio-playback';
-import { soundTagKind } from '../../audio-tags';
+import { claimActiveAudio, ownsActiveAudio, releaseAudio } from './audio-playback';
+import { soundTagKind } from './audio-tags';
 import { LucideIcon } from '../LucideIcon';
 import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { TagBadge } from '../shared/TagBadge';
@@ -13,7 +13,7 @@ import {
   Play,
 } from '../../icons.js';
 import type { IconNode } from 'lucide';
-import { loadWaveform } from '../../audio-waveforms.js';
+import { loadWaveform } from './audio-waveforms.js';
 
 type AudioDisplay = 'row' | 'card';
 

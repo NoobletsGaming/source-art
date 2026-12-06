@@ -5,7 +5,7 @@ import {
   ownsActiveAudio,
   releaseAudio,
   stopActiveAudio,
-} from '../src/js/audio-playback.ts';
+} from '../src/js/components/audio/audio-playback.ts';
 
 interface AudioStub extends Pick<HTMLAudioElement, 'pause' | 'removeAttribute' | 'load'> {
   pauseCalls: number;

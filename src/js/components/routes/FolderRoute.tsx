@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { assetURL } from '../../asset-url.js';
-import { stopActiveAudio } from '../../audio-playback';
-import { soundTagKind } from '../../audio-tags';
+import { stopActiveAudio } from '../audio/audio-playback';
+import { soundTagKind } from '../audio/audio-tags';
 import type { BrowserFolder } from '../../domain/asset-index';
 import { FolderControls } from '../FolderControls';
 import { FolderListings } from '../listings/FolderListings';

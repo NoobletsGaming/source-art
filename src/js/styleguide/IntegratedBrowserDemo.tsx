@@ -8,7 +8,7 @@ import { folderListingStatus, planFolderListing } from '../components/listings/f
 import { Breadcrumbs } from '../components/navigation/Breadcrumbs';
 import { FolderTree } from '../components/navigation/FolderTree';
 import { TagFilter } from '../components/shared/TagFilter';
-import { soundTagKind } from '../audio-tags';
+import { soundTagKind } from '../components/audio/audio-tags';
 import {
   fixtureAssetURL,
   fixtureFiles,

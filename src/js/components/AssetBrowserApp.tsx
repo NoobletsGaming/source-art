@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { stopActiveAudio } from '../audio-playback';
+import { stopActiveAudio } from './audio/audio-playback';
 import { resolveAssetRoute, resolveAssetRouteContext, serializeAssetRouteHash } from '../asset-route';
 import type { ResolvedAssetRoute } from '../asset-route';
 import type { AssetIndex } from '../domain/asset-index';

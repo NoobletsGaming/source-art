@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { StructuredAsset } from '../inventory-types';
-import { soundTagKind } from '../audio-tags';
+import { soundTagKind } from '../components/audio/audio-tags';
 import { isHiddenAssetPath } from '../domain/asset-index';
 import { mountTheme } from '../theme.js';
 import { FolderControls } from '../components/FolderControls';
