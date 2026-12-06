@@ -1,8 +1,6 @@
-<img src="public/strawberry.svg" width="54" alt="Strawberry Hollow strawberry">
+![First light at the creek, from the game's menu concept artwork](docs/images/creek-light.jpg)
 
 # Strawberry Hollow
-
-![First light at the creek, from the game's menu concept artwork](docs/images/creek-light.jpg)
 
 **[Open the asset browser ↗](https://noobletsgaming.github.io/source-art/)** · [Artist and agent guide](AGENTS.md) · [Art direction](docs/art-direction.md)
 
