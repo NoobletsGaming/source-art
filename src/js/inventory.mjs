@@ -163,48 +163,49 @@ async function readAssetRecords(root, paths, directories) {
   /** @type {StructuredAsset[]} */
   const structuredAssets = [];
   for (const path of paths.filter(path => path.endsWith('.asset.json'))) {
+    /** @type {unknown} */
+    let parsed;
     try {
-      /** @type {unknown} */
-      const parsed = JSON.parse(await readFile(path, 'utf8'));
-      const metadata = isRecord(parsed) ? parsed : undefined;
-      const assetId = typeof metadata?.id === 'string' && metadata.id.trim() ? metadata.id : undefined;
-      const displayName = typeof metadata?.display_name === 'string' && metadata.display_name.trim()
-        ? metadata.display_name
-        : undefined;
-      const assetName = displayName || basename(path, '.asset.json')
-        || relative(root, path).replaceAll('\\', '/');
-      if (metadata?.id !== undefined && !assetId) console.warn(`Ignoring invalid id in asset metadata ${path}`);
-      if (metadata?.display_name !== undefined && !displayName) {
-        console.warn(`Ignoring invalid display_name in asset metadata ${path}`);
-      }
-      /** @param {string} value */
-      const assetPath = value => relative(root, resolve(dirname(path), value)).replaceAll('\\', '/');
-      /** @param {unknown} values @returns {string[]} */
-      const filePaths = values => Array.isArray(values)
-        ? [...new Set(values.filter(isString).map(assetPath).filter(path => byPath.has(path)))]
-        : [];
-      const modelEntries = entriesOf(metadata?.models)
-        .flatMap(([key, value]) => typeof value === 'string' ? [{ key, path: assetPath(value) }] : [])
-        .filter(model => byPath.has(model.path));
-      const models = [...new Set(modelEntries.map(model => model.path))];
-      for (const modelPath of models) {
-        const record = byPath.get(modelPath);
-        if (!record) continue;
-        if (displayName) record.name = displayName;
-        else delete record.name;
-        if (assetId) record.id = assetId;
-        else delete record.id;
-      }
-      const contentsValue = metadata?.contents;
-      if (contentsValue && models.length && assetId) {
-        const contents = isRecord(contentsValue) ? contentsValue : {};
-        const previewModels = models.filter(model => modelExtensions.has(extname(model).toLowerCase()));
-        if (!previewModels.length) continue;
+      parsed = JSON.parse(await readFile(path, 'utf8'));
+    } catch (error) {
+      console.warn('Could not read asset metadata', path, errorMessage(error));
+      continue;
+    }
+
+    const metadata = isRecord(parsed) ? parsed : undefined;
+    const assetId = typeof metadata?.id === 'string' && metadata.id.trim() ? metadata.id : undefined;
+    const displayName = typeof metadata?.display_name === 'string' && metadata.display_name.trim()
+      ? metadata.display_name
+      : undefined;
+    const assetName = displayName || basename(path, '.asset.json')
+      || relative(root, path).replaceAll('\\', '/');
+    if (metadata?.id !== undefined && !assetId) console.warn(`Ignoring invalid id in asset metadata ${path}`);
+    if (metadata?.display_name !== undefined && !displayName) {
+      console.warn(`Ignoring invalid display_name in asset metadata ${path}`);
+    }
+    /** @param {string} value */
+    const assetPath = value => relative(root, resolve(dirname(path), value)).replaceAll('\\', '/');
+    /** @param {unknown} values @returns {string[]} */
+    const filePaths = values => Array.isArray(values)
+      ? [...new Set(values.filter(isString).map(assetPath).filter(path => byPath.has(path)))]
+      : [];
+    const modelEntries = entriesOf(metadata?.models)
+      .flatMap(([key, value]) => typeof value === 'string' ? [{ key, path: assetPath(value) }] : [])
+      .filter(model => byPath.has(model.path));
+    const models = [...new Set(modelEntries.map(model => model.path))];
+
+    /** @type {StructuredAsset | undefined} */
+    let structuredAsset;
+    const contentsValue = metadata?.contents;
+    if (contentsValue && models.length && assetId) {
+      const contents = isRecord(contentsValue) ? contentsValue : {};
+      const previewModels = models.filter(model => modelExtensions.has(extname(model).toLowerCase()));
+      if (previewModels.length) {
         const previewModelSet = new Set(previewModels);
         const modelVariants = modelEntries.filter(model => previewModelSet.has(model.path));
         const groupedModelVariants = groupModelVariants(assetName, previewModels, modelVariants);
         const folder = typeof contents.folder === 'string' ? assetPath(contents.folder) : undefined;
-        structuredAssets.push({
+        structuredAsset = {
           id: assetId,
           name: assetName,
           family: typeof metadata.family === 'string' && metadata.family.trim() ? metadata.family.trim() : undefined,
@@ -214,11 +215,19 @@ async function readAssetRecords(root, paths, directories) {
           textures: filePaths(contents.textures)
             .filter(texture => textureExtensions.has(extname(texture).toLowerCase())),
           sources: filePaths(contents.sources),
-        });
+        };
       }
-    } catch (error) {
-      console.warn('Could not read asset metadata', path, errorMessage(error));
     }
+
+    for (const modelPath of models) {
+      const record = byPath.get(modelPath);
+      if (!record) continue;
+      if (displayName) record.name = displayName;
+      else delete record.name;
+      if (assetId) record.id = assetId;
+      else delete record.id;
+    }
+    if (structuredAsset) structuredAssets.push(structuredAsset);
   }
   return { records, byPath, children, structuredAssets };
 }

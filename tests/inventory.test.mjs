@@ -281,3 +281,41 @@ test('asset metadata keeps valid labels and falls back for invalid labels', asyn
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test('malformed asset metadata is recoverable and legacy labels apply without contents', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'asset-json-recovery-'));
+  const resources = join(root, 'resources');
+  const warnings = [];
+  const originalWarn = console.warn;
+  try {
+    await mkdir(join(resources, 'models'), { recursive: true });
+    await writeFile(join(resources, 'models', 'broken.glb'), '');
+    await writeFile(join(resources, 'models', 'legacy.glb'), '');
+    await writeFile(join(resources, 'broken.asset.json'), '{"id":');
+    await writeFile(join(resources, 'legacy.asset.json'), JSON.stringify({
+      id: 'legacy.asset',
+      display_name: 'Legacy Model',
+      models: { glb: 'models/legacy.glb' },
+    }));
+
+    console.warn = (...message) => warnings.push(message.join(' '));
+    const plugin = assetInventory();
+    plugin.configResolved({ root });
+    const data = await loadInventory(plugin);
+
+    const legacyRecord = data.default.find(record => record.path === 'models/legacy.glb');
+    assert.deepEqual(legacyRecord, {
+      path: 'models/legacy.glb', size: 0, name: 'Legacy Model', id: 'legacy.asset',
+    });
+    const brokenRecord = data.default.find(record => record.path === 'models/broken.glb');
+    assert.equal(Object.hasOwn(brokenRecord, 'name'), false);
+    assert.equal(Object.hasOwn(brokenRecord, 'id'), false);
+    assert.deepEqual(data.structuredAssets, []);
+    assert.ok(warnings.some(message => message.includes(
+      `Could not read asset metadata ${join(resources, 'broken.asset.json')}`,
+    )));
+  } finally {
+    console.warn = originalWarn;
+    await rm(root, { recursive: true, force: true });
+  }
+});
