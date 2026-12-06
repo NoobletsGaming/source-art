@@ -1,1 +1,30 @@
-Woodland previews use a snapshot of the game exporter material manifest in browser/woodland-materials.json. Refresh it from a new Woodland export when material recipes change. Three.js approximates the game shaders.
+<img src="public/strawberry.svg" width="54" alt="Strawberry Hollow strawberry">
+
+# Strawberry Hollow
+
+![First light at the creek, from the game's menu concept artwork](docs/images/creek-light.jpg)
+
+**[Open the asset browser ↗](https://noobletsgaming.github.io/source-art/)** · [Artist and agent guide](AGENTS.md) · [Art direction](docs/art-direction.md)
+
+Explore the woodland at Chibi’s height. This library holds the editable models, textures, sounds and visual references that give Strawberry Hollow its scale.
+
+| Woodland | Pip | First Steps |
+| --- | --- | --- |
+| [![Folded bellflower petals](docs/images/bellflower_folds_detail.jpg)](environment/woodland) | [![Pip’s fairy silhouette](docs/images/pip.jpg)](characters/pip) | [![The trail at the creek bend](docs/images/first-steps-bend.jpg)](docs/art-direction.md) |
+| [Explore the plant families](environment/woodland) | [Inspect the rig and clips](characters/pip) | [Read the valley references](docs/art-direction.md) |
+
+## On your Mac
+
+With Git LFS and Node.js 22.12+ installed, run these commands from the folder containing your game checkout.
+
+```sh
+git lfs install
+git clone https://github.com/NoobletsGaming/source-art.git
+cd source-art
+npm ci
+npm run dev
+```
+
+Open the address Vite prints. Select a GLB or FBX to orbit the model, or open its editable master in Blender. To make a new model or refine one, start with the [authoring guide](AGENTS.md).
+
+Pushes to main rebuild the public browser. Its Woodland materials use a snapshot of the game exporter's manifest. Refresh `browser/woodland-materials.json` when those recipes change. The original art snapshot came from game revision `a7a6e27`.
