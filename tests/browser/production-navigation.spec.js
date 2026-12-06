@@ -1,6 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 test('keyboard opens a folder asset and browser Back restores its list view', async ({ page }) => {
+  await page.route(
+    url => decodeURIComponent(url.pathname).includes('virtual:asset-inventory'),
+    route => route.fulfill({
+      status: 200,
+      contentType: 'text/javascript',
+      body: `export const folderMetadata = ${JSON.stringify({ items: { title: 'Items' } })};
+export const structuredAssets = [];
+export default ${JSON.stringify([
+        { path: 'items/Keyboard Fixtures/Keyboard Fixture.blend', size: 1 },
+      ])};`,
+    }),
+  );
   await page.goto('/');
 
   const listView = page.getByRole('button', { name: 'List view' });
@@ -12,6 +24,7 @@ test('keyboard opens a folder asset and browser Back restores its list view', as
   const listing = page.locator('[data-listing-root]');
   const viewer = page.locator('[data-viewer-root]');
   const items = tree.getByRole('link', { name: 'Items', exact: true });
+  await expect(items).toBeVisible();
   const itemsHash = new URL(await items.getAttribute('href'), page.url()).hash;
   await items.focus();
   await expect(items).toBeFocused();
@@ -20,16 +33,18 @@ test('keyboard opens a folder asset and browser Back restores its list view', as
   await expect(listing).toBeVisible();
   await expect(viewer).toBeHidden();
 
-  const pickupFolder = listing.getByRole('link', { name: 'Strawberry Pickup, 1 file', exact: true });
-  const folderHash = new URL(await pickupFolder.getAttribute('href'), page.url()).hash;
-  await pickupFolder.focus();
-  await expect(pickupFolder).toBeFocused();
+  const fixtureFolder = listing.getByRole('link', { name: 'Keyboard Fixtures, 1 file', exact: true });
+  await expect(fixtureFolder).toBeVisible();
+  const folderHash = new URL(await fixtureFolder.getAttribute('href'), page.url()).hash;
+  await fixtureFolder.focus();
+  await expect(fixtureFolder).toBeFocused();
   await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(folderHash);
   await expect(listing).toBeVisible();
   await expect(viewer).toBeHidden();
 
-  const asset = listing.getByRole('link', { name: 'StrawberryPickup.blend BLEND', exact: true });
+  const asset = listing.getByRole('link', { name: 'Keyboard Fixture.blend BLEND', exact: true });
+  await expect(asset).toBeVisible();
   const assetHash = new URL(await asset.getAttribute('href'), page.url()).hash;
   await asset.focus();
   await expect(asset).toBeFocused();
