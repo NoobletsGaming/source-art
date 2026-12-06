@@ -5,9 +5,11 @@ import {
   parseAssetRouteHash,
   replaceAssetRouteParam,
   resolveAssetRoute,
+  resolveAssetRouteContext,
   resolveAssetRouteTargets,
   serializeAssetRouteHash,
 } from '../src/js/asset-route.ts';
+import { ensureRouteControllerScope } from '../src/js/route-lifecycle.ts';
 
 const records = [
   { path: 'characters/visible/visible.glb', size: 3 },
@@ -154,6 +156,58 @@ test('route resolution preserves direct gallery and inspector precedence', () =>
   assert.equal(fileTargets.detailFile.path, 'characters/visible/visible.glb');
 });
 
+test('route context resolves effective assets and active folders with route policy', () => {
+  const index = makeIndex();
+
+  const folderContext = resolveAssetRouteContext(resolveAssetRoute('#asset', index), index);
+  assert.equal(folderContext.targets.kind, 'asset');
+  assert.equal(folderContext.asset?.id, 'asset-a');
+  assert.equal(folderContext.activeFolderPath, 'asset');
+
+  const fileContext = resolveAssetRouteContext(resolveAssetRoute('#asset%2Fone.glb', index), index);
+  assert.equal(fileContext.targets.kind, 'file');
+  assert.equal(fileContext.asset?.id, 'asset-a');
+  assert.equal(fileContext.activeFolderPath, 'asset');
+
+  const inspectorContext = resolveAssetRouteContext(
+    resolveAssetRoute('#asset%2Fone.glb?view=material', index),
+    index,
+  );
+  assert.equal(inspectorContext.targets.kind, 'inspector');
+  assert.equal(inspectorContext.asset?.id, 'asset-a');
+  assert.equal(inspectorContext.activeFolderPath, 'asset');
+
+  const galleryContext = resolveAssetRouteContext(resolveAssetRoute('#concepts%2Fmood%2Frose.png', index), index);
+  assert.equal(galleryContext.targets.kind, 'gallery');
+  assert.equal(galleryContext.asset, undefined);
+  assert.equal(galleryContext.activeFolderPath, 'concepts/mood');
+
+  const scopedGalleryContext = resolveAssetRouteContext(
+    resolveAssetRoute('#concepts%2Fmood%2Frose.png?asset=concept-image', index),
+    index,
+  );
+  assert.equal(scopedGalleryContext.asset?.id, 'concept-image');
+  assert.equal(scopedGalleryContext.activeFolderPath, 'concepts/mood');
+
+  const ambiguousIndex = createAssetIndex(records, {}, [
+    ...structuredAssets,
+    {
+      id: 'asset-c',
+      name: 'Asset C',
+      models: ['characters/visible/visible.glb'],
+      modelVariants: [{ name: 'Asset C', paths: ['characters/visible/visible.glb'] }],
+      textures: [],
+      sources: [],
+    },
+  ]);
+  const ambiguousContext = resolveAssetRouteContext(
+    resolveAssetRoute('#characters%2Fvisible%2Fvisible.glb', ambiguousIndex),
+    ambiguousIndex,
+  );
+  assert.equal(ambiguousContext.asset, undefined);
+  assert.equal(ambiguousContext.activeFolderPath, 'characters/visible');
+});
+
 test('route resolution keeps query key shape and applies aliases to paths and slots', () => {
   const index = makeIndex();
   const aliases = new Map([
@@ -208,4 +262,57 @@ test('route hash parsing keeps malformed path fallback while editing its raw fra
     replaceAssetRouteParam(malformedHash, 'view', 'material'),
     '#characters/visible/%E0%A4%A?asset=asset-b&view=material',
   );
+});
+
+test('route hash parsing catches malformed decoding without swallowing path, owner, or slot resolver errors', () => {
+  let malformedPathResolved = false;
+  const malformed = parseAssetRouteHash('#bad%ZZ', () => {
+    malformedPathResolved = true;
+    throw new Error('resolver should not be called for malformed path encoding');
+  });
+  assert.equal(malformed.path, '');
+  assert.equal(malformedPathResolved, false);
+
+  const pathFailure = new Error('path resolver failed');
+  assert.throws(() => parseAssetRouteHash('#asset/one.glb', () => { throw pathFailure; }), error => error === pathFailure);
+
+  const ownerFailure = new Error('owner resolver failed');
+  assert.throws(
+    () => parseAssetRouteHash('#asset/one.glb?owner=bad', path => {
+      if (path === 'bad') throw ownerFailure;
+      return path;
+    }),
+    error => error === ownerFailure,
+  );
+
+  const slotFailure = new Error('slot resolver failed');
+  assert.throws(
+    () => parseAssetRouteHash('#asset/one.glb?slot=slot%3Abad%3Amesh%3A0', path => {
+      if (path === 'bad') throw slotFailure;
+      return path;
+    }),
+    error => error === slotFailure,
+  );
+});
+
+test('route controller scope keeps the initial signal and replaces stale or changed-index scopes', () => {
+  const firstIndex = makeIndex();
+  const secondIndex = makeIndex();
+  const initial = ensureRouteControllerScope(null, firstIndex);
+  assert.equal(initial.assetIndex, firstIndex);
+  assert.equal(initial.controller.signal.aborted, false);
+  assert.equal(ensureRouteControllerScope(initial, firstIndex), initial);
+
+  const changedIndexScope = ensureRouteControllerScope(initial, secondIndex);
+  assert.notEqual(changedIndexScope, initial);
+  assert.equal(initial.controller.signal.aborted, true);
+  assert.equal(changedIndexScope.assetIndex, secondIndex);
+  assert.equal(changedIndexScope.controller.signal.aborted, false);
+  assert.equal(ensureRouteControllerScope(changedIndexScope, secondIndex), changedIndexScope);
+
+  changedIndexScope.controller.abort();
+  const replayedScope = ensureRouteControllerScope(changedIndexScope, secondIndex);
+  assert.notEqual(replayedScope, changedIndexScope);
+  assert.equal(replayedScope.assetIndex, secondIndex);
+  assert.equal(replayedScope.controller.signal.aborted, false);
 });

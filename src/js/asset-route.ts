@@ -41,6 +41,12 @@ export type AssetRouteTargets =
     inspectorMode: AssetView;
   };
 
+export interface AssetRouteContext {
+  targets: AssetRouteTargets;
+  asset?: StructuredAsset;
+  activeFolderPath: string;
+}
+
 interface SplitAssetRouteHash {
   rawPath: string;
   hasQuery: boolean;
@@ -89,12 +95,13 @@ export function parseAssetRouteHash(
 ): AssetRouteHash {
   const { rawPath, hasQuery, params } = splitAssetRouteHash(hash);
 
-  let path = '';
+  let decodedPath: string | undefined;
   try {
-    path = resolvePath(decodeURIComponent(rawPath));
+    decodedPath = decodeURIComponent(rawPath);
   } catch {
     // Invalid percent escapes resolve to the library root.
   }
+  const path = decodedPath === undefined ? '' : resolvePath(decodedPath);
 
   const rawOwner = params.get('owner');
   const owner = rawOwner === null ? undefined : resolvePath(rawOwner);
@@ -172,4 +179,27 @@ export function resolveAssetRouteTargets(
     return { kind: 'asset', folderAsset, detailFile, currentFolderRoute };
   }
   return { kind: 'folder', currentFolderRoute: currentFolderRoute || index.root };
+}
+
+export function resolveAssetRouteContext(
+  route: ResolvedAssetRoute,
+  index: AssetIndex,
+): AssetRouteContext {
+  const targets = resolveAssetRouteTargets(route, index);
+  const detailFile = 'detailFile' in targets
+    ? targets.detailFile
+    : targets.kind === 'gallery' ? targets.initialGalleryFile : undefined;
+  const associatedAsset = detailFile && modelTypes.has(detailFile.type)
+    ? index.uniqueAssetByFile.get(detailFile.path) || undefined
+    : undefined;
+  const asset = route.asset || (targets.kind === 'asset' ? targets.folderAsset : associatedAsset);
+  const requestedFile = targets.kind === 'file' || targets.kind === 'inspector'
+    ? targets.requestedFile
+    : targets.kind === 'gallery' ? targets.requestedFile : undefined;
+
+  return {
+    targets,
+    asset,
+    activeFolderPath: requestedFile ? route.path.split('/').slice(0, -1).join('/') : route.path,
+  };
 }

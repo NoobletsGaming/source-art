@@ -1,10 +1,11 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { stopActiveAudio } from '../audio-playback';
-import { resolveAssetRoute, resolveAssetRouteTargets, serializeAssetRouteHash } from '../asset-route';
+import { resolveAssetRoute, resolveAssetRouteContext, serializeAssetRouteHash } from '../asset-route';
 import type { ResolvedAssetRoute } from '../asset-route';
-import { modelTypes } from '../domain/asset-index';
 import type { AssetIndex } from '../domain/asset-index';
+import { ensureRouteControllerScope } from '../route-lifecycle';
+import type { RouteControllerScope } from '../route-lifecycle';
 import { resolveWardrobePath } from '../wardrobe-paths.js';
 import { AssetBrowserShell } from './navigation/AssetBrowserShell';
 import type { ShellNavigationSnapshot } from './navigation/AssetBrowserShell';
@@ -24,28 +25,19 @@ export interface AssetBrowserAppProps {
 }
 
 export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
-  const routeController = useRef<AbortController | null>(null);
+  const routeController = useRef<RouteControllerScope | null>(null);
   const [routeState, setRouteState] = useState<RouteState>(() => {
-    const controller = new AbortController();
-    routeController.current = controller;
+    const scope = ensureRouteControllerScope(null, assetIndex);
+    routeController.current = scope;
     return {
       route: resolveAssetRoute(window.location.hash, assetIndex, resolveWardrobePath),
-      signal: controller.signal,
+      signal: scope.controller.signal,
       revision: 0,
     };
   });
   const [folderView, setFolderView] = useState<'grid' | 'list'>('grid');
   const { route, signal, revision } = routeState;
-  const targets = resolveAssetRouteTargets(route, assetIndex);
-  const requestedFile = 'requestedFile' in targets ? targets.requestedFile : undefined;
-  const detailFile = 'detailFile' in targets
-    ? targets.detailFile
-    : targets.kind === 'gallery' ? targets.initialGalleryFile || targets.requestedFile : undefined;
-  const fileAsset = detailFile && modelTypes.has(detailFile.type)
-    ? assetIndex.uniqueAssetByFile.get(detailFile.path) || undefined
-    : undefined;
-  const routeAsset = route.asset || (targets.kind === 'asset' ? targets.folderAsset : fileAsset);
-  const activeFolderPath = requestedFile ? route.path.split('/').slice(0, -1).join('/') : route.path;
+  const { targets, asset: routeAsset, activeFolderPath } = resolveAssetRouteContext(route, assetIndex);
 
   const snapshot = useMemo<ShellNavigationSnapshot>(() => ({
     root: assetIndex.root,
@@ -57,22 +49,30 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
   }), [activeFolderPath, assetIndex, route.path]);
 
   useLayoutEffect(() => {
-    const onHashChange = () => {
-      routeController.current?.abort();
-      stopActiveAudio();
-      const controller = new AbortController();
-      routeController.current = controller;
+    const currentScope = routeController.current;
+    let ownedScope = currentScope;
+    const refreshRoute = (stopAudio = false) => {
       const nextRoute = resolveAssetRoute(window.location.hash, assetIndex, resolveWardrobePath);
+      if (stopAudio) {
+        stopActiveAudio();
+        ownedScope?.controller.abort();
+      }
+      const nextScope = ensureRouteControllerScope(ownedScope, assetIndex);
+      ownedScope = nextScope;
+      routeController.current = nextScope;
+      const signal = nextScope.controller.signal;
       setRouteState(previous => ({
         route: nextRoute,
-        signal: controller.signal,
+        signal,
         revision: previous.revision + 1,
       }));
     };
+    if (!currentScope || currentScope.assetIndex !== assetIndex || currentScope.controller.signal.aborted) refreshRoute();
+    const onHashChange = () => refreshRoute(true);
     window.addEventListener('hashchange', onHashChange);
     return () => {
       window.removeEventListener('hashchange', onHashChange);
-      routeController.current?.abort();
+      if (ownedScope && routeController.current === ownedScope) ownedScope.controller.abort();
     };
   }, [assetIndex]);
 
