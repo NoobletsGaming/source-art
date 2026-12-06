@@ -1,10 +1,10 @@
 import { createIcon, Moon, Sun } from './icons.js';
 
 const storageKey = 'asset-browser-theme';
-const themeColor = document.querySelector('meta[name="theme-color"]');
-const siteHeader = document.querySelector('.site-header');
 
 export function mountTheme(button) {
+  const siteHeader = button.closest('.site-header');
+  const themeColor = document.querySelector('meta[name="theme-color"]');
   const preference = window.matchMedia('(prefers-color-scheme: dark)');
   let chosenTheme;
   try {
