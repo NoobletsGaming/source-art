@@ -1,0 +1,16 @@
+{
+  "id": "woodland.moss_tuft",
+  "display_name": "Moss Tuft",
+  "family": "forest_foliage",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "moss_tuft.glb",
+    "fbx": "SM_Forest_MossTuft.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestFoliage_V3.blend"
+    ]
+  },
+  "game_model": "forest/moss_tuft.glb"
+}

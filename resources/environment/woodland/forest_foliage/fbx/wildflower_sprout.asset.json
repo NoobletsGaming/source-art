@@ -1,0 +1,16 @@
+{
+  "id": "woodland.wildflower_sprout",
+  "display_name": "Wildflower Sprout",
+  "family": "forest_foliage",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "wildflower_sprout.glb",
+    "fbx": "SM_Forest_WildflowerSprout.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestFoliage_V3.blend"
+    ]
+  },
+  "game_model": "forest/wildflower_sprout.glb"
+}

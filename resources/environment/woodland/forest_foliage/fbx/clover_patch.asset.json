@@ -1,0 +1,16 @@
+{
+  "id": "woodland.clover_patch",
+  "display_name": "Clover Patch",
+  "family": "forest_foliage",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "clover_patch.glb",
+    "fbx": "SM_Forest_CloverPatch.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestFoliage_V3.blend"
+    ]
+  },
+  "game_model": "forest/clover_patch.glb"
+}
