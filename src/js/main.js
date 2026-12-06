@@ -9,6 +9,7 @@ import {
   Box,
   createIcon,
   ChevronRight,
+  Dice6,
   Download,
   EighthNote,
   FileText,
@@ -19,12 +20,14 @@ import {
   Leaf,
   Lightbulb,
   List,
+  Map as MapIcon,
   Menu,
   Mountain,
   Package,
   Pause,
   Play,
   Search,
+  SquareMenu,
   Trees,
   UsersRound,
   X,
@@ -160,6 +163,9 @@ const metadataIcons = {
   flower: Flower2,
   leaf: Leaf,
   mountain: Mountain,
+  map: MapIcon,
+  'square-menu': SquareMenu,
+  'dice-6': Dice6,
 };
 
 function folderIcon(folder) {

@@ -6,7 +6,7 @@ const metadataFields = new Set(['title', 'icon', 'heading_image', 'cover_image',
 const entryFields = new Set(['title', 'tags']);
 const icons = new Set([
   'folder', 'trees', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items',
-  'flower', 'leaf', 'mountain',
+  'flower', 'leaf', 'mountain', 'map', 'square-menu', 'dice-6',
 ]);
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
 const modelExtensions = new Set(['.fbx', '.glb', '.gltf', '.obj']);
