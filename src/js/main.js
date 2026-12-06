@@ -31,6 +31,8 @@ import {
 } from './icons.js';
 import { mountSpotlight } from './spotlight.js';
 import { mountTheme } from './theme.js';
+import { resolveWardrobePath } from './wardrobe-paths.js';
+import { createTag, createTagFilter } from './tags.js';
 import '../scss/style.scss';
 
 mountTheme(document.querySelector('[data-theme-toggle]'));
@@ -57,6 +59,7 @@ const filterStatus = document.querySelector('[data-filter-status]');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
 let folderView = 'grid';
 let currentFolder;
+let selectedTags = new Set();
 const folders = new Map();
 const files = new Map();
 const expandedFolders = new Set();
@@ -322,8 +325,7 @@ function audioRow(file) {
   const heading = element('span', 'file-row__heading');
   heading.append(element('strong', 'file-row__name', file.name));
   for (const tag of file.tags || []) {
-    const color = [...tag].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4;
-    heading.append(element('span', `file-row__tag file-row__tag--${color}`, tag));
+    heading.append(createTag(tag));
   }
   text.append(heading);
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
@@ -447,13 +449,14 @@ function renderFolderContents() {
   const query = folderFilter.value.trim().toLocaleLowerCase();
   const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id, ...(item.tags || [])]
     .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
-  const matchingFolders = currentFolder.folders.filter(matches);
-  const matchingFiles = currentFolder.files.filter(matches);
+  const matchingFolders = selectedTags.size ? [] : currentFolder.folders.filter(matches);
+  const matchingFiles = currentFolder.files.filter(file => matches(file)
+    && (!selectedTags.size || file.tags?.some(tag => selectedTags.has(tag))));
   panel.replaceChildren();
   viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === folderView)));
   const count = matchingFolders.length + matchingFiles.length;
-  filterStatus.textContent = query ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
-  if (query && !count) {
+  filterStatus.textContent = query || selectedTags.size ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
+  if ((query || selectedTags.size) && !count) {
     panel.append(element('p', 'folder-empty', 'No items match this filter.'));
     return;
   }
@@ -487,6 +490,8 @@ function showFolder(folder) {
   currentFolder = folder;
   folderControls.hidden = false;
   folderFilter.value = '';
+  selectedTags = new Set();
+  tagFilter.setOptions(folder.files.flatMap(file => file.tags || []));
   const count = folder.folders.length;
   title.replaceChildren();
   if (folder.metadata?.heading_image) {
@@ -510,6 +515,11 @@ function showFolder(folder) {
   }
 }
 
+const tagFilter = createTagFilter({ onChange: tags => {
+  selectedTags = tags;
+  renderFolderContents();
+} });
+folderFilter.parentElement.after(tagFilter.element);
 folderFilter.parentElement.prepend(createIcon(Search, 'folder-controls__filter-icon'));
 folderFilter.addEventListener('input', renderFolderContents);
 for (const button of viewButtons) {
@@ -1025,7 +1035,7 @@ function currentRoute() {
   const fragment = location.hash.slice(1);
   try {
     const separator = fragment.indexOf('?');
-    const path = decodeURIComponent(separator === -1 ? fragment : fragment.slice(0, separator));
+    const path = resolveWardrobePath(decodeURIComponent(separator === -1 ? fragment : fragment.slice(0, separator)));
     if (!folders.has(path) && !files.has(path)) return { path: '' };
     if (separator !== -1) {
       const params = new URLSearchParams(fragment.slice(separator + 1));
@@ -1040,9 +1050,15 @@ function currentRoute() {
         : requestedView === 'material' && modelTypes.has(file?.type)
           ? 'material'
           : undefined;
-      const ownerPath = params.get('owner');
+      const ownerPath = resolveWardrobePath(params.get('owner'));
       const owner = modelTypes.has(files.get(ownerPath)?.type) ? ownerPath : undefined;
-      return { path, asset, view, owner, slot: params.get('slot') || undefined };
+      let slot = params.get('slot') || undefined;
+      if (slot?.startsWith('slot:')) {
+        const lastSeparator = slot.lastIndexOf(':');
+        const meshSeparator = slot.lastIndexOf(':', lastSeparator - 1);
+        if (meshSeparator > 5) slot = `slot:${resolveWardrobePath(slot.slice(5, meshSeparator))}${slot.slice(meshSeparator)}`;
+      }
+      return { path, asset, view, owner, slot };
     }
     return { path };
   } catch {

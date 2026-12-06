@@ -1,0 +1,16 @@
+{
+  "id": "characters.wardrobe.jade.eyewear",
+  "display_name": "Round Glasses",
+  "family": "wardrobe.eyewear",
+  "provenance": "Editable split imported from the canonical fitted bundle public/wardrobe-demo/models/jade.glb (SHA-256 88f7b415159b32f211f6ca964263b94c624d46d16d2298129c7fd5df7911eb01); that bundle is produced by the game source_art/wardrobe/export_presets.py from Jade.blend and the Chibi rig. The paired GLB is re-exported from this split scene. Original authoring master: resources/characters/jade/Jade.blend.",
+  "models": {
+    "glb": "jade_eyewear.glb"
+  },
+  "contents": {
+    "folder": ".",
+    "sources": [
+      "jade_eyewear.blend",
+      "../../../jade/Jade.blend"
+    ]
+  }
+}

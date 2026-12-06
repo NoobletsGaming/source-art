@@ -113,9 +113,19 @@ function presetName(id) {
   return catalog.presets[id]?.label || id.charAt(0).toUpperCase() + id.slice(1);
 }
 
-function styleName(id) {
+const STYLE_LABELS = {
+  hair: { jade: 'Auburn Waves', shaun: 'Chestnut Curls' },
+  face: { jade: 'Hazel Eyes', shaun: 'Brown Eyes' },
+  top: { jade: 'Lilac Corset', shaun: 'Blue Camp Shirt' },
+  bottoms: { jade: 'Lilac Skirt', shaun: 'Sage Shorts' },
+  shoes: { jade: 'Rose Boots', shaun: 'Cream Sneakers' },
+  eyewear: { jade: 'Round Glasses' },
+};
+
+function styleName(id, slot) {
   if (id === 'hidden') return 'Hidden';
   if (id === 'none') return 'None';
+  if (STYLE_LABELS[slot]?.[id]) return STYLE_LABELS[slot][id];
   return presetName(id);
 }
 
@@ -158,13 +168,13 @@ function renderSlotOptions() {
       button.type = 'button';
       button.dataset.slot = slot;
       button.dataset.style = style;
-      button.setAttribute('aria-label', `${SLOT_LABELS[slot]}: ${styleName(style)}`);
+      button.setAttribute('aria-label', `${SLOT_LABELS[slot]}: ${styleName(style, slot)}`);
       button.setAttribute('aria-pressed', String(currentStyles()[slot] === style));
       const thumbnail = document.createElement('canvas');
       thumbnail.width = 160;
       thumbnail.height = 160;
       thumbnail.setAttribute('aria-hidden', 'true');
-      button.append(thumbnail, createElement('span', '', styleName(style)));
+      button.append(thumbnail, createElement('span', '', styleName(style, slot)));
       button.addEventListener('click', () => {
         currentLook.styles[slot] = style;
         updateDraftData();
@@ -333,7 +343,7 @@ function addSlot(slot, style) {
   if (style === 'hidden' || style === 'none') return;
   const sourceBundle = bundles.get(style);
   const parts = sourceParts(slot, style);
-  if (!parts.length) throw new Error(`No ${styleName(style)} ${SLOT_LABELS[slot].toLowerCase()} mesh was found.`);
+  if (!parts.length) throw new Error(`No ${styleName(style, slot)} ${SLOT_LABELS[slot].toLowerCase()} mesh was found.`);
   sourceBundle.scene.updateMatrixWorld(true);
   const rootInverse = new THREE.Matrix4().copy(sourceBundle.scene.matrixWorld).invert();
   const group = new THREE.Group();
