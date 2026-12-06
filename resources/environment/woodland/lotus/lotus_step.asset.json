@@ -1,0 +1,16 @@
+{
+  "id": "woodland.lotus_step",
+  "display_name": "Lotus Step",
+  "family": "lotus",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "lotus_step.glb",
+    "fbx": "SM_Valley_LotusStep.fbx"
+  },
+  "contents": {
+    "sources": [
+      "Valley_LotusStep.blend"
+    ]
+  },
+  "game_model": "valley_lotus/lotus_step.glb"
+}

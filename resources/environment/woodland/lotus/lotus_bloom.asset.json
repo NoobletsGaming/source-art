@@ -1,0 +1,16 @@
+{
+  "id": "woodland.lotus_bloom",
+  "display_name": "Lotus Bloom",
+  "family": "lotus",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "lotus_bloom.glb",
+    "fbx": "SM_Valley_LotusBloom.fbx"
+  },
+  "contents": {
+    "sources": [
+      "Valley_LotusBloom.blend"
+    ]
+  },
+  "game_model": "valley_lotus/lotus_bloom.glb"
+}
