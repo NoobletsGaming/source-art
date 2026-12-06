@@ -1224,6 +1224,20 @@
     }
   }
 
+  &__play-icon {
+    display: none;
+  }
+
+  &:hover &__note,
+  &:focus-within &__note {
+    display: none;
+  }
+
+  &:hover &__play-icon,
+  &:focus-within &__play-icon {
+    display: block;
+  }
+
   &__text {
     min-width: 0;
   }

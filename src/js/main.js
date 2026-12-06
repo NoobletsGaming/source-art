@@ -374,7 +374,9 @@ function audioPlayer(file, display = 'row') {
     const playing = !audio.paused && !audio.ended;
     button.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${file.name}`);
     if (isCard) {
-      button.replaceChildren(createIcon(playing ? Pause : Play));
+      button.replaceChildren(...(playing
+        ? [createIcon(Pause, 'audio-card__pause-icon')]
+        : [createIcon(EighthNote, 'audio-card__note'), createIcon(Play, 'audio-card__play-icon')]));
     } else {
       button.replaceChildren(createIcon(playing ? Pause : EighthNote, 'file-row__note'), createIcon(playing ? Pause : Play, 'file-row__play-icon'));
     }
