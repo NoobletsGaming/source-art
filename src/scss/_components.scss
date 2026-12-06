@@ -784,9 +784,10 @@
     max-height: min(726px, calc(65vh + 24px));
     overflow: hidden auto;
     padding: 8px;
-    border: 1px solid $color-folder-border;
+    border: 2px dashed $color-folder-marker;
     border-radius: 10px;
     background: $color-parchment;
+    box-shadow: 0 0 0 3px $color-parchment;
   }
 
   &__thumbnail {
