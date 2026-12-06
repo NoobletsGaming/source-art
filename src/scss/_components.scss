@@ -651,19 +651,37 @@
   &__caption {
     position: absolute;
     z-index: 1;
-    bottom: 12px;
-    left: 12px;
-    max-width: calc(100% - 24px);
-    padding: 8px 10px;
-    border-radius: 8px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 0 0 11px 11px;
     background: $color-preview-stage-control;
     color: $color-preview-stage-text;
     overflow-wrap: anywhere;
   }
 
+  &__caption-copy {
+    min-width: 0;
+  }
+
   &__caption-description:not([hidden]) {
     display: block;
-    margin-top: 4px;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  &__caption &__control {
+    flex: none;
+  }
+
+  &__stage:fullscreen &__caption {
+    border-radius: 0;
   }
 
   &__controls {
@@ -701,7 +719,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     &__stage.is-idle &__arrow:not(:hover, :focus-visible),
-    &__stage.is-idle &__caption:not(:hover),
+    &__stage.is-idle &__caption:not(:hover, :has(:focus-visible)),
     &__stage.is-idle &__controls:not(:hover, :has(:focus-visible)) {
       opacity: 0;
     }
@@ -734,9 +752,10 @@
     flex: none;
     overflow: hidden;
     padding: 0;
-    border: 2px solid transparent;
+    border: 2px solid $color-folder-border;
     border-radius: 8px;
-    background: $color-surface-soft;
+    background: $color-parchment;
+    box-shadow: 0 3px 8px #30271f18;
     color: $color-text;
     cursor: pointer;
     text-align: left;

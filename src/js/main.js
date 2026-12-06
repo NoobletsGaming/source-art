@@ -626,8 +626,8 @@ function showConceptGallery(folder, initialFile) {
   const stage = element('div', 'concept-gallery__stage');
   const image = element('img', 'concept-gallery__image');
   const caption = element('div', 'concept-gallery__caption');
-  caption.setAttribute('aria-live', 'polite');
   const captionCopy = element('span', 'concept-gallery__caption-copy');
+  captionCopy.setAttribute('aria-live', 'polite');
   const captionTitle = element('strong', 'concept-gallery__caption-title');
   const captionDescription = element('span', 'concept-gallery__caption-description');
   captionCopy.append(captionTitle, captionDescription);
@@ -642,7 +642,8 @@ function showConceptGallery(folder, initialFile) {
   fullscreen.setAttribute('aria-label', 'Enter fullscreen');
   fullscreen.setAttribute('title', 'Enter fullscreen');
   fullscreen.append(createIcon(Maximize2));
-  controls.append(download, fullscreen);
+  caption.append(download);
+  controls.append(fullscreen);
   const previous = element('button', 'concept-gallery__arrow concept-gallery__arrow--previous');
   const next = element('button', 'concept-gallery__arrow');
   previous.type = next.type = 'button';
