@@ -1,0 +1,545 @@
+@use 'theme';
+@use 'base';
+@use 'tokens' as *;
+
+.wardrobe-demo {
+  min-width: 320px;
+  background: $color-page;
+
+  &__header {
+    display: flex;
+    min-height: 64px;
+    align-items: center;
+    gap: 18px;
+    padding: 10px clamp(18px, 4vw, 56px);
+    border-bottom: 1px solid $color-header-border;
+    background: $color-header;
+    color: $color-header-text;
+  }
+
+  &__brand {
+    font: 700 21px/1.1 $font-display;
+  }
+
+  &__header-label {
+    flex: 1;
+    color: $color-header-muted;
+    font-size: 13px;
+  }
+
+  &__back {
+    padding: 9px 13px;
+    border: 1px solid $color-header-border;
+    border-radius: 9px;
+    background: $color-header-button;
+    font-size: 13px;
+    font-weight: 650;
+
+    &:hover {
+      background: $color-header-hover;
+    }
+  }
+
+  &__main {
+    width: min(1400px, calc(100% - 44px));
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 56px) 0 42px;
+  }
+
+  &__intro {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+
+    h1 {
+      margin: 5px 0 8px;
+      color: $color-ink;
+      font: 700 clamp(34px, 5vw, 52px) / 1.05 $font-display;
+      letter-spacing: -1.2px;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__eyebrow {
+    color: $color-current;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  &__notice {
+    max-width: 450px;
+    padding: 13px 15px;
+    border: 1px solid $color-dialog-border;
+    border-radius: 12px;
+    background: $color-parchment;
+    color: $color-ink;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  &__workspace {
+    display: grid;
+    align-items: start;
+    gap: 20px;
+    grid-template-columns: minmax(0, 1.06fr) minmax(370px, 0.94fr);
+  }
+
+  &__stage-card,
+  &__editor {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid $color-card-border;
+    border-radius: 18px;
+    background: $color-surface;
+    box-shadow: 0 10px 30px rgb(44 49 47 / 6%);
+  }
+
+  &__stage-heading,
+  &__editor-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 15px;
+
+    h2 {
+      margin: 0;
+      color: $color-ink;
+      font: 700 23px/1.15 $font-display;
+    }
+
+    p:not(.wardrobe-demo__eyebrow) {
+      margin: 6px 0 0;
+      color: $color-muted;
+      font-size: 12px;
+    }
+  }
+
+  &__preview-tag {
+    flex: none;
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: $color-sidebar;
+    color: $color-current;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  &__stage {
+    position: relative;
+    min-height: 570px;
+    overflow: hidden;
+    border: 1px solid $color-preview-stage-border;
+    border-radius: 14px;
+    background: radial-gradient(ellipse at 50% 36%, #f6f1db 0, #e7e7c8 52%, #d8dbc0 100%);
+    touch-action: none;
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 570px;
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
+    }
+  }
+
+  &__turn-controls {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    gap: 8px;
+
+    button {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid $color-preview-stage-border;
+      border-radius: 50%;
+      background: $color-preview-stage-control;
+      color: $color-preview-stage-text;
+      cursor: pointer;
+      font-size: 23px;
+
+      &:hover {
+        background: $color-preview-stage-control-hover;
+      }
+    }
+  }
+
+  &__status,
+  &__save-status {
+    min-height: 20px;
+    margin: 12px 2px 0;
+    color: $color-message;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  &__editor {
+    display: grid;
+    gap: 17px;
+  }
+
+  &__editor-heading {
+    align-items: end;
+    margin-bottom: 0;
+
+    h2 {
+      margin-top: 4px;
+    }
+  }
+
+  &__name-field,
+  &__slot-field {
+    display: grid;
+    gap: 7px;
+    color: $color-ink;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  &__name-field {
+    width: min(220px, 44%);
+  }
+
+  &__name-field input,
+  &__slot-field select,
+  &__color-controls select {
+    min-height: 42px;
+    padding: 8px 11px;
+    border: 1px solid $color-card-border;
+    border-radius: 9px;
+    background: $color-control-surface;
+    color: $color-text;
+  }
+
+  &__fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 9px;
+      color: $color-ink;
+      font-size: 13px;
+      font-weight: 750;
+    }
+  }
+
+  &__base-options,
+  &__category-options {
+    display: grid;
+    gap: 7px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    button {
+      min-height: 39px;
+      padding: 7px 10px;
+      border: 1px solid $color-card-border;
+      border-radius: 9px;
+      background: $color-surface-soft;
+      color: $color-text;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+
+      &[aria-pressed='true'] {
+        border-color: $color-current;
+        background: $color-tree-active;
+        color: $color-tree-active-text;
+        box-shadow: inset 0 0 0 1px $color-current;
+      }
+
+      &:hover {
+        border-color: $color-card-hover;
+      }
+    }
+  }
+
+  &__category-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    button {
+      padding-inline: 5px;
+    }
+  }
+
+  &__slot-options {
+    display: grid;
+    gap: 13px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__slot-label {
+    font-size: 12px;
+  }
+
+  &__color-fieldset {
+    padding-top: 15px;
+    border-top: 1px solid $color-dialog-divider;
+  }
+
+  &__color-controls {
+    display: grid;
+    align-items: center;
+    gap: 8px 10px;
+    grid-template-columns: auto minmax(110px, 1fr) auto 54px auto;
+
+    label {
+      color: $color-ink;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    select {
+      min-width: 0;
+      min-height: 38px;
+    }
+
+    input[type='color'] {
+      width: 54px;
+      height: 38px;
+      padding: 3px;
+      border: 1px solid $color-card-border;
+      border-radius: 8px;
+      background: $color-control-surface;
+      cursor: pointer;
+    }
+  }
+
+  &__reset-color {
+    min-height: 36px;
+    padding: 6px 9px;
+    border: 1px solid $color-card-border;
+    border-radius: 8px;
+    background: $color-surface-soft;
+    color: $color-text;
+    cursor: pointer;
+    font-size: 11px;
+
+    &:hover {
+      border-color: $color-card-hover;
+    }
+  }
+
+  &__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 11px;
+  }
+
+  &__swatch {
+    width: 29px;
+    height: 29px;
+    border: 2px solid $color-surface;
+    border-radius: 50%;
+    background: var(--swatch-color);
+    box-shadow: 0 0 0 1px $color-card-border;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      box-shadow: 0 0 0 2px $color-current;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 9px;
+    padding-top: 2px;
+
+    button {
+      min-height: 43px;
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 750;
+    }
+  }
+
+  &__secondary-action {
+    border: 1px solid $color-card-border;
+    background: $color-surface-soft;
+    color: $color-text;
+
+    &:hover {
+      border-color: $color-card-hover;
+    }
+  }
+
+  &__primary-action {
+    border: 1px solid $color-current;
+    background: $color-current;
+    color: #fff;
+
+    &:hover {
+      filter: brightness(1.08);
+    }
+  }
+
+  &__save-status {
+    min-height: 18px;
+    margin: -8px 0 0;
+  }
+
+  &__data {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid $color-card-border;
+    border-radius: 12px;
+    background: $color-surface;
+
+    summary {
+      color: $color-ink;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    p {
+      color: $color-muted;
+      font-size: 12px;
+    }
+
+    pre {
+      max-height: 280px;
+      overflow: auto;
+      color: $color-text;
+      font-size: 11px;
+    }
+  }
+
+  &__provenance {
+    margin: 18px 2px 0;
+    color: $color-muted;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+@media (width <= 1000px) {
+  .wardrobe-demo {
+    &__workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__stage {
+      min-height: 500px;
+
+      canvas {
+        height: 500px;
+      }
+    }
+  }
+}
+
+@media (width <= 600px) {
+  .wardrobe-demo {
+    &__header {
+      min-height: 58px;
+      gap: 10px;
+      padding-inline: 14px;
+    }
+
+    &__brand {
+      font-size: 17px;
+    }
+
+    &__header-label {
+      display: none;
+    }
+
+    &__back {
+      margin-inline-start: auto;
+      padding: 8px 9px;
+      font-size: 11px;
+    }
+
+    &__main {
+      width: calc(100% - 24px);
+      padding-top: 24px;
+    }
+
+    &__intro {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    &__stage-card,
+    &__editor {
+      padding: 15px;
+    }
+
+    &__stage {
+      min-height: 420px;
+
+      canvas {
+        height: 420px;
+      }
+    }
+
+    &__stage-heading {
+      align-items: start;
+
+      h2 {
+        font-size: 20px;
+      }
+    }
+
+    &__preview-tag {
+      font-size: 10px;
+    }
+
+    &__editor-heading {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    &__name-field {
+      width: 100%;
+    }
+
+    &__slot-options {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__color-controls {
+      grid-template-columns: minmax(0, 1fr) 58px;
+
+      label,
+      select,
+      input,
+      button {
+        grid-column: span 2;
+      }
+
+      input[type='color'] {
+        grid-column: 1;
+      }
+
+      button {
+        grid-column: 2;
+      }
+    }
+
+    &__actions {
+      flex-direction: column;
+    }
+  }
+}

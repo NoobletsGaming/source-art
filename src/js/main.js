@@ -394,6 +394,11 @@ function showFolder(folder) {
   }
   title.append(document.createTextNode(folder.name));
   details.textContent = count + ' ' + (count === 1 ? 'folder' : 'folders') + ' · ' + folder.files.length + ' files';
+  if (folder.path === 'characters/wardrobe') {
+    const demoLink = element('a', 'asset-source-link', 'Open the interactive 3D wardrobe demo');
+    demoLink.href = import.meta.env.BASE_URL + 'wardrobe-demo.html';
+    details.append(document.createTextNode(' · '), demoLink);
+  }
   if (folder.path.startsWith('concepts/') && folder.files.some(file => imageTypes.has(file.type))) {
     folderControls.hidden = true;
     showConceptGallery(folder);

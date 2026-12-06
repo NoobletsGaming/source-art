@@ -1,0 +1,514 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import '../scss/wardrobe-demo.scss';
+
+const BASE_URL = import.meta.env.BASE_URL;
+const PRESETS = ['chibi', 'jade', 'shaun'];
+const CATEGORY_SLOTS = {
+  Hair: ['hair'],
+  Clothes: ['top', 'bottoms', 'shoes'],
+  Face: ['face'],
+  Accessories: ['eyewear', 'scarf'],
+};
+const SLOT_LABELS = {
+  face: 'Face',
+  hair: 'Hair',
+  top: 'Top',
+  bottoms: 'Bottoms',
+  shoes: 'Shoes',
+  eyewear: 'Eyewear',
+  scarf: 'Scarf',
+};
+const COLOR_LABELS = {
+  skin: 'Skin',
+  eyes: 'Eyes',
+  hair: 'Hair',
+  top: 'Top',
+  'top.accent': 'Top details',
+  bottoms: 'Bottoms',
+  'bottoms.accent': 'Bottoms details',
+  shoes: 'Shoes',
+  'shoes.accent': 'Shoe details',
+  eyewear: 'Eyewear',
+  scarf: 'Scarf',
+};
+const PALETTE = [
+  { name: 'Cocoa', color: '#855447' },
+  { name: 'Caramel', color: '#b87958' },
+  { name: 'Auburn', color: '#bd5d49' },
+  { name: 'Honey', color: '#e8bd70' },
+  { name: 'Lilac', color: '#b38ad0' },
+  { name: 'Lagoon', color: '#76c9c4' },
+];
+
+const canvas = document.querySelector('#character-preview');
+const stage = document.querySelector('#preview-stage');
+const previewStatus = document.querySelector('#preview-status');
+const baseOptions = document.querySelector('#base-options');
+const categoryOptions = document.querySelector('#category-options');
+const slotOptions = document.querySelector('#slot-options');
+const colorChannel = document.querySelector('#color-channel');
+const colorTint = document.querySelector('#color-tint');
+const colorSwatches = document.querySelector('#color-swatches');
+const nameField = document.querySelector('#look-name');
+const draftData = document.querySelector('#draft-data');
+const saveStatus = document.querySelector('#save-status');
+const resetColorButton = document.querySelector('#reset-color');
+const restoreBaseButton = document.querySelector('#restore-base');
+const saveLookButton = document.querySelector('#save-look');
+
+let catalog;
+let renderer;
+let scene;
+let camera;
+let controls;
+let modelRoot;
+let targetSkeleton;
+let activeCategory = 'Hair';
+let bundles = new Map();
+let currentLook = { name: '', base: 'chibi', styles: {}, colors: {} };
+let resizeObserver;
+
+const status = message => {
+  previewStatus.textContent = message;
+};
+
+const createElement = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+function cleanLook(value) {
+  const presets = catalog.presets;
+  const styles = {};
+  const colors = {};
+  for (const [slot, style] of Object.entries(value.styles || {})) {
+    if (catalog.styles[slot]?.includes(style)) styles[slot] = style;
+  }
+  for (const [channel, color] of Object.entries(value.colors || {})) {
+    if (catalog.color_channels[channel] && /^#[\da-f]{6}$/i.test(color)) colors[channel] = color;
+  }
+  return {
+    name: typeof value.name === 'string' ? value.name.slice(0, 32) : '',
+    base: presets[value.base] ? value.base : 'chibi',
+    styles,
+    colors,
+  };
+}
+
+function loadSavedLook() {
+  try {
+    const saved = localStorage.getItem('strawberry-hollow-wardrobe-demo');
+    if (saved) currentLook = cleanLook(JSON.parse(saved));
+  } catch {
+    currentLook = { name: '', base: 'chibi', styles: {}, colors: {} };
+  }
+}
+
+function currentStyles() {
+  return { ...catalog.presets[currentLook.base], ...currentLook.styles };
+}
+
+function presetName(id) {
+  return catalog.presets[id]?.label || id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+function styleName(id) {
+  if (id === 'hidden') return 'Hidden';
+  if (id === 'none') return 'None';
+  return presetName(id);
+}
+
+function updateDraftData() {
+  currentLook.name = nameField.value.trim().slice(0, 32);
+  draftData.textContent = JSON.stringify(currentLook, null, 2);
+}
+
+function renderBaseOptions() {
+  baseOptions.replaceChildren();
+  for (const preset of PRESETS) {
+    const button = createElement('button', 'wardrobe-demo__base-option', presetName(preset));
+    button.type = 'button';
+    button.setAttribute('aria-pressed', String(currentLook.base === preset));
+    button.addEventListener('click', () => {
+      currentLook.base = preset;
+      currentLook.styles = {};
+      currentLook.colors = {};
+      renderEditor();
+      refreshAppearance();
+    });
+    baseOptions.append(button);
+  }
+}
+
+function renderCategoryOptions() {
+  for (const button of categoryOptions.querySelectorAll('[data-category]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.category === activeCategory));
+    button.onclick = () => {
+      activeCategory = button.dataset.category;
+      renderCategoryOptions();
+      renderSlotOptions();
+    };
+  }
+}
+
+function renderSlotOptions() {
+  slotOptions.replaceChildren();
+  for (const slot of CATEGORY_SLOTS[activeCategory]) {
+    const field = createElement('label', 'wardrobe-demo__slot-field');
+    const caption = createElement('span', 'wardrobe-demo__slot-label', SLOT_LABELS[slot]);
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `${SLOT_LABELS[slot]} style`);
+    const baseOption = document.createElement('option');
+    baseOption.value = '';
+    baseOption.textContent = 'Use starting look';
+    select.append(baseOption);
+    for (const style of catalog.styles[slot] || []) {
+      const option = document.createElement('option');
+      option.value = style;
+      option.textContent = styleName(style);
+      select.append(option);
+    }
+    select.value = currentLook.styles[slot] || '';
+    select.addEventListener('change', () => {
+      if (select.value) currentLook.styles[slot] = select.value;
+      else delete currentLook.styles[slot];
+      updateDraftData();
+      refreshAppearance();
+    });
+    field.append(caption, select);
+    slotOptions.append(field);
+  }
+}
+
+function renderColorChannels() {
+  colorChannel.replaceChildren();
+  for (const channel of Object.keys(catalog.color_channels)) {
+    const option = document.createElement('option');
+    option.value = channel;
+    option.textContent = COLOR_LABELS[channel] || channel;
+    colorChannel.append(option);
+  }
+  colorChannel.value = 'hair';
+  colorChannel.addEventListener('change', renderColorControls);
+  colorTint.addEventListener('input', () => {
+    currentLook.colors[colorChannel.value] = colorTint.value.toLowerCase();
+    renderSwatches();
+    updateDraftData();
+    refreshAppearance();
+  });
+  resetColorButton.addEventListener('click', () => {
+    delete currentLook.colors[colorChannel.value];
+    renderColorControls();
+    updateDraftData();
+    refreshAppearance();
+  });
+  renderSwatches();
+  renderColorControls();
+}
+
+function renderSwatches() {
+  colorSwatches.replaceChildren();
+  for (const item of PALETTE) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wardrobe-demo__swatch';
+    button.style.setProperty('--swatch-color', item.color);
+    button.setAttribute('aria-label', `${item.name} tint`);
+    button.setAttribute('aria-pressed', String(currentLook.colors[colorChannel.value] === item.color));
+    button.title = item.name;
+    button.addEventListener('click', () => {
+      currentLook.colors[colorChannel.value] = item.color;
+      renderColorControls();
+      updateDraftData();
+      refreshAppearance();
+    });
+    colorSwatches.append(button);
+  }
+}
+
+function renderColorControls() {
+  colorTint.value = currentLook.colors[colorChannel.value] || '#ffffff';
+  renderSwatches();
+}
+
+function renderEditor() {
+  nameField.value = currentLook.name;
+  renderBaseOptions();
+  renderCategoryOptions();
+  renderSlotOptions();
+  if (catalog) {
+    if (!colorChannel.options.length) renderColorChannels();
+    else renderColorControls();
+  }
+  updateDraftData();
+}
+
+function materialChannel(materialName, slot) {
+  const name = materialName.toLowerCase();
+  for (const channel of ['skin', 'eyes', `${slot}.accent`, slot]) {
+    for (const pattern of catalog.color_channels[channel] || []) {
+      const normalized = pattern.toLowerCase();
+      if (normalized === `@${slot}` || name.includes(normalized)) return channel;
+    }
+  }
+  return '';
+}
+
+function tintedMaterial(material, slot) {
+  const copy = material.clone();
+  const channel = materialChannel(material.name || '', slot);
+  const color = currentLook.colors[channel];
+  if (color) copy.color.set(color);
+  return copy;
+}
+
+function releaseGroup(group) {
+  group.traverse(object => {
+    for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
+      material?.dispose();
+    }
+  });
+}
+
+function sourceParts(slot, style) {
+  const bundle = bundles.get(style);
+  if (!bundle) return [];
+  const prefix = THREE.PropertyBinding.sanitizeNodeName(`${slot} | ${style}`).toLowerCase();
+  const parts = new Set();
+  bundle.scene.traverse(node => {
+    if (!node.name.toLowerCase().startsWith(prefix)) return;
+    if (node.isSkinnedMesh) parts.add(node);
+    else {
+      node.traverse(child => {
+        if (child.isSkinnedMesh) parts.add(child);
+      });
+    }
+  });
+  return [...parts];
+}
+
+function addSlot(slot, style) {
+  if (style === 'hidden' || style === 'none') return;
+  const sourceBundle = bundles.get(style);
+  const parts = sourceParts(slot, style);
+  if (!parts.length) throw new Error(`No ${styleName(style)} ${SLOT_LABELS[slot].toLowerCase()} mesh was found.`);
+  sourceBundle.scene.updateMatrixWorld(true);
+  const rootInverse = new THREE.Matrix4().copy(sourceBundle.scene.matrixWorld).invert();
+  const group = new THREE.Group();
+  group.name = `wardrobe-${slot}`;
+  for (const source of parts) {
+    const part = source.clone(false);
+    part.visible = true;
+    part.material = Array.isArray(source.material)
+      ? source.material.map(material => tintedMaterial(material, slot))
+      : tintedMaterial(source.material, slot);
+    part.skeleton = targetSkeleton;
+    part.bind(targetSkeleton, source.bindMatrix.clone());
+    source.updateWorldMatrix(true, false);
+    part.matrix.copy(rootInverse).multiply(source.matrixWorld);
+    part.matrixAutoUpdate = false;
+    part.matrixWorldNeedsUpdate = true;
+    part.frustumCulled = false;
+    part.castShadow = true;
+    part.receiveShadow = true;
+    group.add(part);
+  }
+  bundles.get('chibi').scene.add(group);
+}
+
+function refreshAppearance() {
+  if (!modelRoot || !targetSkeleton) return;
+  try {
+    for (const slot of Object.keys(catalog.styles)) {
+      const chibiScene = bundles.get('chibi').scene;
+      const oldGroup = chibiScene.getObjectByName(`wardrobe-${slot}`);
+      if (oldGroup) {
+        chibiScene.remove(oldGroup);
+        releaseGroup(oldGroup);
+      }
+      addSlot(slot, currentStyles()[slot]);
+    }
+    modelRoot.updateMatrixWorld(true);
+    const name = currentLook.name || presetName(currentLook.base);
+    status(`Showing ${name} with the ${presetName(currentLook.base)} starting look. Drag to rotate this static preview.`);
+    updateDraftData();
+  } catch (error) {
+    status(`Preview could not update: ${error.message}`);
+  }
+}
+
+function matricesMatch(first, second) {
+  return first.elements.every((value, index) => Math.abs(value - second.elements[index]) < 0.0001);
+}
+
+function validateBundleRig(bundle, label) {
+  let sourceSkeleton;
+  bundle.scene.traverse(node => {
+    if (!sourceSkeleton && node.isSkinnedMesh) sourceSkeleton = node.skeleton;
+  });
+  if (!sourceSkeleton || sourceSkeleton.bones.length !== targetSkeleton.bones.length) {
+    throw new Error(`${label} does not use Chibi’s shared wardrobe rig.`);
+  }
+  for (let index = 0; index < targetSkeleton.bones.length; index += 1) {
+    if (sourceSkeleton.bones[index].name !== targetSkeleton.bones[index].name
+      || !matricesMatch(sourceSkeleton.boneInverses[index], targetSkeleton.boneInverses[index])) {
+      throw new Error(`${label} has a different wardrobe rig at bone ${index + 1}.`);
+    }
+  }
+}
+
+function initializeRenderer() {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#e7e7c8');
+  camera = new THREE.PerspectiveCamera(31, 1, 0.01, 100);
+  scene.add(new THREE.HemisphereLight('#fff8eb', '#77816b', 2.3));
+
+  const key = new THREE.DirectionalLight('#fff1d9', 3.2);
+  key.position.set(-3.8, 6.2, 5.4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  scene.add(key);
+
+  const fill = new THREE.DirectionalLight('#dce7ff', 1.2);
+  fill.position.set(4.5, 3.2, -3.5);
+  scene.add(fill);
+
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.enablePan = false;
+  controls.minPolarAngle = 0.48;
+  controls.maxPolarAngle = Math.PI - 0.5;
+
+  resizeObserver = new ResizeObserver(() => {
+    const width = Math.max(stage.clientWidth, 1);
+    const height = Math.max(stage.clientHeight, 1);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  });
+  resizeObserver.observe(stage);
+  const renderFrame = () => {
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(renderFrame);
+  };
+  renderFrame();
+}
+
+function frameModel() {
+  const chibi = bundles.get('chibi');
+  chibi.scene.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(chibi.scene);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const height = Math.max(size.y, 1.1);
+  camera.position.set(center.x, center.y + height * 0.1, center.z + height * 2.7);
+  camera.lookAt(center);
+  controls.target.copy(center);
+  controls.minDistance = height * 1.45;
+  controls.maxDistance = height * 4.2;
+  controls.update();
+
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(height * 0.62, 64),
+    new THREE.ShadowMaterial({ color: '#4b594d', opacity: 0.2 }),
+  );
+  floor.name = 'preview-floor';
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(center.x, bounds.min.y + 0.002, center.z);
+  floor.receiveShadow = true;
+  scene.add(floor);
+}
+
+async function loadModels() {
+  const loader = new GLTFLoader();
+  const models = await Promise.all(PRESETS.map(async preset => {
+    const url = `${BASE_URL}wardrobe-demo/models/${preset}.glb`;
+    const gltf = await loader.loadAsync(url);
+    return [preset, gltf];
+  }));
+  bundles = new Map(models);
+  const chibi = bundles.get('chibi');
+  chibi.scene.updateMatrixWorld(true);
+  chibi.scene.traverse(node => {
+    if (node.isSkinnedMesh) {
+      if (!targetSkeleton) targetSkeleton = node.skeleton;
+      node.visible = false;
+    } else if (node.isMesh) {
+      node.visible = false;
+    }
+  });
+  if (!targetSkeleton) throw new Error('The Chibi bundle has no skinned wardrobe meshes.');
+  for (const preset of PRESETS) validateBundleRig(bundles.get(preset), presetName(preset));
+  modelRoot = new THREE.Group();
+  modelRoot.name = 'wardrobe-preview';
+  modelRoot.add(chibi.scene);
+  scene.add(modelRoot);
+  frameModel();
+  refreshAppearance();
+}
+
+function bindInteractions() {
+  nameField.addEventListener('input', () => {
+    updateDraftData();
+    refreshAppearance();
+  });
+  for (const button of document.querySelectorAll('[data-turn]')) {
+    button.addEventListener('click', () => {
+      if (modelRoot) modelRoot.rotation.y += THREE.MathUtils.degToRad(Number(button.dataset.turn));
+    });
+  }
+  restoreBaseButton.addEventListener('click', () => {
+    currentLook.styles = {};
+    currentLook.colors = {};
+    saveStatus.textContent = 'Restored the selected starting look.';
+    renderEditor();
+    refreshAppearance();
+  });
+  saveLookButton.addEventListener('click', () => {
+    currentLook.name = nameField.value.trim().slice(0, 32);
+    try {
+      localStorage.setItem('strawberry-hollow-wardrobe-demo', JSON.stringify(currentLook));
+      saveStatus.textContent = 'Draft saved in this browser. The game’s saved characters were not changed.';
+      updateDraftData();
+    } catch {
+      saveStatus.textContent = 'This browser could not save the demo draft.';
+    }
+  });
+  document.querySelector('#wardrobe-form').addEventListener('submit', event => event.preventDefault());
+}
+
+async function main() {
+  bindInteractions();
+  const response = await fetch(`${BASE_URL}wardrobe-demo/catalog.json`);
+  if (!response.ok) throw new Error('The game wardrobe catalog could not be loaded.');
+  catalog = await response.json();
+  loadSavedLook();
+  initializeRenderer();
+  renderEditor();
+  await loadModels();
+}
+
+main().catch(error => {
+  status(`Wardrobe preview unavailable: ${error.message}`);
+  console.error(error);
+});
+
+window.addEventListener('pagehide', () => {
+  resizeObserver?.disconnect();
+  controls?.dispose();
+  renderer?.dispose();
+});

@@ -5,6 +5,11 @@ import { assetInventory, isCollectionMetadata, isFinderMetadata } from './src/js
 
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/source-art/' : '/',
+  build: {
+    rollupOptions: {
+      input: [resolve('index.html'), resolve('wardrobe-demo.html')],
+    },
+  },
   plugins: [
     assetInventory(),
     {

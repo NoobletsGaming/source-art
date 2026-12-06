@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5ede5">
+  <script>
+    try {
+      const theme = localStorage.getItem('asset-browser-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch {
+      // Use the system theme when storage is unavailable.
+    }
+  </script>
+  <title>Wardrobe Workshop · Strawberry Hollow</title>
+  <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
+</head>
+<body class="wardrobe-demo">
+  <header class="wardrobe-demo__header">
+    <a class="wardrobe-demo__brand" href="./">Strawberry Hollow</a>
+    <span class="wardrobe-demo__header-label">Source-art wardrobe demo</span>
+    <a class="wardrobe-demo__back" href="./#characters/wardrobe">Back to Wardrobe</a>
+  </header>
+
+  <main class="wardrobe-demo__main">
+    <section class="wardrobe-demo__intro" aria-labelledby="page-title">
+      <div>
+        <p class="wardrobe-demo__eyebrow">A playable appearance preview</p>
+        <h1 id="page-title">Make a Chibi</h1>
+        <p>Mix the same Chibi, Jade, and Shaun outfit pieces used by the game’s wardrobe.</p>
+      </div>
+      <p class="wardrobe-demo__notice">
+        This preview uses a static pose. The game GLB bundles include no animation clips, and saving here only stores a draft in this browser.
+      </p>
+    </section>
+
+    <div class="wardrobe-demo__workspace">
+      <section class="wardrobe-demo__stage-card" aria-labelledby="preview-title">
+        <div class="wardrobe-demo__stage-heading">
+          <div>
+            <h2 id="preview-title">Character preview</h2>
+            <p>Drag to turn · Use the arrows for a 45° step</p>
+          </div>
+          <span class="wardrobe-demo__preview-tag">3D · static pose</span>
+        </div>
+        <div class="wardrobe-demo__stage" id="preview-stage">
+          <canvas id="character-preview" aria-label="Rotatable three-dimensional Chibi outfit preview">
+            A three-dimensional outfit preview loads here.
+          </canvas>
+          <div class="wardrobe-demo__turn-controls" aria-label="Rotate character preview">
+            <button type="button" data-turn="-45" aria-label="Turn character left 45 degrees">↶</button>
+            <button type="button" data-turn="45" aria-label="Turn character right 45 degrees">↷</button>
+          </div>
+        </div>
+        <p class="wardrobe-demo__status" id="preview-status" role="status" aria-live="polite">
+          Loading the Chibi, Jade, and Shaun wardrobe bundles…
+        </p>
+      </section>
+
+      <form class="wardrobe-demo__editor" id="wardrobe-form" aria-label="Customize a Chibi">
+        <div class="wardrobe-demo__editor-heading">
+          <div>
+            <p class="wardrobe-demo__eyebrow">Build a look</p>
+            <h2>Choose each piece</h2>
+          </div>
+          <label class="wardrobe-demo__name-field" for="look-name">
+            <span>Chibi name</span>
+            <input id="look-name" name="name" maxlength="32" placeholder="Name your Chibi" autocomplete="off">
+          </label>
+        </div>
+
+        <fieldset class="wardrobe-demo__fieldset">
+          <legend>Starting look</legend>
+          <div class="wardrobe-demo__base-options" id="base-options"></div>
+        </fieldset>
+
+        <div class="wardrobe-demo__category-options" id="category-options" role="group" aria-label="Customization area">
+          <button type="button" data-category="Hair" aria-pressed="true">Hair</button>
+          <button type="button" data-category="Clothes" aria-pressed="false">Clothes</button>
+          <button type="button" data-category="Face" aria-pressed="false">Face</button>
+          <button type="button" data-category="Accessories" aria-pressed="false">Accessories</button>
+        </div>
+
+        <div class="wardrobe-demo__slot-options" id="slot-options"></div>
+
+        <fieldset class="wardrobe-demo__fieldset wardrobe-demo__color-fieldset">
+          <legend>Color</legend>
+          <div class="wardrobe-demo__color-controls">
+            <label for="color-channel">Color part</label>
+            <select id="color-channel" name="color-channel"></select>
+            <label class="wardrobe-demo__tint-label" for="color-tint">Custom tint</label>
+            <input id="color-tint" type="color" value="#ffffff" aria-label="Custom tint color">
+            <button class="wardrobe-demo__reset-color" id="reset-color" type="button">Reset color</button>
+          </div>
+          <div class="wardrobe-demo__swatches" id="color-swatches" aria-label="Color swatches"></div>
+        </fieldset>
+
+        <div class="wardrobe-demo__actions">
+          <button class="wardrobe-demo__secondary-action" id="restore-base" type="button">Restore starting look</button>
+          <button class="wardrobe-demo__primary-action" id="save-look" type="button">Save demo draft</button>
+        </div>
+        <p class="wardrobe-demo__save-status" id="save-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <details class="wardrobe-demo__data">
+      <summary>Draft data</summary>
+      <p>This preview record is separate from the game’s saved characters.</p>
+      <pre id="draft-data"></pre>
+    </details>
+    <p class="wardrobe-demo__provenance">
+      The preview models are read-only copies of the game wardrobe bundles. The editable Chibi, Jade, and Shaun masters remain in their source-art folders.
+    </p>
+  </main>
+
+  <script type="module" src="/src/js/wardrobe-demo.js"></script>
+</body>
+</html>
