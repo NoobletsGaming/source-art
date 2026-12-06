@@ -1,0 +1,17 @@
+{
+  "id": "characters/wardrobe/shaun/shoes",
+  "display_name": "Shaun Shoes",
+  "family": "Shaun Wardrobe",
+  "provenance": "Separated from the shipped runtime wardrobe bundle shaun.glb (SHA-256 a3179c9384b23ad944277369fbe5ce326499fa6e7ddace549fe0ae44c4a16fdd). The Blender source is an editable subset imported from that fitted GLB; the raw master and fitted proof are linked sources.",
+  "models": {
+    "glb": "shaun_shoes.glb"
+  },
+  "contents": {
+    "folder": ".",
+    "sources": [
+      "Shaun Shoes.blend",
+      "../../../shaun/Shaun.blend",
+      "../../Shaun fit.blend"
+    ]
+  }
+}
