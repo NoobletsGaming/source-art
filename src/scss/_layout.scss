@@ -55,6 +55,7 @@
 
   &__search {
     min-height: 36px;
+    margin-inline-start: auto;
     padding: 5px 9px;
     font: 13px $font-body;
   }
@@ -62,7 +63,6 @@
   &__theme {
     width: 42px;
     flex: none;
-    margin-inline-start: auto;
     padding: 7px;
   }
 
