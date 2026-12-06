@@ -87,6 +87,14 @@ export function fallbackSlotId(modelPath, childIndices, slotIndex) {
   return `slot:${modelPath}:${childPath}:${slotIndex}`;
 }
 
+/**
+ * @param {string} modelPath
+ * @param {number[]} childIndices
+ * @param {number} slotIndex
+ * @param {string | undefined} recipeKey
+ * @param {boolean} isFirstRecipeInstance
+ * @returns {{ id: string, recipeKey?: string }}
+ */
 export function materialSlotIdentity(modelPath, childIndices, slotIndex, recipeKey, isFirstRecipeInstance) {
   return {
     id: recipeKey && isFirstRecipeInstance

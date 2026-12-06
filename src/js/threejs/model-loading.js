@@ -1,6 +1,8 @@
 const modelResourceSnapshots = new WeakMap();
 const disposedModels = new WeakSet();
 
+/** @typedef {import('./model-types').LoadedModel} LoadedModel */
+
 function abortError() {
   const error = new Error('The model load was cancelled.');
   error.name = 'AbortError';
@@ -43,13 +45,22 @@ function loadWithSignal(load, signal) {
   });
 }
 
+/**
+ * @param {string} url
+ * @param {string} type
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<LoadedModel>}
+ */
 export async function loadModel(url, type, { signal } = {}) {
   if (signal?.aborted) throw abortError();
 
   let Loader;
   if (type === 'fbx') ({ FBXLoader: Loader } = await import('three/addons/loaders/FBXLoader.js'));
   else if (type === 'obj') ({ OBJLoader: Loader } = await import('three/addons/loaders/OBJLoader.js'));
-  else ({ GLTFLoader: Loader } = await import('three/addons/loaders/GLTFLoader.js'));
+  else {
+    // Keep the existing GLTF fallback for unknown format values.
+    ({ GLTFLoader: Loader } = await import('three/addons/loaders/GLTFLoader.js'));
+  }
   if (signal?.aborted) throw abortError();
 
   let load = new Loader().loadAsync(url);
@@ -132,6 +143,10 @@ function createFailureReporter(context) {
   };
 }
 
+/**
+ * @param {LoadedModel} model
+ * @param {{ context?: string }} [options]
+ */
 export function disposeModel(model, { context = 'model' } = {}) {
   if (!model || typeof model.traverse !== 'function' || disposedModels.has(model)) return;
   disposedModels.add(model);

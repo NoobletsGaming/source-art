@@ -1,3 +1,5 @@
+import type { LoadedModel, WoodlandTextureOwner } from './model-types';
+
 export type InspectorHref = (
   slotId?: string,
   ownerModelPath?: string,
@@ -8,13 +10,6 @@ export type TextureHref = (
   slotId?: string,
   ownerModelPath?: string,
 ) => string;
-
-export type TextureInspectorOwner = {
-  path: string;
-  slot: string;
-  name?: string;
-  channel?: string;
-};
 
 type MaterialInspectorSharedOptions = {
   slot?: string;
@@ -27,19 +22,19 @@ type MaterialInspectorSharedOptions = {
 
 type TextureOwnerOptions =
   | { model?: never; path?: never }
-  | { model: object; path: string };
+  | { model: LoadedModel; path: string };
 
 export type MaterialInspectorOptions = MaterialInspectorSharedOptions & (
   | {
     mode: 'material';
-    model: object;
+    model: LoadedModel;
     path: string;
     texturePath?: never;
   }
   | ({
     mode: 'texture';
     texturePath: string;
-    textureOwners?: readonly TextureInspectorOwner[];
+    textureOwners?: readonly WoodlandTextureOwner[];
     fallbackStatus?: string;
   } & TextureOwnerOptions)
 );

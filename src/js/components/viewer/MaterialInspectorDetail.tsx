@@ -8,19 +8,8 @@ import { createViewerLifecycleScope } from './viewer-lifecycle';
 import type { InspectorAssetDetailProps } from './asset-detail-types';
 import type { BrowserFile } from '../../domain/asset-index';
 import type { StructuredAsset } from '../../inventory-types';
-import type { MaterialInspectorOptions, TextureInspectorOwner } from '../../threejs/material-inspector-types';
-
-interface LoadedTextureMapReference {
-  path?: string;
-  state: string;
-  channel?: string;
-}
-
-interface LoadedMaterialSlotReference {
-  id: string;
-  name?: string;
-  maps: LoadedTextureMapReference[];
-}
+import type { MaterialInspectorOptions } from '../../threejs/material-inspector-types';
+import type { LoadedModel, WoodlandTextureOwner } from '../../threejs/model-types';
 
 function fallbackModelHref(
   targetPath: string,
@@ -60,12 +49,12 @@ export function MaterialInspectorDetail({
       return undefined;
     }
 
-    let model: object | undefined;
-    let disposeModel: ((value: unknown) => void) | undefined;
+    let model: LoadedModel | undefined;
+    let disposeModel: ((value: LoadedModel) => void) | undefined;
     let inspectorCleanup: (() => void) | undefined;
     let selectedOwnerPath = mode === 'material' ? file.path : undefined;
     let selectedSlot = route.slot;
-    let textureOwners: readonly TextureInspectorOwner[] = [];
+    let textureOwners: readonly WoodlandTextureOwner[] = [];
     let ownerFallbackStatus: string | undefined;
     let verifyOwnerAgainstLoadedModel = false;
     const releaseModel = () => {
@@ -122,7 +111,7 @@ export function MaterialInspectorDetail({
         if (!scope.isActive() || !inspectorHost.isConnected) return;
         disposeModel = modelLoading.disposeModel;
         let ownerFile: BrowserFile | undefined;
-        let manifestOwner: TextureInspectorOwner | undefined;
+        let manifestOwner: WoodlandTextureOwner | undefined;
         if (mode === 'material') {
           ownerFile = file;
         } else {
@@ -161,7 +150,7 @@ export function MaterialInspectorDetail({
             }
             woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path, { signal: scope.signal });
             if (mode === 'texture' && verifyOwnerAgainstLoadedModel) {
-              const loadedSlots = woodlandMaterials.getMaterialSlots(model, ownerFile.path) as LoadedMaterialSlotReference[];
+              const loadedSlots = woodlandMaterials.getMaterialSlots(model, ownerFile.path);
               const verifiedSlot = loadedSlots.find(slot =>
                 (!route.slot || slot.id === route.slot)
                 && slot.maps.some(map => map.path === file.path && (map.state === 'bound' || map.state === 'source-only'))
