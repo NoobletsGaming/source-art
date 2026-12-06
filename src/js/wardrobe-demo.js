@@ -186,7 +186,9 @@ function renderStylePreviews() {
   for (const button of slotOptions.querySelectorAll('[data-slot]')) {
     currentLook.styles = { ...savedStyles, [button.dataset.slot]: button.dataset.style };
     refreshAppearance();
-    renderer.render(scene, camera);
+    const slot = button.dataset.slot;
+    const previewCamera = slot === 'hair' || slot === 'face' ? headPreviewCamera(slot) : camera;
+    renderer.render(scene, previewCamera);
     const image = button.querySelector('canvas');
     const context = image.getContext('2d');
     const side = Math.min(canvas.width, canvas.height);
@@ -194,6 +196,29 @@ function renderStylePreviews() {
   }
   currentLook.styles = savedStyles;
   refreshAppearance();
+}
+
+function headPreviewCamera(slot) {
+  const bounds = new THREE.Box3();
+  const character = bundles.get('chibi').scene;
+  for (const part of ['face', 'hair', 'eyewear']) {
+    const group = character.getObjectByName(`wardrobe-${part}`);
+    if (group) bounds.union(new THREE.Box3().setFromObject(group));
+  }
+  if (bounds.isEmpty()) return camera;
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const extent = Math.max(size.x, size.y);
+  if (slot === 'hair') center.y -= extent * 0.14;
+  const view = camera.clone();
+  const effectiveFov = THREE.MathUtils.degToRad(view.fov) / 2;
+  const cropFactor = Math.min(1, view.aspect);
+  const padding = slot === 'hair' ? 1.45 : 1.15;
+  const distance = extent * padding / (2 * Math.tan(effectiveFov) * cropFactor);
+  view.position.set(center.x, center.y, bounds.max.z + distance);
+  view.lookAt(center);
+  view.updateMatrixWorld();
+  return view;
 }
 
 function renderColorChannels() {
