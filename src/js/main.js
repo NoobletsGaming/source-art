@@ -3,15 +3,18 @@ import { createElement as createReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createAssetDownload } from './asset-download.js';
-import { parseAssetRouteHash, replaceAssetRouteParam, serializeAssetRouteHash } from './asset-route';
+import {
+  replaceAssetRouteParam,
+  resolveAssetRoute,
+  resolveAssetRouteTargets,
+  serializeAssetRouteHash,
+} from './asset-route';
 import { assetURL } from './asset-url.js';
 import { stopActiveAudio } from './audio-playback';
 import { soundTagKind } from './audio-tags';
 import {
   Box,
   createIcon,
-  FileText,
-  Image,
 } from './icons.js';
 import { mountTheme } from './theme.js';
 import { resolveWardrobePath } from './wardrobe-paths.js';
@@ -19,7 +22,14 @@ import { createTagFilter } from './tags.js';
 import { FolderControls } from './components/FolderControls';
 import { ConceptGallery } from './components/gallery/ConceptGallery';
 import { FolderListings } from './components/listings/FolderListings';
-import { audioTypes, imageTypes } from './components/listings/folder-listing-models';
+import {
+  audioTypes,
+  createAssetIndex,
+  imageTypes,
+  modelTypes,
+  textureTypes,
+  videoTypes,
+} from './domain/asset-index';
 import { AssetBrowserShell } from './components/navigation/AssetBrowserShell';
 import { publishNavigationSnapshot } from './components/navigation/navigation-store';
 import { ViewerLifecycleHost } from './components/viewer/ViewerLifecycleHost';
@@ -53,68 +63,17 @@ let currentFolder;
 let selectedTags = new Set();
 let listingRenderKey = 0;
 let activeViewerRouteController;
-const folders = new Map();
-const files = new Map();
-const makeFolder = (path, name) => ({ path, name, folders: [], files: [] });
-const root = makeFolder('', 'Source art');
-folders.set('', root);
-const extension = path => path.split('.').at(-1).toLowerCase();
-const modelTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
-const textureTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
-const videoTypes = new Set(['mp4', 'webm']);
+const assetIndex = createAssetIndex(inventory, folderMetadata, structuredAssets);
+const {
+  root,
+  folders,
+  files,
+  assetsByFile,
+  assetsByFamily,
+  assetsByFolder,
+} = assetIndex;
 const href = path => serializeAssetRouteHash({ path });
 const scopedHref = (path, values = {}) => serializeAssetRouteHash({ path, values });
-const order = (first, second) => first.name.localeCompare(second.name, undefined, { numeric: true });
-
-for (const record of inventory) {
-  const parts = record.path.split('/');
-  const filename = parts.pop();
-  let parent = root;
-  for (const name of parts) {
-    const path = parent.path ? parent.path + '/' + name : name;
-    if (!folders.has(path)) {
-      const folder = makeFolder(path, name);
-      folders.set(path, folder);
-      parent.folders.push(folder);
-    }
-    parent = folders.get(path);
-  }
-  const file = { ...record, filename, name: record.name || filename, type: extension(filename) };
-  parent.files.push(file);
-  files.set(record.path, file);
-}
-for (const folder of folders.values()) {
-  const parentPath = folder.path.split('/').slice(0, -1).join('/');
-  const parentEntry = folderMetadata[parentPath]?.entries?.[folder.path.split('/').at(-1)];
-  const metadata = { ...parentEntry, ...folderMetadata[folder.path] };
-  if (metadata.title) folder.name = metadata.title;
-  folder.metadata = metadata;
-  for (const file of folder.files) {
-    const entry = folderMetadata[folder.path]?.entries?.[file.filename];
-    if (entry?.title) file.name = entry.title;
-    if (entry?.description) file.description = entry.description;
-    if (entry?.tags) file.tags = entry.tags;
-  }
-}
-for (const folder of folders.values()) {
-  folder.folders = folder.folders.filter(child => !child.metadata?.hidden);
-  folder.folders.sort(order);
-  folder.files.sort(order);
-}
-
-const assetsById = new Map(structuredAssets.map(asset => [asset.id, asset]));
-const assetsByFile = new Map();
-const assetsByFamily = new Map();
-for (const asset of structuredAssets) {
-  if (asset.family) {
-    if (!assetsByFamily.has(asset.family)) assetsByFamily.set(asset.family, []);
-    assetsByFamily.get(asset.family).push(asset);
-  }
-  for (const path of new Set([...asset.models, ...asset.textures])) {
-    assetsByFile.set(path, assetsByFile.has(path) ? null : asset);
-  }
-}
-const assetsByFolder = new Map(structuredAssets.filter(asset => folders.has(asset.folder)).map(asset => [asset.folder, asset]));
 
 function link(name, path, className, current) {
   const anchor = element('a', className, name);
@@ -236,14 +195,6 @@ function initializeStripPreviews(strip, lifecycle) {
   }).catch(() => {
     // Keep the format icon in place if the optional preview module is unavailable.
   });
-}
-
-function assetGroups(asset) {
-  return [
-    ['Models', Box, asset.models],
-    ['Textures', Image, asset.textures],
-    ['Source', FileText, asset.sources],
-  ];
 }
 
 function replaceRouteSlot(slotId) {
@@ -643,23 +594,7 @@ function showMaterialInspectorView(file, asset, route, host, lifecycle) {
 }
 
 function currentRoute() {
-  const parsed = parseAssetRouteHash(location.hash, resolveWardrobePath);
-  const { path } = parsed;
-  if (!folders.has(path) && !files.has(path)) return { path: '' };
-  if (!parsed.hasQuery) return { path };
-
-  const requestedAsset = assetsById.get(parsed.assetId);
-  const asset = requestedAsset && assetGroups(requestedAsset).some(([, , paths]) => paths.includes(path))
-    ? requestedAsset
-    : undefined;
-  const file = files.get(path);
-  const view = parsed.view === 'texture' && textureTypes.has(file?.type)
-    ? 'texture'
-    : parsed.view === 'material' && modelTypes.has(file?.type)
-      ? 'material'
-      : undefined;
-  const owner = modelTypes.has(files.get(parsed.owner)?.type) ? parsed.owner : undefined;
-  return { path, asset, view, owner, slot: parsed.slot };
+  return resolveAssetRoute(location.hash, assetIndex, resolveWardrobePath);
 }
 
 function render() {
@@ -674,30 +609,21 @@ function render() {
   headingDownloads.replaceChildren();
   headingDownloads.hidden = true;
   const route = currentRoute();
-  const { path: current, asset: scopedAsset } = route;
-  const activeFolderPath = files.has(current)
+  const {
+    path: current,
+    asset: scopedAsset,
+  } = route;
+  const {
+    requestedFile,
+    file,
+    folderAsset,
+    directGalleryFile,
+    galleryFolder,
+  } = resolveAssetRouteTargets(route, assetIndex);
+  const activeFolderPath = requestedFile
     ? current.split('/').slice(0, -1).join('/')
     : current;
   publishNavigationSnapshot({ root, folders, files, assetsByFolder, currentPath: current, activeFolderPath });
-  const folderAsset = assetsByFolder.get(current);
-  const requestedFile = files.get(current);
-  const file = requestedFile || files.get(folderAsset?.models[0]);
-  const isInspectorRoute = (route.view === 'material' && modelTypes.has(file?.type))
-    || (route.view === 'texture' && textureTypes.has(file?.type));
-  const requestedParentFolder = requestedFile ? folders.get(activeFolderPath) : undefined;
-  const directGalleryFile = requestedFile
-    && !isInspectorRoute
-    && requestedParentFolder?.path.startsWith('concepts/')
-    && imageTypes.has(requestedFile.type)
-    ? requestedFile
-    : undefined;
-  const currentFolderRoute = !requestedFile ? folders.get(current) : undefined;
-  const galleryFolder = directGalleryFile
-    ? requestedParentFolder
-    : !file && currentFolderRoute?.path.startsWith('concepts/')
-      && currentFolderRoute.files.some(candidate => imageTypes.has(candidate.type))
-      ? currentFolderRoute
-      : undefined;
 
   if (galleryFolder) {
     if (directGalleryFile) {
