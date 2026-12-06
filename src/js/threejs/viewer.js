@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { textureLinksForSlot } from './inspector-interaction-helpers.js';
+import { disposeModel, loadModel } from './model-loading.js';
 import { applyWoodlandMaterials, getMaterialSlots } from './woodland-materials.js';
 import {
   createWireframeControl,
@@ -12,8 +10,7 @@ import {
   textureDimensions,
 } from './model-facts.js';
 
-const modelResourceSnapshots = new WeakMap();
-const disposedModels = new WeakSet();
+export { disposeModel, loadModel };
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -27,156 +24,6 @@ function button(label, className, ariaLabel = label) {
   control.type = 'button';
   control.setAttribute('aria-label', ariaLabel);
   return control;
-}
-
-function abortError() {
-  const error = new Error('The model load was cancelled.');
-  error.name = 'AbortError';
-  return error;
-}
-
-function loadWithSignal(load, signal) {
-  if (!signal) return load;
-  if (signal.aborted) {
-    load.then(model => releaseModel(model), () => {});
-    return Promise.reject(abortError());
-  }
-
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const removeAbortListener = () => signal.removeEventListener('abort', onAbort);
-    const onAbort = () => {
-      if (settled) return;
-      settled = true;
-      removeAbortListener();
-      reject(abortError());
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-
-    load.then(model => {
-      if (settled || signal.aborted) {
-        releaseModel(model);
-        if (!settled) onAbort();
-        return;
-      }
-      settled = true;
-      removeAbortListener();
-      resolve(model);
-    }, error => {
-      if (settled) return;
-      settled = true;
-      removeAbortListener();
-      reject(signal.aborted ? abortError() : error);
-    });
-  });
-}
-
-export async function loadModel(url, type, { signal } = {}) {
-  if (signal?.aborted) throw abortError();
-  let load;
-  if (type === 'fbx') load = new FBXLoader().loadAsync(url);
-  else if (type === 'obj') load = new OBJLoader().loadAsync(url);
-  else {
-    load = new GLTFLoader().loadAsync(url).then(gltf =>
-      Object.assign(gltf.scene, { animations: gltf.animations }),
-    );
-  }
-  load = load.then(model => {
-    modelResourceSnapshots.set(model, collectModelResources(model).textures);
-    return model;
-  });
-  return loadWithSignal(load, signal);
-}
-
-function addModelTextures(value, textures, seen = new Set()) {
-  if (!value || typeof value !== 'object') return;
-  if (value.isTexture) {
-    textures.add(value);
-    return;
-  }
-  if (seen.has(value)) return;
-  if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) return;
-  seen.add(value);
-  for (const child of Object.values(value)) addModelTextures(child, textures, seen);
-}
-
-function addMaterialTextures(material, textures) {
-  for (const value of Object.values(material)) {
-    if (value?.isTexture) textures.add(value);
-  }
-  if (material.isShaderMaterial || material.isRawShaderMaterial) {
-    addModelTextures(material.uniforms, textures);
-  }
-}
-
-function bitmapSources(texture, bitmaps) {
-  const source = texture?.source?.data ?? texture?.image;
-  for (const image of Array.isArray(source) ? source : [source]) {
-    if (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) bitmaps.add(image);
-  }
-}
-
-function collectModelResources(model) {
-  const resources = {
-    geometries: new Set(),
-    materials: new Set(),
-    textures: new Set(),
-    skeletons: new Set(),
-  };
-  try {
-    model.traverse(object => {
-      if (object.geometry) resources.geometries.add(object.geometry);
-      if (object.skeleton) resources.skeletons.add(object.skeleton);
-      for (const material of [object.material].flat().filter(Boolean)) {
-        resources.materials.add(material);
-        addMaterialTextures(material, resources.textures);
-      }
-    });
-  } catch {
-    // Keep resources found before an invalid object interrupted traversal.
-  }
-  return resources;
-}
-
-export function disposeModel(model) {
-  if (!model || typeof model.traverse !== 'function' || disposedModels.has(model)) return;
-  disposedModels.add(model);
-  const ownedTextures = modelResourceSnapshots.get(model);
-  modelResourceSnapshots.delete(model);
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set(ownedTextures || []);
-  const skeletons = new Set();
-  const bitmaps = new Set();
-  const current = collectModelResources(model);
-  current.geometries.forEach(resource => geometries.add(resource));
-  current.materials.forEach(resource => materials.add(resource));
-  current.textures.forEach(resource => textures.add(resource));
-  current.skeletons.forEach(resource => skeletons.add(resource));
-  for (const geometry of geometries) safeRelease(geometry);
-  for (const skeleton of skeletons) safeRelease(skeleton);
-  for (const material of materials) safeRelease(material);
-  for (const texture of textures) {
-    bitmapSources(texture, bitmaps);
-    safeRelease(texture);
-  }
-  for (const bitmap of bitmaps) safeRelease(bitmap, 'close');
-}
-
-function safeRelease(resource, method = 'dispose') {
-  try {
-    resource?.[method]?.();
-  } catch {
-    // Continue releasing the model if one resource has already failed cleanup.
-  }
-}
-
-function releaseModel(model) {
-  try {
-    disposeModel(model);
-  } catch {
-    // Late results must not create an unhandled rejection after cancellation.
-  }
 }
 
 function bindCleanupToSignal(cleanup, signal) {

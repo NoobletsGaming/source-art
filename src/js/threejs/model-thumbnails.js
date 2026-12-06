@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { assetURL } from '../asset-url.js';
+import { disposeModel, loadModel } from './model-loading.js';
 import { applyWoodlandMaterials } from './woodland-materials.js';
-import { disposeModel, loadModel } from './viewer.js';
 
 const supportedTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
 const thumbnailSize = 112;
@@ -181,6 +181,7 @@ export function mountRelatedModelPreviews(strip) {
   const arts = [...strip.querySelectorAll('[data-model-preview-path]')];
   if (!arts.length || typeof IntersectionObserver !== 'function') return undefined;
 
+  if (activeStrips === 0) rendererUnavailable = false;
   activeStrips += 1;
   rendererReleaseGeneration += 1;
   let active = true;
