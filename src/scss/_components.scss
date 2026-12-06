@@ -454,7 +454,7 @@
     object-fit: contain;
   }
 
-  &__fbx {
+  &__format {
     flex: none;
     padding: 3px 5px;
     border: 1px solid $color-folder-border;
@@ -490,6 +490,7 @@
     display: flex;
     min-width: 0;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: 8px;
     margin-block-start: 12px;
@@ -500,6 +501,9 @@
     }
 
     .asset-source-link {
+      min-width: 42px;
+      min-height: 38px;
+      justify-content: center;
       margin: 0;
       padding: 7px 10px;
       border: 1px solid $color-card-border;
@@ -511,6 +515,52 @@
         border-color: $color-card-hover;
       }
     }
+  }
+
+  &__download-label {
+    color: $color-muted;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  &__download {
+    position: relative;
+    display: inline-flex;
+  }
+
+  &__download-tooltip {
+    position: absolute;
+    z-index: 2;
+    inset: 100% 0 auto auto;
+    width: max-content;
+    max-width: min(14rem, calc(100vw - 120px));
+    margin-block-start: 2px;
+    padding: 7px 10px;
+    border: 1px solid $color-search-border;
+    border-radius: 6px;
+    background: $color-header;
+    box-shadow: 0 4px 12px #30271f26;
+    color: $color-header-text;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    visibility: hidden;
+
+    &::before {
+      position: absolute;
+      inset: -4px 0 auto;
+      height: 4px;
+      content: '';
+    }
+  }
+
+  &__download-filename {
+    display: block;
+    margin-block-start: 2px;
+    color: $color-header-muted;
+  }
+
+  &__download:is(:hover, :focus-within):not([data-tooltip-dismissed]) &__download-tooltip {
+    visibility: visible;
   }
 }
 

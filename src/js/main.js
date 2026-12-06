@@ -406,14 +406,34 @@ function inspectorStrip(file, asset, { modelsOnly = false, currentPath = file.pa
   return strip;
 }
 
-function showHeadingDownloads(file, asset, label = 'Download source') {
-  headingDownloads.append(createAssetDownload(assetURL(file.path), file.filename, label, 'asset-source-link'));
+function headingDownload(file) {
+  const format = file.type.toUpperCase();
+  const label = file.type === 'blend' ? 'Download Blender source file' : `Download ${format} model`;
+  const item = element('span', 'content-heading__download');
+  const link = createAssetDownload(assetURL(file.path), file.filename, label, 'asset-source-link', { iconOnly: true });
+  const tooltip = element('span', 'content-heading__download-tooltip');
+  tooltip.setAttribute('role', 'tooltip');
+  const description = element('span', 'content-heading__download-filename', file.filename);
+  description.id = `heading-download-${file.type}-filename`;
+  link.setAttribute('aria-describedby', description.id);
+  tooltip.append(element('strong', '', label), description);
+  item.append(link, tooltip);
+  item.addEventListener('pointerleave', () => item.removeAttribute('data-tooltip-dismissed'));
+  link.addEventListener('blur', () => item.removeAttribute('data-tooltip-dismissed'));
+  return item;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  headingDownloads.querySelectorAll('.content-heading__download:is(:hover, :focus-within)').forEach(item => {
+    item.setAttribute('data-tooltip-dismissed', '');
+  });
+});
+
+function showHeadingDownloads(file, asset) {
+  headingDownloads.append(element('span', 'content-heading__download-label', 'Download:'), headingDownload(file));
   const editableSource = asset?.folder && asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend');
-  if (editableSource) {
-    headingDownloads.append(createAssetDownload(
-      assetURL(editableSource.path), editableSource.filename, `Download ${editableSource.filename}`, 'asset-source-link',
-    ));
-  }
+  if (editableSource) headingDownloads.append(headingDownload(editableSource));
   headingDownloads.hidden = false;
 }
 
@@ -537,7 +557,7 @@ function showMaterialInspectorView(file, asset, route) {
   folderControls.hidden = true;
   filterStatus.textContent = '';
   const mode = route.view;
-  if (mode === 'material') showHeadingDownloads(file, asset, 'Download model source');
+  if (mode === 'material') showHeadingDownloads(file, asset);
   title.textContent = file.name;
   details.textContent = mode === 'material'
     ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
@@ -600,7 +620,7 @@ function showMaterialInspectorView(file, asset, route) {
         if (ownerFile) selectedSlot = owner.slot;
       }
       if (ownerFile) {
-        if (mode === 'texture') showHeadingDownloads(ownerFile, undefined, 'Download model source');
+        if (mode === 'texture') showHeadingDownloads(ownerFile);
         try {
           model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type);
           woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path);
