@@ -77,3 +77,49 @@ test('asset-scoped gallery restores its initial metadata when the initial image 
   await page.getByRole('button', { name: 'Show First concept' }).click();
   await expectInitialImageDetails(page);
 });
+
+test('retired gallery exits fullscreen when its pending request completes', async ({ page }) => {
+  await interceptGalleryFixture(page);
+  await page.addInitScript(() => {
+    let fullscreenElement = null;
+    window.__galleryFullscreenExitCount = 0;
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => fullscreenElement,
+    });
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: () => {
+        window.__galleryFullscreenExitCount += 1;
+        fullscreenElement = null;
+        return Promise.resolve();
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', {
+      configurable: true,
+      value: function requestFullscreen() {
+        return new Promise(resolve => {
+          window.__completeGalleryFullscreen = () => {
+            fullscreenElement = this;
+            resolve();
+          };
+        });
+      },
+    });
+  });
+  await page.goto(`/#${encodeURIComponent('concepts/gallery')}`);
+
+  const fullscreenButton = page.getByRole('button', { name: 'Enter fullscreen' });
+  await expect(fullscreenButton).toBeVisible();
+  await fullscreenButton.click();
+  await expect.poll(() => page.evaluate(() => typeof window.__completeGalleryFullscreen)).toBe('function');
+
+  await page.evaluate(() => { window.location.hash = '#concepts'; });
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#concepts');
+  await expect(page.locator('[data-viewer-root]')).toBeHidden();
+  await page.evaluate(() => window.__completeGalleryFullscreen());
+
+  await expect.poll(() => page.evaluate(() => window.__galleryFullscreenExitCount)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#concepts');
+});

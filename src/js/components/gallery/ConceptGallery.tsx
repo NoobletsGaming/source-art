@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { imageTypes } from '../../domain/asset-index';
 import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
+import { createViewerLifecycleScope } from '../viewer/viewer-lifecycle';
 import { LucideIcon } from '../LucideIcon';
 import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { ChevronRight, Download, Maximize2, X } from '../../icons.js';
@@ -30,6 +31,7 @@ export function ConceptGallery({
   const stripFrame = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const thumbnails = useRef<Array<HTMLButtonElement | null>>([]);
+  const lifecycleScope = useRef<ReturnType<typeof createViewerLifecycleScope> | null>(null);
   const userSelection = useRef(false);
   const showControls = useRef<() => void>(() => {});
   const updateShadows = useRef<() => void>(() => {});
@@ -43,17 +45,23 @@ export function ConceptGallery({
   };
 
   useLayoutEffect(() => {
+    const scope = createViewerLifecycleScope(routeSignal);
     const stageElement = stage.current;
     const stripElement = strip.current;
     const frameElement = stripFrame.current;
-    if (!stageElement || !stripElement || !frameElement || routeSignal.aborted) return undefined;
+    if (!stageElement || !stripElement || !frameElement || !scope.isActive()) {
+      scope.dispose();
+      return undefined;
+    }
 
-    const controller = new AbortController();
-    const { signal } = controller;
-    let disposed = false;
+    lifecycleScope.current = scope;
+    scope.registerCleanup(() => {
+      if (lifecycleScope.current === scope) lifecycleScope.current = null;
+    });
     let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
     const updateStripShadows = () => {
+      if (!scope.isActive()) return;
       const horizontal = getComputedStyle(stripElement).flexDirection === 'row';
       const position = horizontal ? stripElement.scrollLeft : stripElement.scrollTop;
       const remaining = horizontal
@@ -65,15 +73,17 @@ export function ConceptGallery({
     const observer = new ResizeObserver(updateStripShadows);
 
     const showStageControls = () => {
-      if (disposed) return;
+      if (!scope.isActive()) return;
       stageElement.classList.remove('is-idle');
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => {
-        if (!disposed) stageElement.classList.add('is-idle');
+        idleTimer = undefined;
+        if (scope.isActive()) stageElement.classList.add('is-idle');
       }, 2500);
     };
 
     const onKeydown = (event: KeyboardEvent) => {
+      if (!scope.isActive()) return;
       if (event.key === 'Escape' && document.fullscreenElement === stageElement) {
         event.preventDefault();
         document.exitFullscreen().catch(() => {});
@@ -89,25 +99,13 @@ export function ConceptGallery({
     };
 
     const onFullscreenChange = () => {
-      if (disposed) return;
+      if (!scope.isActive()) return;
       setIsFullscreen(document.fullscreenElement === stageElement);
       showStageControls();
     };
 
-    const dispose = () => {
-      if (disposed) return;
-      disposed = true;
-      routeSignal.removeEventListener('abort', dispose);
-      clearTimeout(idleTimer);
-      controller.abort();
-      observer.disconnect();
-      if (showControls.current === showStageControls) showControls.current = () => {};
-      if (updateShadows.current === updateStripShadows) updateShadows.current = () => {};
-      if (document.fullscreenElement === stageElement) document.exitFullscreen().catch(() => {});
-    };
-
     function selectSelected(offset: number) {
-      if (!images.length) return;
+      if (!scope.isActive() || !images.length) return;
       userSelection.current = true;
       setSelectedIndex(current => (current + offset + images.length) % images.length);
       showStageControls();
@@ -115,25 +113,26 @@ export function ConceptGallery({
 
     showControls.current = showStageControls;
     updateShadows.current = updateStripShadows;
-    routeSignal.addEventListener('abort', dispose, { once: true });
-    if (routeSignal.aborted) {
-      dispose();
-      return undefined;
-    }
-    stripElement.addEventListener('scroll', updateStripShadows, { passive: true, signal });
-    window.addEventListener('pointermove', showStageControls, { signal });
-    window.addEventListener('keydown', onKeydown, { signal });
-    document.addEventListener('fullscreenchange', onFullscreenChange, { signal });
+    scope.registerCleanup(() => clearTimeout(idleTimer));
+    scope.registerCleanup(() => observer.disconnect());
+    scope.registerCleanup(() => {
+      if (showControls.current === showStageControls) showControls.current = () => {};
+      if (updateShadows.current === updateStripShadows) updateShadows.current = () => {};
+    });
+    scope.registerCleanup(() => {
+      if (document.fullscreenElement === stageElement) document.exitFullscreen().catch(() => {});
+    });
+    stripElement.addEventListener('scroll', updateStripShadows, { passive: true, signal: scope.signal });
+    window.addEventListener('pointermove', showStageControls, { signal: scope.signal });
+    window.addEventListener('keydown', onKeydown, { signal: scope.signal });
+    document.addEventListener('fullscreenchange', onFullscreenChange, { signal: scope.signal });
     observer.observe(stripElement);
     thumbnails.current.forEach(thumbnail => {
       if (thumbnail) observer.observe(thumbnail);
     });
-    if (!disposed) showStageControls();
+    if (scope.isActive()) showStageControls();
 
-    return () => {
-      routeSignal.removeEventListener('abort', dispose);
-      dispose();
-    };
+    return scope.dispose;
   }, [images.length, routeSignal]);
 
   useLayoutEffect(() => {
@@ -161,17 +160,18 @@ export function ConceptGallery({
 
   const requestFullscreen = async () => {
     const stageElement = stage.current;
-    if (!stageElement) return;
+    const scope = lifecycleScope.current;
+    if (!stageElement || !scope?.isActive()) return;
     try {
       if (document.fullscreenElement === stageElement) await document.exitFullscreen();
       else {
         await stageElement.requestFullscreen();
-        if (routeSignal.aborted && document.fullscreenElement === stageElement) {
+        if (!scope.isActive() && document.fullscreenElement === stageElement) {
           await document.exitFullscreen();
         }
       }
     } catch (error) {
-      if (!routeSignal.aborted) console.warn('Unable to change fullscreen mode', error);
+      if (scope.isActive()) console.warn('Unable to change fullscreen mode', error);
     }
   };
 
