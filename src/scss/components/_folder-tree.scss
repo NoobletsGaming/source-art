@@ -7,6 +7,7 @@
   flex-direction: column;
   overflow: auto;
   overscroll-behavior: contain;
+  padding-inline-start: 12px;
   scrollbar-color: $color-tree-line transparent;
   font-size: 15px;
 
@@ -78,8 +79,11 @@
     min-height: 48px;
     justify-content: space-between;
     margin-bottom: 8px;
+    margin-inline-start: -12px;
     padding: 6px 10px 6px 12px;
     background: $color-parchment;
+    border: 2px dashed $color-trim;
+    border-radius: 5px 24px 24px 5px;
     color: $color-ink;
     font: 700 19px/1.2 $font-display;
 
@@ -89,7 +93,6 @@
 
     &[data-active-folder='true'] {
       background: $color-tree-active;
-      box-shadow: inset 3px 0 $color-tree-active-accent;
       color: $color-tree-active-text;
     }
   }
