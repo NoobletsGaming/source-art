@@ -66,6 +66,16 @@ let selectedTags = new Set();
 const folders = new Map();
 const files = new Map();
 const expandedFolders = new Set();
+function updatePreviewCrop(tile) {
+  const image = tile.querySelector('img');
+  if (!image.naturalWidth || !tile.clientWidth || !tile.clientHeight) return;
+  const imageRatio = image.naturalWidth / image.naturalHeight;
+  const tileRatio = tile.clientWidth / tile.clientHeight;
+  tile.classList.toggle('folder-card__preview-tile--cropped', Math.abs(imageRatio / tileRatio - 1) > 0.01);
+}
+const previewObserver = new ResizeObserver(entries => {
+  for (const { target } of entries) updatePreviewCrop(target);
+});
 const makeFolder = (path, name) => ({ path, name, folders: [], files: [] });
 const root = makeFolder('', 'Source art');
 folders.set('', root);
@@ -244,11 +254,15 @@ function folderCard(folder) {
   if (previews.length) {
     const grid = element('span', 'folder-card__previews');
     for (const file of previews) {
+      const tile = element('span', 'folder-card__preview-tile');
       const thumbnail = element('img', 'folder-card__preview');
+      thumbnail.addEventListener('load', () => updatePreviewCrop(tile));
       thumbnail.src = assetURL(file.path);
       thumbnail.alt = '';
       thumbnail.loading = 'lazy';
-      grid.append(thumbnail);
+      tile.append(thumbnail);
+      grid.append(tile);
+      previewObserver.observe(tile);
     }
     const remaining = conceptFiles.length - previews.length;
     if (remaining) {
@@ -476,6 +490,7 @@ function folderRow(folder) {
 }
 
 function renderFolderContents() {
+  previewObserver.disconnect();
   activeAudio?.pause();
   activeAudio = undefined;
   const query = folderFilter.value.trim().toLocaleLowerCase();
@@ -1102,6 +1117,7 @@ function currentRoute() {
 }
 
 function render() {
+  previewObserver.disconnect();
   activeAudio?.pause();
   activeAudio = undefined;
   cleanup?.();

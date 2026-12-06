@@ -312,15 +312,30 @@
   }
 
   &__previews {
+    position: absolute;
+    inset: 5px;
     display: grid;
-    width: 100%;
-    height: 100%;
     min-height: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: 4px;
     overflow: hidden;
     border-radius: 5px;
+  }
+
+  &__preview-tile {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+
+    &--cropped::after {
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 12px 2px #0005;
+      content: '';
+      pointer-events: none;
+    }
   }
 
   &__preview {
