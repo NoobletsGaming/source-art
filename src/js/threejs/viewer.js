@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { releaseBestEffort } from './cleanup-operations.js';
 import { textureLinksForSlot } from './inspector-interaction-helpers.js';
 import { disposeModel, loadModel } from './model-loading.js';
 import { applyWoodlandMaterials, getMaterialSlots } from './woodland-materials.js';
@@ -377,41 +378,43 @@ export function showModel(host, options) {
       // A route callback must not break viewer setup or cleanup.
     }
   };
-  const safely = action => {
-    try {
-      action();
-    } catch {
-      // Continue cleaning the rest of the viewer after a teardown failure.
-    }
-  };
   const cleanup = () => {
     if (disposed) {
-      safely(() => failureStatus?.remove());
+      releaseBestEffort('model viewer', [
+        { operation: 'remove failure status', release: () => failureStatus?.remove() },
+      ]);
       return;
     }
     disposed = true;
-    safely(() => loadController?.abort());
-    safely(() => resize?.disconnect());
-    safely(() => renderer?.setAnimationLoop(null));
-    safely(() => controls?.dispose());
     syncMaterialDimensions = () => {};
-    safely(() => listenerController?.abort());
-    safely(() => mixer?.stopAllAction());
     const ownedModel = model;
     model = undefined;
+    const releases = [
+      { operation: 'abort model load', release: () => loadController?.abort() },
+      { operation: 'disconnect viewport observer', release: () => resize?.disconnect() },
+      { operation: 'stop renderer animation', release: () => renderer?.setAnimationLoop(null) },
+      { operation: 'dispose orbit controls', release: () => controls?.dispose() },
+      { operation: 'abort viewer listeners', release: () => listenerController?.abort() },
+      { operation: 'stop model animations', release: () => mixer?.stopAllAction() },
+    ];
     if (ownedModel) {
-      safely(() => mixer?.uncacheRoot(ownedModel));
-      safely(() => wireframeControl?.set(false));
-      safely(() => scene?.remove(ownedModel));
-      safely(() => disposeModel(ownedModel));
+      releases.push(
+        { operation: 'uncache model animations', release: () => mixer?.uncacheRoot(ownedModel) },
+        { operation: 'reset wireframe controls', release: () => wireframeControl?.set(false) },
+        { operation: 'remove model from scene', release: () => scene?.remove(ownedModel) },
+        { operation: 'dispose model resources', release: () => disposeModel(ownedModel) },
+      );
     }
-    safely(() => grid?.dispose());
-    safely(() => renderer?.dispose());
-    safely(() => renderer?.forceContextLoss());
-    for (const section of inspectorSections) safely(() => section.remove());
-    safely(() => viewport?.remove());
-    safely(() => toolbar?.remove());
-    safely(() => gestureHelp?.remove());
+    releases.push(
+      { operation: 'dispose viewer grid', release: () => grid?.dispose() },
+      { operation: 'dispose renderer', release: () => renderer?.dispose() },
+      { operation: 'release renderer context', release: () => renderer?.forceContextLoss() },
+      ...inspectorSections.map(section => ({ operation: 'remove inspector section', release: () => section.remove() })),
+      { operation: 'remove viewer viewport', release: () => viewport?.remove() },
+      { operation: 'remove viewer toolbar', release: () => toolbar?.remove() },
+      { operation: 'remove gesture help', release: () => gestureHelp?.remove() },
+    );
+    releaseBestEffort('model viewer', releases);
   };
 
   try {
@@ -631,12 +634,15 @@ export function showModel(host, options) {
         if (!modelLoaded) {
           status.textContent = message;
         } else {
-          safely(cleanup);
-          safely(() => {
-            failureStatus = element('p', 'model-inspector__gesture-help', message);
-            failureStatus.setAttribute('role', 'status');
-            host.append(failureStatus);
-          });
+          cleanup();
+          releaseBestEffort('model viewer failure reporting', [{
+            operation: 'append failure status',
+            release: () => {
+              failureStatus = element('p', 'model-inspector__gesture-help', message);
+              failureStatus.setAttribute('role', 'status');
+              host.append(failureStatus);
+            },
+          }]);
         }
         reportSettled({
           status: 'failure',
@@ -649,7 +655,7 @@ export function showModel(host, options) {
 
     return bindCleanupToSignal(cleanup, signal);
   } catch (error) {
-    safely(cleanup);
+    cleanup();
     throw error;
   }
 }

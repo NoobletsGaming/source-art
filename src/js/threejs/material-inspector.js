@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetURL } from '../asset-url.js';
+import { releaseBestEffort } from './cleanup-operations.js';
 import { bindImagePointerPan } from './inspector-interaction-helpers.js';
 import { getMaterialSlots, getTextureOwners } from './woodland-materials.js';
 
@@ -360,29 +361,26 @@ export function showMaterialInspector(host, options) {
     if (disposed) return;
     disposed = true;
     const releases = [
-      () => pointerPanCleanup?.(),
-      () => listenerController.abort(),
-      () => mapResize?.disconnect(),
-      () => resizeObserver?.disconnect(),
-      () => renderer?.setAnimationLoop(null),
-      () => sphereGeometry?.dispose(),
-      () => previewMaterial?.dispose(),
-      ...[...ownedTextures].map(texture => () => texture.dispose()),
-      () => renderer?.dispose(),
-      () => renderer?.forceContextLoss(),
-      () => scene?.clear(),
+      { operation: 'remove map pan listeners', release: () => pointerPanCleanup?.() },
+      { operation: 'abort inspector listeners', release: () => listenerController.abort() },
+      { operation: 'disconnect map observer', release: () => mapResize?.disconnect() },
+      { operation: 'disconnect preview observer', release: () => resizeObserver?.disconnect() },
+      { operation: 'stop renderer animation', release: () => renderer?.setAnimationLoop(null) },
+      { operation: 'dispose preview geometry', release: () => sphereGeometry?.dispose() },
+      { operation: 'dispose preview material', release: () => previewMaterial?.dispose() },
+      ...[...ownedTextures].map(texture => ({
+        operation: 'dispose preview texture',
+        release: () => texture.dispose(),
+      })),
+      { operation: 'dispose renderer', release: () => renderer?.dispose() },
+      { operation: 'release renderer context', release: () => renderer?.forceContextLoss() },
+      { operation: 'clear inspector scene', release: () => scene?.clear() },
+      { operation: 'clear map image load handler', release: () => { image.onload = null; } },
+      { operation: 'clear map image error handler', release: () => { image.onerror = null; } },
+      { operation: 'remove map image source', release: () => image.removeAttribute('src') },
+      { operation: 'remove inspector root', release: () => root.remove() },
     ];
-    for (const release of releases) {
-      try {
-        release();
-      } catch {
-        // Continue releasing the workspace if one resource has already failed cleanup.
-      }
-    }
-    image.onload = null;
-    image.onerror = null;
-    image.removeAttribute('src');
-    root.remove();
+    releaseBestEffort('material inspector', releases);
   };
 
   function updateMapTransform() {
