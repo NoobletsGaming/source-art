@@ -34,7 +34,7 @@ consistently.
 | [concepts](resources/concepts), [audio](resources/audio) | Visual development by subject and source sounds by use. |
 | [docs](docs) | Maintained guidance and the illustrations it cites. Store temporary renders and before/after shots outside the checkout. |
 | [.agents/skills](.agents/skills) | One directory per repeatable authoring workflow. Its SKILL.md names the task and explains the Blender checks and game handoff. Link new skills from the relevant workflow below. |
-| [browser](browser), [public](public) | Three.js library code and site artwork, including the strawberry brandmark. Asset folders determine the navigation. |
+| [src](src), [public](public) | Three.js library code and site artwork, including the strawberry brandmark. Asset folders determine the navigation. |
 
 ## Create a model
 

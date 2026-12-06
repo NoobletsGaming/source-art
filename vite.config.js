@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { assetInventory } from './browser/inventory.mjs';
+import { assetInventory } from './src/inventory.mjs';
 
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/source-art/' : '/',
