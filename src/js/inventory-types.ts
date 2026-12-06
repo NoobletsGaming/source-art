@@ -17,7 +17,7 @@ export interface AssetFolderMetadata {
   heading_image?: string;
   cover_image?: string;
   hidden?: boolean;
-  entries?: Record<string, AssetFolderEntryMetadata>;
+  entries?: Partial<Record<string, AssetFolderEntryMetadata>>;
 }
 
 export interface StructuredAssetVariant {
@@ -36,4 +36,4 @@ export interface StructuredAsset {
   sources: string[];
 }
 
-export type AssetFolderMetadataByPath = Record<string, AssetFolderMetadata>;
+export type AssetFolderMetadataByPath = Partial<Record<string, AssetFolderMetadata>>;

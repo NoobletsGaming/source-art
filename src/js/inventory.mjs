@@ -61,30 +61,41 @@ export function assetInventory() {
     for (const path of paths.filter(path => path.endsWith('.asset.json'))) {
       try {
         const metadata = JSON.parse(await readFile(path, 'utf8'));
+        const assetId = typeof metadata?.id === 'string' && metadata.id.trim() ? metadata.id : undefined;
+        const displayName = typeof metadata?.display_name === 'string' && metadata.display_name.trim()
+          ? metadata.display_name
+          : undefined;
+        const assetName = displayName || basename(path, '.asset.json')
+          || relative(root, path).replaceAll('\\', '/');
+        if (metadata?.id !== undefined && !assetId) console.warn(`Ignoring invalid id in asset metadata ${path}`);
+        if (metadata?.display_name !== undefined && !displayName) {
+          console.warn(`Ignoring invalid display_name in asset metadata ${path}`);
+        }
         const assetPath = value => relative(root, resolve(dirname(path), value)).replaceAll('\\', '/');
         const filePaths = values => Array.isArray(values)
           ? [...new Set(values.filter(value => typeof value === 'string').map(assetPath).filter(path => byPath.has(path)))]
           : [];
-        const modelEntries = Object.entries(metadata.models || {})
+        const modelEntries = Object.entries(metadata?.models || {})
           .filter(([, value]) => typeof value === 'string')
           .map(([key, value]) => ({ key, path: assetPath(value) }))
           .filter(model => byPath.has(model.path));
         const models = [...new Set(modelEntries.map(model => model.path))];
         for (const modelPath of models) {
           const record = byPath.get(modelPath);
-          record.name = metadata.display_name;
-          record.id = metadata.id;
+          if (displayName) record.name = displayName;
+          else delete record.name;
+          if (assetId) record.id = assetId;
+          else delete record.id;
         }
-        if (metadata.contents && models.length && typeof metadata.id === 'string' && metadata.id.trim()) {
+        if (metadata?.contents && models.length && assetId) {
           const previewModels = models.filter(model => modelExtensions.has(extname(model).toLowerCase()));
           if (!previewModels.length) continue;
           const previewModelSet = new Set(previewModels);
           const formatKeys = new Set(modelExtensions);
           const modelVariants = modelEntries.filter(model => previewModelSet.has(model.path));
-          const variantsAreFormats = modelVariants.length > 0
-            && modelVariants.every(model => formatKeys.has(`.${model.key.toLowerCase()}`));
+          const variantsAreFormats = modelVariants.every(model => formatKeys.has(`.${model.key.toLowerCase()}`));
           const groupedModelVariants = variantsAreFormats
-            ? [{ name: metadata.display_name, paths: previewModels }]
+            ? [{ name: assetName, paths: previewModels }]
             : (() => {
               const entriesByKey = new Map(modelVariants.map(model => [model.key, model]));
               const groups = new Map();
@@ -103,8 +114,8 @@ export function assetInventory() {
             })();
           const folder = typeof metadata.contents.folder === 'string' ? assetPath(metadata.contents.folder) : undefined;
           structuredAssets.push({
-            id: metadata.id,
-            name: metadata.display_name,
+            id: assetId,
+            name: assetName,
             family: typeof metadata.family === 'string' && metadata.family.trim() ? metadata.family.trim() : undefined,
             folder: folder && children.has(folder) ? folder : undefined,
             models: previewModels,
@@ -179,8 +190,13 @@ export function assetInventory() {
             continue;
           }
           metadata[field] = imagePath;
-        } catch {
-          console.warn(`Ignoring missing ${field} in collection metadata ${folderLabel}`);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') {
+            console.warn(`Ignoring missing ${field} in collection metadata ${folderLabel}`);
+          } else {
+            console.warn(`Could not validate ${field} in collection metadata ${folderLabel}: ${message}`);
+          }
         }
       }
 
