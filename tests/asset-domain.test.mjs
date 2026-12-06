@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAssetIndex, isHiddenAssetPath } from '../src/js/domain/asset-index.ts';
-import { resolveAssetRoute, resolveAssetRouteTargets } from '../src/js/asset-route.ts';
+import {
+  parseAssetRouteHash,
+  replaceAssetRouteParam,
+  resolveAssetRoute,
+  resolveAssetRouteTargets,
+  serializeAssetRouteHash,
+} from '../src/js/asset-route.ts';
 
 const records = [
   { path: 'characters/visible/visible.glb', size: 3 },
@@ -131,4 +137,35 @@ test('route resolution keeps query key shape and applies aliases to paths and sl
 
   const invalid = resolveAssetRoute('#does-not-exist?view=material', index);
   assert.deepEqual(invalid, { path: '' });
+});
+
+test('route hash parsing and edits preserve legacy raw paths and query serialization', () => {
+  const legacyHash = '#characters/visible/visible.glb?asset=asset-b&view=material';
+  const parsed = parseAssetRouteHash(legacyHash);
+
+  assert.equal(parsed.path, 'characters/visible/visible.glb');
+  assert.equal(parsed.hasQuery, true);
+  assert.equal(parsed.params.get('asset'), 'asset-b');
+  assert.equal(parsed.params.get('view'), 'material');
+  assert.equal(
+    replaceAssetRouteParam(legacyHash, 'owner', 'asset/one.glb'),
+    '#characters/visible/visible.glb?asset=asset-b&view=material&owner=asset%2Fone.glb',
+  );
+  assert.equal(
+    serializeAssetRouteHash({ path: 'characters/visible/visible.glb', values: { asset: 'asset-b', view: 'material' } }),
+    '#characters%2Fvisible%2Fvisible.glb?asset=asset-b&view=material',
+  );
+});
+
+test('route hash parsing keeps malformed path fallback while editing its raw fragment', () => {
+  const malformedHash = '#characters/visible/%E0%A4%A?asset=asset-b';
+  const parsed = parseAssetRouteHash(malformedHash);
+
+  assert.equal(parsed.path, '');
+  assert.equal(parsed.hasQuery, true);
+  assert.equal(parsed.params.get('asset'), 'asset-b');
+  assert.equal(
+    replaceAssetRouteParam(malformedHash, 'view', 'material'),
+    '#characters/visible/%E0%A4%A?asset=asset-b&view=material',
+  );
 });

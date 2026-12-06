@@ -39,6 +39,22 @@ export interface AssetRouteTargets {
   currentFolderRoute?: BrowserFolder;
 }
 
+interface SplitAssetRouteHash {
+  rawPath: string;
+  hasQuery: boolean;
+  params: URLSearchParams;
+}
+
+function splitAssetRouteHash(hash: string): SplitAssetRouteHash {
+  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
+  const separator = fragment.indexOf('?');
+  return {
+    rawPath: separator === -1 ? fragment : fragment.slice(0, separator),
+    hasQuery: separator !== -1,
+    params: new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1)),
+  };
+}
+
 export function serializeAssetRouteHash({ path, values = {} }: AssetRouteHashInput): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
@@ -49,10 +65,7 @@ export function serializeAssetRouteHash({ path, values = {} }: AssetRouteHashInp
 }
 
 export function replaceAssetRouteParam(hash: string, key: string, value: AssetRouteValue): string {
-  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
-  const separator = fragment.indexOf('?');
-  const rawPath = separator === -1 ? fragment : fragment.slice(0, separator);
-  const params = new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1));
+  const { rawPath, params } = splitAssetRouteHash(hash);
   if (value === undefined || value === null || value === '') params.delete(key);
   else params.set(key, String(value));
   return `#${rawPath}?${params.toString()}`;
@@ -72,10 +85,7 @@ export function parseAssetRouteHash(
   hash: string,
   resolvePath: (path: string) => string = path => path,
 ): AssetRouteHash {
-  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
-  const separator = fragment.indexOf('?');
-  const rawPath = separator === -1 ? fragment : fragment.slice(0, separator);
-  const params = new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1));
+  const { rawPath, hasQuery, params } = splitAssetRouteHash(hash);
 
   let path = '';
   try {
@@ -90,7 +100,7 @@ export function parseAssetRouteHash(
 
   return {
     path,
-    hasQuery: separator !== -1,
+    hasQuery,
     params,
     assetId: params.get('asset') || undefined,
     view: params.get('view') || undefined,
