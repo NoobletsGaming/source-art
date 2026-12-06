@@ -1,0 +1,16 @@
+{
+  "id": "woodland.mushroom_bounce_v2",
+  "display_name": "Mushroom Bounce V2",
+  "family": "forest_v2",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "mushroom_bounce_v2.glb",
+    "fbx": "SM_Forest_MushroomBounce_V2.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit_V2.blend"
+    ]
+  },
+  "game_model": "forest/mushroom_bounce_v2.glb"
+}

@@ -1,0 +1,16 @@
+{
+  "id": "woodland.moss_terrain",
+  "display_name": "Moss Terrain",
+  "family": "forest_v2",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "moss_terrain.glb",
+    "fbx": "SM_Forest_MossTerrain.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit_V2.blend"
+    ]
+  },
+  "game_model": "forest/moss_terrain.glb"
+}
