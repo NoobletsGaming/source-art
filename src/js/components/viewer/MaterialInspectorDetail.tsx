@@ -94,14 +94,14 @@ export function MaterialInspectorDetail({
     };
     const materialHref = (slotId?: string, ownerModelPath?: string) => inspectorHref('material', slotId, ownerModelPath);
     const modelHref = (slotId?: string, ownerModelPath?: string) => inspectorHref(undefined, slotId, ownerModelPath);
-    const textureHref = (path: string) => {
+    const textureHref = (path: string, effectiveSlot?: string, ownerModelPath?: string) => {
       if (!scope.isActive()) return location.hash;
       const textureAsset = asset?.textures.includes(path) ? asset : index.uniqueAssetByFile.get(path) || undefined;
       return scopedHref(path, {
         asset: textureAsset?.textures.includes(path) ? textureAsset.id : undefined,
         view: 'texture',
-        owner: selectedOwnerPath,
-        slot: selectedSlot,
+        owner: ownerModelPath || selectedOwnerPath,
+        slot: effectiveSlot || selectedSlot,
       });
     };
 

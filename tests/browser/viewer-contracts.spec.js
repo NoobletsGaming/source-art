@@ -75,6 +75,13 @@ async function interceptTextureOwnerModules(page, slots) {
         owners: options.textureOwners?.map(({ path, slot }) => ({ path, slot })) || [],
         fallbackStatus: options.fallbackStatus ?? null,
       };
+      if (options.model && options.textureHref) {
+        window.__effectiveTextureHref = options.textureHref(
+          options.texturePath,
+          'effective-live-slot',
+          options.path,
+        );
+      }
       host.textContent = 'Texture inspector mounted';
       return () => {};
     }
@@ -214,6 +221,21 @@ test('texture inspector accepts an unlisted owner after its loaded slot map veri
     slot,
     owners: [{ path: runtimeOwnerPath, slot }],
     fallbackStatus: null,
+  });
+  expect(await page.evaluate(() => {
+    const [encodedPath, query = ''] = window.__effectiveTextureHref.slice(1).split('?');
+    return {
+      path: decodeURIComponent(encodedPath),
+      values: Object.fromEntries(new URLSearchParams(query)),
+    };
+  })).toEqual({
+    path: runtimeTexturePath,
+    values: {
+      asset: runtimeOwnerAsset.id,
+      view: 'texture',
+      owner: runtimeOwnerPath,
+      slot: 'effective-live-slot',
+    },
   });
   await expect(page.getByRole('link', { name: 'Download GLB model' })).toHaveCount(1);
 });
