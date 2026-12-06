@@ -736,8 +736,10 @@
     padding: 0;
     border: 2px solid transparent;
     border-radius: 8px;
-    background: $color-thumbnail;
+    background: $color-surface-soft;
+    color: $color-text;
     cursor: pointer;
+    text-align: left;
 
     &:hover {
       border-color: $color-card-hover;
@@ -753,6 +755,16 @@
     width: 100%;
     aspect-ratio: 170 / 106;
     object-fit: cover;
+  }
+
+  &__thumbnail-title {
+    display: block;
+    margin: 8px 8px 0;
+    padding: 8px 0;
+    border-top: 1px solid $color-folder-border;
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
 }

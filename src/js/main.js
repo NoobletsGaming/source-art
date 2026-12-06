@@ -662,7 +662,7 @@ function showConceptGallery(folder, initialFile) {
     preview.alt = '';
     preview.loading = 'lazy';
     button.setAttribute('aria-label', `Show ${file.name}`);
-    button.append(preview);
+    button.append(preview, element('span', 'concept-gallery__thumbnail-title', file.filename));
     button.addEventListener('click', () => select(index));
     strip.append(button);
     return button;
