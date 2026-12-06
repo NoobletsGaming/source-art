@@ -7,7 +7,7 @@ export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/source-art/' : '/',
   build: {
     rollupOptions: {
-      input: [resolve('index.html'), resolve('wardrobe-demo.html')],
+      input: [resolve('index.html'), resolve('wardrobe-demo.html'), resolve('styleguide.html')],
     },
   },
   plugins: [

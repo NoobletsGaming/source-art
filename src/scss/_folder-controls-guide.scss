@@ -1,0 +1,132 @@
+@use 'tokens' as *;
+
+.site-header__guide-label {
+  margin-inline-start: auto;
+  color: $color-header-muted;
+  font-size: 13px;
+}
+
+.folder-controls-guide {
+  width: min(960px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: clamp(28px, 6vw, 64px) 0 48px;
+
+  &__intro {
+    margin-bottom: 26px;
+
+    h1 {
+      margin: 0 0 10px;
+      color: $color-ink;
+      font: 700 clamp(34px, 6vw, 50px) / 1.05 $font-display;
+      letter-spacing: -1px;
+    }
+
+    p {
+      max-width: 650px;
+      margin: 0;
+      color: $color-muted;
+      line-height: 1.6;
+    }
+  }
+
+  &__demo {
+    padding: clamp(18px, 4vw, 30px);
+    border: 1px solid $color-card-border;
+    border-radius: 18px;
+    background: $color-surface;
+    box-shadow: 0 10px 30px rgb(44 49 47 / 6%);
+  }
+
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    margin-bottom: 24px;
+
+    .folder-controls {
+      width: 100%;
+      margin: 0;
+    }
+  }
+
+  &__heading {
+    margin: 0 0 5px;
+    color: $color-ink;
+    font: 700 23px/1.2 $font-display;
+  }
+
+  &__results {
+    display: grid;
+    gap: 10px;
+
+    &--grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    }
+  }
+
+  &__item {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid $color-card-border;
+    border-radius: 11px;
+    background: $color-surface-soft;
+  }
+
+  &__kind {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    place-items: center;
+    border-radius: 9px;
+    background: $color-tree-active;
+    color: $color-tree-active-text;
+    font-size: 11px;
+    font-weight: 750;
+  }
+
+  &__item h3 {
+    margin: 0 0 4px;
+    color: $color-ink;
+    font: 700 15px/1.3 $font-display;
+  }
+
+  &__item p {
+    margin: 0;
+    color: $color-muted;
+    font-size: 12px;
+  }
+
+  &__results--list &__item {
+    border-radius: 8px;
+    background: $color-surface;
+  }
+
+  &__keyboard-help {
+    margin: 20px 0 0;
+    color: $color-muted;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  &__back {
+    display: inline-block;
+    margin-top: 22px;
+    color: $color-source-link;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (width <= 540px) {
+  .folder-controls-guide {
+    width: min(100% - 24px, 960px);
+
+    &__toolbar {
+      align-items: stretch;
+    }
+  }
+}

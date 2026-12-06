@@ -1,0 +1,119 @@
+@use 'tokens' as *;
+
+.folder-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &__react {
+    display: contents;
+  }
+
+  &__views {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid $color-search-border;
+    border-radius: 8px;
+  }
+
+  &__view {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    background: $color-surface;
+    color: $color-text;
+    cursor: pointer;
+    place-items: center;
+
+    & + & {
+      border-inline-start: 1px solid $color-search-border;
+    }
+
+    &[aria-pressed='true'] {
+      background: $color-tree-active;
+      color: $color-tree-active-text;
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+  }
+
+  &__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &__filter {
+    position: relative;
+    display: block;
+    min-width: 0;
+  }
+
+  &__filter-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__filter-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    color: $color-muted;
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  &__filter input {
+    width: min(240px, 100%);
+    min-height: 44px;
+    padding: 8px 12px 8px 38px;
+    border: 1px solid $color-search-border;
+    border-radius: 8px;
+    background: $color-surface;
+    color: $color-text;
+    font-size: 14px;
+  }
+
+  &__status {
+    margin: 0;
+    color: $color-details;
+    font-size: 13px;
+
+    &:not(:empty) {
+      margin-bottom: 16px;
+    }
+  }
+}
+
+.folder-empty {
+  color: $color-details;
+}
+
+@media (max-width: $mobile-breakpoint) {
+  .folder-controls {
+    width: 100%;
+    margin-top: 0;
+
+    &__filter {
+      flex: 1;
+    }
+
+    &__filter input {
+      width: 100%;
+    }
+  }
+}

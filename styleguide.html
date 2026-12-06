@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7e1ef">
+  <script>
+    try {
+      const theme = localStorage.getItem('asset-browser-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch {
+      // Use the system theme when storage is unavailable.
+    }
+  </script>
+  <title>Folder Controls · Strawberry Hollow</title>
+  <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-header__brand" href="./" aria-label="Strawberry Hollow asset browser">
+      <img class="site-header__wordmark site-header__wordmark--dark" src="./branding/strawberry-hollow-wordmark-dark.svg" alt="">
+      <img class="site-header__wordmark site-header__wordmark--light" src="./branding/strawberry-hollow-wordmark-light.svg" alt="">
+    </a>
+    <span class="site-header__guide-label">Component styleguide</span>
+    <button class="site-header__theme" type="button" data-theme-toggle aria-label="Switch theme" title="Switch theme"></button>
+  </header>
+  <div class="sh-trim" aria-hidden="true"></div>
+  <main class="folder-controls-guide">
+    <div class="folder-controls-guide__intro">
+      <h1>Folder controls</h1>
+      <p>Shared view and filter controls used by the asset browser. These local fixtures show grid and list layouts, keyboard focus, filtering, empty results, and both themes.</p>
+    </div>
+    <div data-folder-controls-styleguide></div>
+    <a class="folder-controls-guide__back" href="./">Return to the asset browser</a>
+  </main>
+  <script type="module" src="/src/js/folder-controls-styleguide.tsx"></script>
+</body>
+</html>

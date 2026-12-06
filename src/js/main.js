@@ -1,5 +1,8 @@
 import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
+import { createElement as createReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { createAssetDownload } from './asset-download.js';
+import { parseAssetRouteHash, replaceAssetRouteParam, serializeAssetRouteHash } from './asset-route';
 import { assetURL } from './asset-url.js';
 import { formatAudioDuration } from './audio-duration.js';
 import { countValidChildren, isWavFile } from './folder-count.js';
@@ -16,10 +19,8 @@ import {
   Folder,
   Flower2,
   Image,
-  LayoutGrid,
   Leaf,
   Lightbulb,
-  List,
   Map as MapIcon,
   Maximize2,
   Menu,
@@ -37,6 +38,7 @@ import { mountSpotlight } from './spotlight.js';
 import { mountTheme } from './theme.js';
 import { resolveWardrobePath } from './wardrobe-paths.js';
 import { createTag, createTagFilter } from './tags.js';
+import { FolderControls } from './components/FolderControls';
 import '../scss/style.scss';
 
 mountTheme(document.querySelector('[data-theme-toggle]'));
@@ -58,10 +60,10 @@ const drawerScrim = document.querySelector('#drawer-scrim');
 const folderTrigger = document.querySelector('[data-open-folders]');
 const searchTrigger = document.querySelector('[data-open-search]');
 const folderControls = document.querySelector('[data-folder-controls]');
-const folderFilter = document.querySelector('[data-folder-filter]');
+const folderControlsRoot = createRoot(document.querySelector('[data-folder-controls-react]'));
 const filterStatus = document.querySelector('[data-filter-status]');
-const viewButtons = [...document.querySelectorAll('[data-view]')];
 let folderView = 'grid';
+let folderFilterValue = '';
 let currentFolder;
 let selectedTags = new Set();
 const folders = new Map();
@@ -86,15 +88,8 @@ const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif'])
 const textureTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
 const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
 const videoTypes = new Set(['mp4', 'webm']);
-const href = path => '#' + encodeURIComponent(path);
-const scopedHref = (path, values = {}) => {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) {
-    if (value !== undefined && value !== null && value !== '') params.set(key, value);
-  }
-  const query = params.toString();
-  return href(path) + (query ? '?' + query : '');
-};
+const href = path => serializeAssetRouteHash({ path });
+const scopedHref = (path, values = {}) => serializeAssetRouteHash({ path, values });
 const order = (first, second) => first.name.localeCompare(second.name, undefined, { numeric: true });
 
 for (const record of inventory) {
@@ -307,6 +302,23 @@ function folderCard(folder, contactSheet = false) {
 
 function collectFolderFiles(folder) {
   return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];
+}
+
+function renderFolderControls() {
+  folderControlsRoot.render(createReactElement(FolderControls, {
+    view: folderView,
+    filter: folderFilterValue,
+    onViewChange: view => {
+      folderView = view;
+      renderFolderControls();
+      renderFolderContents();
+    },
+    onFilterChange: value => {
+      folderFilterValue = value;
+      renderFolderControls();
+      renderFolderContents();
+    },
+  }));
 }
 
 function folderCountBadge(folder, anchor, className) {
@@ -552,14 +564,13 @@ function renderFolderContents() {
   previewObserver.disconnect();
   activeAudio?.pause();
   activeAudio = undefined;
-  const query = folderFilter.value.trim().toLocaleLowerCase();
+  const query = folderFilterValue.trim().toLocaleLowerCase();
   const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id, ...(item.tags || [])]
     .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
   const matchingFolders = selectedTags.size ? [] : currentFolder.folders.filter(matches);
   const matchingFiles = currentFolder.files.filter(file => matches(file)
     && (!selectedTags.size || file.tags?.some(tag => selectedTags.has(tag))));
   panel.replaceChildren();
-  viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === folderView)));
   const count = matchingFolders.length + matchingFiles.length;
   filterStatus.textContent = query || selectedTags.size ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
   if ((query || selectedTags.size) && !count) {
@@ -610,7 +621,8 @@ function renderFolderContents() {
 function showFolder(folder) {
   currentFolder = folder;
   folderControls.hidden = false;
-  folderFilter.value = '';
+  folderFilterValue = '';
+  renderFolderControls();
   selectedTags = new Set();
   tagFilter.setOptions(folder.files.flatMap(file => [...new Set(file.tags || [])]), {
     getKind: folder.path === 'audio/sfx' ? soundTagKind : undefined,
@@ -642,16 +654,7 @@ const tagFilter = createTagFilter({ onChange: tags => {
   selectedTags = tags;
   renderFolderContents();
 } });
-folderFilter.parentElement.after(tagFilter.element);
-folderFilter.parentElement.prepend(createIcon(Search, 'folder-controls__filter-icon'));
-folderFilter.addEventListener('input', renderFolderContents);
-for (const button of viewButtons) {
-  button.append(createIcon(button.dataset.view === 'grid' ? LayoutGrid : List, 'folder-controls__icon'));
-  button.addEventListener('click', () => {
-    folderView = button.dataset.view;
-    renderFolderContents();
-  });
-}
+folderControls.append(tagFilter.element);
 
 let cleanup;
 
@@ -839,12 +842,7 @@ function assetGroups(asset) {
 }
 
 function replaceRouteSlot(slotId) {
-  const fragment = location.hash.slice(1);
-  const separator = fragment.indexOf('?');
-  const path = separator === -1 ? fragment : fragment.slice(0, separator);
-  const params = new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1));
-  params.set('slot', slotId);
-  const hash = `#${path}?${params.toString()}`;
+  const hash = replaceAssetRouteParam(location.hash, 'slot', slotId);
   history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
 }
 
@@ -1234,39 +1232,23 @@ function showMaterialInspectorView(file, asset, route) {
 }
 
 function currentRoute() {
-  const fragment = location.hash.slice(1);
-  try {
-    const separator = fragment.indexOf('?');
-    const path = resolveWardrobePath(decodeURIComponent(separator === -1 ? fragment : fragment.slice(0, separator)));
-    if (!folders.has(path) && !files.has(path)) return { path: '' };
-    if (separator !== -1) {
-      const params = new URLSearchParams(fragment.slice(separator + 1));
-      const requestedAsset = assetsById.get(params.get('asset'));
-      const asset = requestedAsset && assetGroups(requestedAsset).some(([, , paths]) => paths.includes(path))
-        ? requestedAsset
-        : undefined;
-      const file = files.get(path);
-      const requestedView = params.get('view');
-      const view = requestedView === 'texture' && textureTypes.has(file?.type)
-        ? 'texture'
-        : requestedView === 'material' && modelTypes.has(file?.type)
-          ? 'material'
-          : undefined;
-      const ownerPath = resolveWardrobePath(params.get('owner'));
-      const owner = modelTypes.has(files.get(ownerPath)?.type) ? ownerPath : undefined;
-      let slot = params.get('slot') || undefined;
-      if (slot?.startsWith('slot:')) {
-        const lastSeparator = slot.lastIndexOf(':');
-        const meshSeparator = slot.lastIndexOf(':', lastSeparator - 1);
-        if (meshSeparator > 5) slot = `slot:${resolveWardrobePath(slot.slice(5, meshSeparator))}${slot.slice(meshSeparator)}`;
-      }
-      return { path, asset, view, owner, slot };
-    }
-    return { path };
-  } catch {
-    // Use the root for invalid URLs.
-  }
-  return { path: '' };
+  const parsed = parseAssetRouteHash(location.hash, resolveWardrobePath);
+  const { path } = parsed;
+  if (!folders.has(path) && !files.has(path)) return { path: '' };
+  if (!parsed.hasQuery) return { path };
+
+  const requestedAsset = assetsById.get(parsed.assetId);
+  const asset = requestedAsset && assetGroups(requestedAsset).some(([, , paths]) => paths.includes(path))
+    ? requestedAsset
+    : undefined;
+  const file = files.get(path);
+  const view = parsed.view === 'texture' && textureTypes.has(file?.type)
+    ? 'texture'
+    : parsed.view === 'material' && modelTypes.has(file?.type)
+      ? 'material'
+      : undefined;
+  const owner = modelTypes.has(files.get(parsed.owner)?.type) ? parsed.owner : undefined;
+  return { path, asset, view, owner, slot: parsed.slot };
 }
 
 function render() {

@@ -2,7 +2,7 @@
 
 # Strawberry Hollow
 
-**[Open the asset browser ↗](https://noobletsgaming.github.io/source-art/)** · [Artist and agent guide](AGENTS.md) · [Art direction](docs/art-direction.md)
+**[Open the asset browser ↗](https://noobletsgaming.github.io/source-art/)** · [Folder controls styleguide](https://noobletsgaming.github.io/source-art/styleguide.html) · [Artist and agent guide](AGENTS.md) · [Art direction](docs/art-direction.md)
 
 Explore the woodland at Chibi’s height. This library holds the editable models, textures, sounds and visual references that give Strawberry Hollow its scale.
 
