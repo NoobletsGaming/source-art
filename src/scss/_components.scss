@@ -443,8 +443,7 @@
 
   &--contact-sheet &__previews {
     position: static;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: auto;
+    display: flex;
     border-radius: 0;
   }
 
@@ -453,6 +452,12 @@
   &--contact-sheet &__image {
     aspect-ratio: 1.6;
     border-radius: 4px;
+  }
+
+  &--contact-sheet &__preview-tile,
+  &--contact-sheet &__more {
+    min-width: 0;
+    flex: 0 0 calc((100% - 12px) / 4);
   }
 
   &--contact-sheet &__image {
