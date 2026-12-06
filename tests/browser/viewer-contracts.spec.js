@@ -10,11 +10,15 @@ function hashFor(path, values) {
 }
 
 function assetFixture(models) {
-  const records = [...new Set(models.flatMap(asset => asset.models))].map(path => ({ path, size: 1 }));
+  const records = [...new Set(models.flatMap(asset => [
+    ...asset.models,
+    ...(asset.textures || []),
+    ...(asset.sources || []),
+  ]))].map(path => ({ path, size: 1 }));
   const structuredAssets = models.map(asset => ({
     ...asset,
-    textures: [],
-    sources: [],
+    textures: asset.textures || [],
+    sources: asset.sources || [],
   }));
   return `export const folderMetadata = {};\nexport const structuredAssets = ${JSON.stringify(structuredAssets)};\nexport default ${JSON.stringify(records)};`;
 }
@@ -43,6 +47,52 @@ async function interceptPreviewModules(page) {
     export function mountRelatedModelPreviews() { return () => {}; }
   `);
 }
+
+async function interceptTextureOwnerModules(page, slots) {
+  await interceptModule(page, '/src/js/threejs/model-loading.js', `
+    export function loadModel(url, type) {
+      window.__ownerLoad = { url, type };
+      return new Promise(resolve => {
+        window.__finishOwnerLoad = () => resolve({ marker: 'runtime-owner' });
+      });
+    }
+    export function disposeModel(model) {
+      window.__disposedOwners = [...(window.__disposedOwners || []), model.marker];
+    }
+  `);
+  await interceptModule(page, '/src/js/threejs/woodland-materials.js', `
+    export function getTextureOwners() { return []; }
+    export function applyWoodlandMaterials() {}
+    export function getMaterialSlots() { return ${JSON.stringify(slots)}; }
+  `);
+  await interceptModule(page, '/src/js/threejs/material-inspector.js', `
+    export function showMaterialInspector(host, options) {
+      window.__textureInspectorOptions = {
+        mode: options.mode,
+        hasModel: Boolean(options.model),
+        path: options.path ?? null,
+        slot: options.slot ?? null,
+        owners: options.textureOwners?.map(({ path, slot }) => ({ path, slot })) || [],
+        fallbackStatus: options.fallbackStatus ?? null,
+      };
+      host.textContent = 'Texture inspector mounted';
+      return () => {};
+    }
+  `);
+}
+
+const runtimeTexturePath = 'textures/runtime-owner.png';
+const runtimeOwnerPath = 'models/runtime-owner.glb';
+const runtimeOwnerAsset = {
+  id: 'runtime-owner-asset',
+  name: 'Runtime Owner',
+  family: 'runtime-owner',
+  folder: 'models',
+  models: [runtimeOwnerPath],
+  modelVariants: [{ name: 'Runtime Owner', paths: [runtimeOwnerPath] }],
+  textures: [runtimeTexturePath],
+  sources: [],
+};
 
 test('keyboard related-model navigation updates heading and focus, then Back restores its scoped route', async ({ page }) => {
   const asset = {
@@ -136,4 +186,72 @@ test('material inspector abort releases a late model once without updating the r
   expect(await page.evaluate(() => window.__materialInspectorCalls || 0)).toBe(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(secondAsset.name);
   await expect(page.getByText('Late inspector rendered')).toHaveCount(0);
+});
+
+test('texture inspector accepts an unlisted owner after its loaded slot map verifies', async ({ page }) => {
+  const slot = 'runtime-material-slot';
+  await interceptInventory(page, [runtimeOwnerAsset]);
+  await interceptTextureOwnerModules(page, [{
+    id: slot,
+    name: 'Runtime material',
+    maps: [{ path: runtimeTexturePath, state: 'bound', channel: 'albedo' }],
+  }]);
+  await page.goto(`/${hashFor(runtimeTexturePath, {
+    view: 'texture',
+    owner: runtimeOwnerPath,
+    slot,
+  })}`);
+
+  await expect.poll(() => page.evaluate(() => window.__ownerLoad?.type)).toBe('glb');
+  await expect(page.getByRole('link', { name: 'Download GLB model' })).toHaveCount(0);
+  await page.evaluate(() => window.__finishOwnerLoad());
+  await expect.poll(() => page.evaluate(() => window.__textureInspectorOptions || null)).not.toBeNull();
+
+  expect(await page.evaluate(() => window.__textureInspectorOptions)).toEqual({
+    mode: 'texture',
+    hasModel: true,
+    path: runtimeOwnerPath,
+    slot,
+    owners: [{ path: runtimeOwnerPath, slot }],
+    fallbackStatus: null,
+  });
+  await expect(page.getByRole('link', { name: 'Download GLB model' })).toHaveCount(1);
+});
+
+test('texture inspector rejects an unlisted owner when the requested slot map does not match', async ({ page }) => {
+  const slot = 'runtime-material-slot';
+  await interceptInventory(page, [runtimeOwnerAsset]);
+  await interceptTextureOwnerModules(page, [
+    {
+      id: 'different-slot',
+      name: 'Other slot',
+      maps: [{ path: runtimeTexturePath, state: 'bound', channel: 'albedo' }],
+    },
+    {
+      id: slot,
+      name: 'Runtime material',
+      maps: [{ path: 'textures/different-map.png', state: 'bound', channel: 'albedo' }],
+    },
+  ]);
+  await page.goto(`/${hashFor(runtimeTexturePath, {
+    view: 'texture',
+    owner: runtimeOwnerPath,
+    slot,
+  })}`);
+
+  await expect.poll(() => page.evaluate(() => window.__ownerLoad?.type)).toBe('glb');
+  await expect(page.getByRole('link', { name: 'Download GLB model' })).toHaveCount(0);
+  await page.evaluate(() => window.__finishOwnerLoad());
+  await expect.poll(() => page.evaluate(() => window.__textureInspectorOptions || null)).not.toBeNull();
+
+  expect(await page.evaluate(() => window.__textureInspectorOptions)).toEqual({
+    mode: 'texture',
+    hasModel: false,
+    path: null,
+    slot: null,
+    owners: [],
+    fallbackStatus: 'The requested owner does not verify this texture; showing the texture by itself.',
+  });
+  expect(await page.evaluate(() => window.__disposedOwners)).toEqual(['runtime-owner']);
+  await expect(page.getByRole('link', { name: 'Download GLB model' })).toHaveCount(0);
 });

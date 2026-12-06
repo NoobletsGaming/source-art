@@ -9,6 +9,13 @@ export type TextureHref = (
   ownerModelPath?: string,
 ) => string;
 
+export type TextureInspectorOwner = {
+  path: string;
+  slot: string;
+  name?: string;
+  channel?: string;
+};
+
 type MaterialInspectorSharedOptions = {
   slot?: string;
   materialHref?: InspectorHref;
@@ -29,5 +36,10 @@ export type MaterialInspectorOptions = MaterialInspectorSharedOptions & (
     path: string;
     texturePath?: never;
   }
-  | ({ mode: 'texture'; texturePath: string } & TextureOwnerOptions)
+  | ({
+    mode: 'texture';
+    texturePath: string;
+    textureOwners?: readonly TextureInspectorOwner[];
+    fallbackStatus?: string;
+  } & TextureOwnerOptions)
 );

@@ -270,6 +270,8 @@ export function showMaterialInspector(host, options) {
     textureHref,
     mode,
     texturePath,
+    textureOwners,
+    fallbackStatus,
     sourceHref,
   } = options;
   const textureMode = mode === 'texture';
@@ -350,7 +352,9 @@ export function showMaterialInspector(host, options) {
   let pointerPanCleanup;
   let sourceMapTexture = selectedMap?.texture;
   const channelButtons = new Map();
-  const owners = activeTextureOwners(textureMode ? texturePath : selectedMap?.path);
+  const owners = textureMode && Array.isArray(textureOwners)
+    ? [...textureOwners]
+    : activeTextureOwners(textureMode ? texturePath : selectedMap?.path);
 
   const cleanup = () => {
     if (disposed) return;
@@ -854,6 +858,7 @@ export function showMaterialInspector(host, options) {
       materialSurface.surface.hidden = true;
     }
     initSphere();
+    if (fallbackStatus) status.textContent = fallbackStatus;
     renderChannels();
     setMap(selectedMap);
 
