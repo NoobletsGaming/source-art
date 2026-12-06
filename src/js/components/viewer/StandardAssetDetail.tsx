@@ -107,12 +107,11 @@ export function StandardAssetDetail({
       view: 'material',
       slot: slotId,
     }) : location.hash;
-    let selectedSlot = route.slot;
-    const textureHref = (path: string) => scope.isActive() ? scopedHref(path, {
+    const textureHref = (path: string, slotId?: string) => scope.isActive() ? scopedHref(path, {
       asset: materialAsset?.textures.includes(path) ? materialAsset.id : undefined,
       view: 'texture',
       owner: file.path,
-      slot: selectedSlot,
+      slot: slotId,
     }) : location.hash;
 
     import('../../threejs/viewer.js').then(({ showModel }) => {
@@ -126,7 +125,6 @@ export function StandardAssetDetail({
           signal: scope.signal,
           onSelectSlot: (slotId: string) => {
             if (!scope.isActive()) return;
-            selectedSlot = slotId;
             const hash = replaceAssetRouteParam(location.hash, 'slot', slotId);
             history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
           },

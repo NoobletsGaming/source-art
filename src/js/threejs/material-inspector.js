@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assetURL } from '../asset-url.js';
+import { bindImagePointerPan } from './inspector-interaction-helpers.js';
 import { getMaterialSlots, getTextureOwners } from './woodland-materials.js';
 
 const element = (tag, className, content) => {
@@ -340,7 +341,7 @@ export function showMaterialInspector(host, options = {}) {
   let mapOffsetX = 0;
   let mapOffsetY = 0;
   let disposed = false;
-  let pointerController;
+  let pointerPanCleanup;
   let sourceMapTexture = selectedMap?.texture;
   const channelButtons = new Map();
   const owners = activeTextureOwners(textureMode ? texturePath : selectedMap?.path);
@@ -349,7 +350,7 @@ export function showMaterialInspector(host, options = {}) {
     if (disposed) return;
     disposed = true;
     const releases = [
-      () => pointerController?.abort(),
+      () => pointerPanCleanup?.(),
       () => listenerController.abort(),
       () => mapResize?.disconnect(),
       () => resizeObserver?.disconnect(),
@@ -368,7 +369,6 @@ export function showMaterialInspector(host, options = {}) {
         // Continue releasing the workspace if one resource has already failed cleanup.
       }
     }
-    pointerController = undefined;
     image.onload = null;
     image.onerror = null;
     image.removeAttribute('src');
@@ -920,29 +920,21 @@ export function showMaterialInspector(host, options = {}) {
     mapOneToOne.addEventListener('click', () => fitMap(true), { signal });
     mapZoomOut.addEventListener('click', () => { mapScale = Math.max(0.1, mapScale / 1.25); updateMapTransform(); }, { signal });
     mapZoomIn.addEventListener('click', () => { mapScale = Math.min(16, mapScale * 1.25); updateMapTransform(); }, { signal });
-    image.addEventListener('pointerdown', event => {
-      if (!imageWidth || !imageHeight) return;
-      pointerController?.abort();
-      pointerController = new AbortController();
-      const { signal: pointerSignal } = pointerController;
-      image.setPointerCapture(event.pointerId);
-      const startX = event.clientX;
-      const startY = event.clientY;
-      const originalX = mapOffsetX;
-      const originalY = mapOffsetY;
-      const move = next => {
-        mapOffsetX = THREE.MathUtils.clamp(originalX + next.clientX - startX, -imageWidth, imageWidth);
-        mapOffsetY = THREE.MathUtils.clamp(originalY + next.clientY - startY, -imageHeight, imageHeight);
+    let originalX = mapOffsetX;
+    let originalY = mapOffsetY;
+    pointerPanCleanup = bindImagePointerPan(image, {
+      signal,
+      canPan: () => Boolean(imageWidth && imageHeight),
+      onStart: () => {
+        originalX = mapOffsetX;
+        originalY = mapOffsetY;
+      },
+      onMove: (deltaX, deltaY) => {
+        mapOffsetX = THREE.MathUtils.clamp(originalX + deltaX, -imageWidth, imageWidth);
+        mapOffsetY = THREE.MathUtils.clamp(originalY + deltaY, -imageHeight, imageHeight);
         updateMapTransform();
-      };
-      const end = () => {
-        pointerController?.abort();
-        pointerController = undefined;
-      };
-      image.addEventListener('pointermove', move, { signal: pointerSignal });
-      image.addEventListener('pointerup', end, { once: true, signal: pointerSignal });
-      image.addEventListener('pointercancel', end, { once: true, signal: pointerSignal });
-    }, { signal });
+      },
+    });
     mapResize = new ResizeObserver(() => fitMap(false));
     mapResize.observe(mapSurface.viewport);
   } catch (error) {

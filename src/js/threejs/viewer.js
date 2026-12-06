@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { textureLinksForSlot } from './inspector-interaction-helpers.js';
 import { applyWoodlandMaterials, getMaterialSlots } from './woodland-materials.js';
 import {
   createWireframeControl,
@@ -301,17 +302,11 @@ function createInspector(
     }
     const factList = element('dl', 'model-inspector__facts');
     const sizeNode = addMaterialFacts(factList, selectedMaterial);
-    const textureLinks = [];
-    if (typeof textureHref === 'function') {
-      for (const map of selected.slot?.maps || []) {
-        if (!map.path) continue;
-        const href = textureHref(map.path);
-        if (typeof href !== 'string' || !href) continue;
-        const link = element('a', 'model-inspector__texture-link', map.label);
-        link.href = href;
-        textureLinks.push(link);
-      }
-    }
+    const textureLinks = textureLinksForSlot(selected.slot, textureHref).map(({ label, href }) => {
+      const link = element('a', 'model-inspector__texture-link', label);
+      link.href = href;
+      return link;
+    });
     if (textureLinks.length) {
       const term = element('dt', '', 'Texture maps');
       const description = element('dd');
