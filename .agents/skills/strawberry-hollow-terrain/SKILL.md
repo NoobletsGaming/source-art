@@ -7,7 +7,7 @@ description: Author or refine Strawberry Hollow rocks, roots, cliffs and tileabl
 
 ## Blender
 
-Open the [moss boulder variants](../../../resources/environment/woodland/first_steps_moss_review/MossBoulder-Variations.blend) and note the selected collection, contact origin, dimensions, silhouette and UV scale. For a refinement, capture the same side and ground-level view before and after. Compare the shape where Chibi stands or climbs and keep fine moss relief separate from collision geometry.
+Open the [moss boulder variants](../../../resources/environment/woodland/moss_variants/MossBoulder-Variations.blend) and note the selected collection, contact origin, dimensions, silhouette and UV scale. For a refinement, capture the same side and ground-level view before and after. Compare the shape where Chibi stands or climbs and keep fine moss relief separate from collision geometry.
 
 For surface bakes, inspect a repeated tile in light and shade against the [creek bend and swatches](../../../docs/art-direction.md). Preserve albedo/height and normal/roughness packing. Record normal orientation so a DirectX green channel is converted once for OpenGL. Reopen the export and check the maps against the source.
 
