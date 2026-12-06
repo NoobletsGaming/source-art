@@ -255,6 +255,43 @@ function folderCountBadge(folder, anchor, className) {
 }
 
 let activeAudio;
+const waveformCache = new Map();
+
+function loadWaveform(url) {
+  if (!waveformCache.has(url)) {
+    const promise = fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error('Unable to load audio');
+        return response.arrayBuffer();
+      })
+      .then(async data => {
+        const context = new AudioContext();
+        try {
+          const buffer = await context.decodeAudioData(data);
+          const peaks = new Float32Array(200);
+          for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+            const samples = buffer.getChannelData(channel);
+            for (let i = 0; i < peaks.length; i += 1) {
+              const start = Math.floor(i * samples.length / peaks.length);
+              const end = Math.floor((i + 1) * samples.length / peaks.length);
+              for (let j = start; j < end; j += 1) {
+                peaks[i] = Math.max(peaks[i], Math.abs(samples[j]));
+              }
+            }
+          }
+          return peaks;
+        } finally {
+          await context.close();
+        }
+      })
+      .catch(error => {
+        waveformCache.delete(url);
+        throw error;
+      });
+    waveformCache.set(url, promise);
+  }
+  return waveformCache.get(url);
+}
 
 function audioRow(file) {
   const row = element('div', 'file-row file-row--audio');
@@ -290,6 +327,28 @@ function audioRow(file) {
   download.setAttribute('aria-label', `Download ${file.name}`);
   download.title = `Download ${file.filename}`;
   download.append(createIcon(Download));
+  const timeline = element('span', 'file-row__timeline');
+  const waveform = element('canvas', 'file-row__waveform');
+  waveform.width = 400;
+  waveform.height = 28;
+  waveform.setAttribute('aria-hidden', 'true');
+  let waveformLoaded = false;
+  const showWaveform = () => {
+    if (waveformLoaded) return;
+    waveformLoaded = true;
+    loadWaveform(assetURL(file.path)).then(peaks => {
+      const context = waveform.getContext('2d');
+      if (!context) return;
+      context.fillStyle = getComputedStyle(waveform).color;
+      peaks.forEach((peak, index) => {
+        const height = Math.max(1, peak * waveform.height);
+        context.fillRect(index * 2, (waveform.height - height) / 2, 1, height);
+      });
+    }).catch(() => { waveformLoaded = false; });
+  };
+  row.addEventListener('pointerenter', showWaveform);
+  row.addEventListener('focusin', showWaveform);
+  row.addEventListener('pointerdown', showWaveform);
   const seek = element('input', 'file-row__seek');
   seek.type = 'range';
   seek.min = '0';
@@ -313,7 +372,8 @@ function audioRow(file) {
   seek.addEventListener('pointerup', startPlayback);
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
   updateButton();
-  row.append(button, text, duration, download, seek);
+  timeline.append(waveform, seek);
+  row.append(button, text, duration, download, timeline);
   return row;
 }
 
