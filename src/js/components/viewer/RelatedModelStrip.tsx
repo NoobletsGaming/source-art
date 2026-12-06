@@ -117,7 +117,7 @@ export function RelatedModelStrip({ file, asset, currentPath, index, routeSignal
             {visibleEntries.map((entry, entryIndex) => {
               const member = index.files.get(entry.path);
               if (!member) return null;
-              const needsAssetQuery = Boolean(entry.asset && index.assetsByFile.get(entry.path) !== entry.asset);
+              const needsAssetQuery = Boolean(entry.asset && index.uniqueAssetByFile.get(entry.path) !== entry.asset);
               const href = scopedHref(entry.path, { asset: needsAssetQuery ? entry.asset?.id : undefined });
               return (
                 <li key={`${entry.path}:${entryIndex}`}>

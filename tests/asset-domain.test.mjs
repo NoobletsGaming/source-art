@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssetIndex, isHiddenAssetPath } from '../src/js/domain/asset-index.ts';
+import { createAssetIndex, extensionOf, isHiddenAssetPath } from '../src/js/domain/asset-index.ts';
 import {
   parseAssetRouteHash,
   replaceAssetRouteParam,
@@ -79,8 +79,9 @@ test('asset index preserves metadata precedence and hidden path indexing', () =>
 test('asset associations retain ambiguity while explicit asset routes remain usable', () => {
   const index = makeIndex();
 
-  assert.equal(index.assetsByFile.get('asset/shared.png'), null);
-  assert.equal(index.assetsByFile.get('asset/source.blend'), undefined);
+  assert.equal(index.uniqueAssetByFile.get('asset/one.glb')?.id, 'asset-a');
+  assert.equal(index.uniqueAssetByFile.get('asset/shared.png'), null);
+  assert.equal(index.uniqueAssetByFile.get('asset/source.blend'), undefined);
   assert.deepEqual(index.assetsByFamily.get('test-family')?.map(asset => asset.id), ['asset-a']);
 
   const route = resolveAssetRoute('#asset%2Fshared.png?asset=asset-a', index);
@@ -89,6 +90,16 @@ test('asset associations retain ambiguity while explicit asset routes remain usa
 
   const sourceRoute = resolveAssetRoute('#asset%2Fsource.blend?asset=asset-a', index);
   assert.equal(sourceRoute.asset?.id, 'asset-a');
+});
+
+test('extension parsing requires a suffix on the path filename', () => {
+  assert.equal(extensionOf('glb'), '');
+  assert.equal(extensionOf('README'), '');
+  assert.equal(extensionOf('.env'), '');
+  assert.equal(extensionOf('README.'), '');
+  assert.equal(extensionOf('folder.with.dots/README'), '');
+  assert.equal(extensionOf('folder.with.dots/model.GLTF'), 'gltf');
+  assert.equal(extensionOf('folder.with.dots\\model.OBJ'), 'obj');
 });
 
 test('route resolution preserves direct gallery and inspector precedence', () => {

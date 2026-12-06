@@ -110,7 +110,7 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
     currentFolderRoute,
   } = targets;
   const fileAsset = file && modelTypes.has(file.type)
-    ? assetIndex.assetsByFile.get(file.path) || undefined
+    ? assetIndex.uniqueAssetByFile.get(file.path) || undefined
     : undefined;
   const asset = scopedAsset || folderAsset || fileAsset;
   const currentFolder = currentFolderRoute || assetIndex.folders.get(current) || assetIndex.root;

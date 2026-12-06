@@ -16,5 +16,5 @@ export function assetForModel(
   index: AssetDetailIndex,
 ): StructuredAsset | undefined {
   if (asset?.models.includes(ownerModelPath)) return asset;
-  return index.assetsByFile.get(ownerModelPath) || undefined;
+  return index.uniqueAssetByFile.get(ownerModelPath) || undefined;
 }

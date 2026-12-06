@@ -96,7 +96,7 @@ export function MaterialInspectorDetail({
     };
     const textureHref = (path: string) => {
       if (!scope.isActive()) return location.hash;
-      const textureAsset = asset?.textures.includes(path) ? asset : index.assetsByFile.get(path) || undefined;
+      const textureAsset = asset?.textures.includes(path) ? asset : index.uniqueAssetByFile.get(path) || undefined;
       return scopedHref(path, {
         asset: textureAsset?.textures.includes(path) ? textureAsset.id : undefined,
         view: 'texture',

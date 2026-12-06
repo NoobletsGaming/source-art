@@ -169,7 +169,7 @@ export function StandardAssetDetail({
     );
   }
 
-  const associatedAsset = index.assetsByFile.get(file.path) || undefined;
+  const associatedAsset = index.uniqueAssetByFile.get(file.path) || undefined;
   const inspectTexture = textureTypes.has(file.type) ? (
     <a
       className="asset-source-link"
