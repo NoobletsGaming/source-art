@@ -5,11 +5,6 @@
 }
 
 .model-inspector {
-  $stage-surface: #242325;
-  $stage-control: #333035;
-  $stage-border: #6d666d;
-  $stage-text: #f6eff5;
-
   display: grid;
   grid-template:
     'stage rail' max-content
@@ -22,10 +17,10 @@
     flex-direction: column;
     grid-area: stage;
     overflow: hidden;
-    background: $stage-surface;
-    border: 1px solid $stage-border;
+    background: $color-preview-stage;
+    border: 1px solid $color-preview-stage-border;
     border-radius: 12px;
-    color: $stage-text;
+    color: $color-preview-stage-text;
 
     > .asset-preview {
       flex: 1;
@@ -71,7 +66,7 @@
   &__gesture-help {
     margin: 0;
     padding: 9px 12px;
-    border-block-start: 1px solid $stage-border;
+    border-block-start: 1px solid $color-preview-stage-border;
   }
 
   button,
@@ -103,17 +98,17 @@
 
   &__stage button {
     min-width: 36px;
-    border-color: $stage-border;
-    background: $stage-control;
+    border-color: $color-preview-stage-border;
+    background: $color-preview-stage-control;
 
     &[aria-pressed='true'] {
-      border-color: #a7b286;
-      background: #53623f;
-      color: $stage-text;
+      border-color: $color-tree-active;
+      background: $color-tree-active;
+      color: $color-tree-active-text;
     }
 
     &:focus-visible {
-      outline-color: $stage-text;
+      outline-color: $color-preview-stage-text;
     }
   }
 

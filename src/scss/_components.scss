@@ -60,8 +60,12 @@
     &[aria-current='location'],
     &[data-active-folder='true'] {
       background: $color-tree-active;
-      box-shadow: inset 3px 0 #e9c5d8;
+      box-shadow: inset 3px 0 $color-tree-active-accent;
       color: $color-tree-active-text;
+
+      .folder-tree__icon {
+        color: inherit;
+      }
     }
   }
 
@@ -80,7 +84,9 @@
     }
 
     &[data-active-folder='true'] {
-      box-shadow: inset 3px 0 $color-current;
+      background: $color-tree-active;
+      box-shadow: inset 3px 0 $color-tree-active-accent;
+      color: $color-tree-active-text;
     }
   }
 

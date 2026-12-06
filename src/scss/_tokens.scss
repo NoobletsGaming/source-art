@@ -37,6 +37,11 @@ $color-source-link: var(--color-source-link);
 $color-cream: var(--color-cream);
 $color-parchment: var(--color-parchment);
 $color-ink: var(--color-ink);
+$color-preview-stage: var(--color-preview-stage);
+$color-preview-stage-control: var(--color-preview-stage-control);
+$color-preview-stage-border: var(--color-preview-stage-border);
+$color-preview-stage-text: var(--color-preview-stage-text);
+$color-preview-stage-control-hover: var(--color-preview-stage-control-hover);
 
 // Layout
 $site-header-height: 64px;
@@ -49,6 +54,7 @@ $color-header-hover: var(--color-header-hover);
 $color-tree-hover: var(--color-tree-hover);
 $color-tree-active: var(--color-tree-active);
 $color-tree-active-text: var(--color-tree-active-text);
+$color-tree-active-accent: var(--color-tree-active-accent);
 $color-dialog-border: var(--color-dialog-border);
 $color-dialog-hover: var(--color-dialog-hover);
 $color-dialog-divider: var(--color-dialog-divider);

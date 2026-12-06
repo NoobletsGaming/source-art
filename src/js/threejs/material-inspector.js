@@ -541,7 +541,9 @@ export function showMaterialInspector(host, options = {}) {
     renderer.domElement.setAttribute('role', 'img');
     materialSurface.viewport.append(renderer.domElement);
     scene = new THREE.Scene();
-    scene.background = new THREE.Color('#242325');
+    const previewBackground = getComputedStyle(host)
+      .getPropertyValue('--color-preview-stage').trim() || '#24232b';
+    scene.background = new THREE.Color(previewBackground);
     camera = new THREE.PerspectiveCamera(35, 1, 0.1, 30);
     camera.position.set(0, 0, 3.4);
     fillLight = new THREE.HemisphereLight(0xfff1d9, 0x576351, 1.5);
