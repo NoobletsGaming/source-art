@@ -333,19 +333,30 @@ function audioRow(file) {
   waveform.height = 28;
   waveform.setAttribute('aria-hidden', 'true');
   let waveformLoaded = false;
+  let waveformPeaks;
+  const drawWaveform = () => {
+    if (!waveformPeaks) return;
+    const context = waveform.getContext('2d');
+    if (!context) return;
+    const progress = Number.isFinite(audio.duration) && audio.duration > 0
+      ? Math.min(1, Math.max(0, audio.currentTime / audio.duration)) : 0;
+    const loudestPeak = Math.max(...waveformPeaks);
+    context.clearRect(0, 0, waveform.width, waveform.height);
+    context.fillStyle = getComputedStyle(waveform).color;
+    waveformPeaks.forEach((peak, index) => {
+      const relativePeak = loudestPeak > 0 ? peak / loudestPeak : 0;
+      const height = Math.max(1, Math.sqrt(relativePeak) * waveform.height);
+      context.globalAlpha = index / waveformPeaks.length < progress ? 1 : 0.25;
+      context.fillRect(index * 2, (waveform.height - height) / 2, 1, height);
+    });
+    context.globalAlpha = 1;
+  };
   const showWaveform = () => {
     if (waveformLoaded) return;
     waveformLoaded = true;
     loadWaveform(assetURL(file.path)).then(peaks => {
-      const context = waveform.getContext('2d');
-      if (!context) return;
-      context.fillStyle = getComputedStyle(waveform).color;
-      const loudestPeak = Math.max(...peaks);
-      peaks.forEach((peak, index) => {
-        const relativePeak = loudestPeak > 0 ? peak / loudestPeak : 0;
-        const height = Math.max(1, Math.sqrt(relativePeak) * waveform.height);
-        context.fillRect(index * 2, (waveform.height - height) / 2, 1, height);
-      });
+      waveformPeaks = peaks;
+      drawWaveform();
     }).catch(() => { waveformLoaded = false; });
   };
   row.addEventListener('pointerenter', showWaveform);
@@ -367,9 +378,15 @@ function audioRow(file) {
     seek.max = String(audio.duration);
     seek.disabled = audio.duration <= 0;
   });
-  audio.addEventListener('timeupdate', () => { seek.value = String(audio.currentTime); });
+  audio.addEventListener('timeupdate', () => {
+    seek.value = String(audio.currentTime);
+    drawWaveform();
+  });
   seek.addEventListener('pointerdown', () => audio.pause());
-  seek.addEventListener('input', () => { audio.currentTime = Number(seek.value); });
+  seek.addEventListener('input', () => {
+    audio.currentTime = Number(seek.value);
+    drawWaveform();
+  });
   seek.addEventListener('change', startPlayback);
   seek.addEventListener('pointerup', startPlayback);
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
