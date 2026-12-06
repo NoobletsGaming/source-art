@@ -378,10 +378,26 @@ function audioRow(file) {
     seek.max = String(audio.duration);
     seek.disabled = audio.duration <= 0;
   });
-  audio.addEventListener('timeupdate', () => {
+  const updateProgress = () => {
     seek.value = String(audio.currentTime);
     drawWaveform();
+  };
+  let progressFrame;
+  const animateProgress = () => {
+    updateProgress();
+    if (!audio.paused && !audio.ended) progressFrame = requestAnimationFrame(animateProgress);
+  };
+  audio.addEventListener('play', () => {
+    cancelAnimationFrame(progressFrame);
+    animateProgress();
   });
+  for (const event of ['pause', 'ended']) {
+    audio.addEventListener(event, () => {
+      cancelAnimationFrame(progressFrame);
+      updateProgress();
+    });
+  }
+  audio.addEventListener('timeupdate', updateProgress);
   seek.addEventListener('pointerdown', () => audio.pause());
   seek.addEventListener('input', () => {
     audio.currentTime = Number(seek.value);
