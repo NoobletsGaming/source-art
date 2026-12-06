@@ -31,3 +31,7 @@ Pushes to main rebuild the public browser. Its Woodland materials use a snapshot
 
 Folder labels and cover artwork can be configured with [asset browser metadata](docs/asset-browser-metadata.md).
 For browser code, start with the [asset browser architecture guide](docs/asset-browser-architecture.md).
+
+## Developer checks
+
+Run `npm run lint` for JavaScript and Sass linting, `npm test` for the test suite, and `npm run build` to type-check and create the production bundle. After a build, use `npm run preview` to inspect that bundle locally.
