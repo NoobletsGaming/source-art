@@ -37,3 +37,9 @@ export interface StructuredAsset {
 }
 
 export type AssetFolderMetadataByPath = Partial<Record<string, AssetFolderMetadata>>;
+
+export interface AssetInventoryData {
+  records: AssetInventoryRecord[];
+  folderMetadata: AssetFolderMetadataByPath;
+  structuredAssets: StructuredAsset[];
+}
