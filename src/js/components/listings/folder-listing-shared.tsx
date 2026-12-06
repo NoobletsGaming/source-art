@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { countValidChildren, isWavFile } from '../../folder-count.js';
-import type { BrowserFile, BrowserFolder } from './folder-listing-models';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 
 function getFolderFileCount(folder: BrowserFolder) {
   const wavOnly = folder.path === 'audio' || folder.path.startsWith('audio/');

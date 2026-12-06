@@ -1,8 +1,8 @@
 import { FileText } from '../../icons.js';
+import { audioTypes, imageTypes } from '../../domain/asset-index';
+import type { BrowserFile } from '../../domain/asset-index';
 import { AudioPlayer } from '../audio/AudioPlayer';
 import { LucideIcon } from '../LucideIcon';
-import { audioTypes, imageTypes } from './folder-listing-models';
-import type { BrowserFile } from './folder-listing-models';
 
 export interface FileRowProps {
   file: BrowserFile;

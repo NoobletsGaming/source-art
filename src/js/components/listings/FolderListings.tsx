@@ -5,9 +5,8 @@ import { FileRow } from './FileRow';
 import { FolderCard } from './FolderCard';
 import { FolderRow } from './FolderRow';
 import { planFolderListing } from './folder-listing-layout';
-import type { BrowserFolder, FolderView } from './folder-listing-models';
-
-export type { BrowserFile, BrowserFolder, FolderView } from './folder-listing-models';
+import type { BrowserFolder } from '../../domain/asset-index';
+import type { FolderView } from '../FolderControls';
 
 export interface FolderListingsProps {
   folder: BrowserFolder;

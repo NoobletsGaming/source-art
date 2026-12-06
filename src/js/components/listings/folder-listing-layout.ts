@@ -1,9 +1,7 @@
-import {
-  audioTypes,
-  getVisibleFolderItems,
-  imageTypes,
-} from './folder-listing-models.ts';
-import type { BrowserFile, BrowserFolder, FolderView } from './folder-listing-models.ts';
+import { audioTypes, imageTypes } from '../../domain/asset-index.ts';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
+import { getFilteredFolderItems } from './folder-listing-models.ts';
+import type { FolderView } from '../FolderControls';
 
 interface FolderListingPlanBase {
   count: number;
@@ -40,7 +38,7 @@ export function planFolderListing(
   filter: string,
   selectedTags: ReadonlySet<string>,
 ): FolderListingPlan {
-  const { folders, files } = getVisibleFolderItems(folder, filter, selectedTags);
+  const { folders, files } = getFilteredFolderItems(folder, filter, selectedTags);
   const count = folders.length + files.length;
   const hasFilter = Boolean(filter.trim() || selectedTags.size);
 

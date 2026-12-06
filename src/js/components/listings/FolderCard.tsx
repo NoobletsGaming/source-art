@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
+import { imageTypes } from '../../domain/asset-index';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 import { getFolderIcon } from '../folder-icons';
 import { LucideIcon } from '../LucideIcon';
-import { collectFolderFiles, imageTypes } from './folder-listing-models';
-import type { BrowserFile, BrowserFolder } from './folder-listing-models';
 import { CountBadge, FolderRouteLink, PreviewTile } from './folder-listing-shared';
 
 export interface FolderCardProps {
@@ -13,6 +13,10 @@ export interface FolderCardProps {
 
 interface FolderCardPresentationProps extends FolderCardProps {
   contactSheet: boolean;
+}
+
+function collectFolderFiles(folder: BrowserFolder): BrowserFile[] {
+  return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];
 }
 
 function FolderCardPresentation({

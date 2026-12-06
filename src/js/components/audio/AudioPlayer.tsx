@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatAudioDuration } from '../../audio-duration.js';
+import type { BrowserFile } from '../../domain/asset-index';
 import { claimActiveAudio, ownsActiveAudio, releaseAudio } from '../../audio-playback';
 import { soundTagKind } from '../../audio-tags';
-import type { BrowserFile } from '../listings/folder-listing-models';
 import { LucideIcon } from '../LucideIcon';
 import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { TagBadge } from '../shared/TagBadge';

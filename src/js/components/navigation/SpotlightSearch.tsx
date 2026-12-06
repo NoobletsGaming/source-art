@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, RefObject, SyntheticEvent } from 'react';
 import { X } from '../../icons.js';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 import { LucideIcon } from '../LucideIcon';
-import type { BrowserFile, BrowserFolder } from '../listings/folder-listing-models';
 
 type SearchableItem = BrowserFolder | BrowserFile;
 

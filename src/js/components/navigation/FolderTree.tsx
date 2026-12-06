@@ -2,9 +2,9 @@ import { useLayoutEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { StructuredAsset } from '../../inventory-types';
 import { ChevronRight } from '../../icons.js';
+import type { BrowserFolder } from '../../domain/asset-index';
 import { LucideIcon } from '../LucideIcon';
 import { getFolderIcon } from '../folder-icons';
-import type { BrowserFolder } from '../listings/folder-listing-models';
 
 export interface FolderTreeProps {
   root: BrowserFolder;

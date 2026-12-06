@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { BrowserFile, BrowserFolder } from '../listings/folder-listing-models';
-import { imageTypes } from '../listings/folder-listing-models';
+import { imageTypes } from '../../domain/asset-index';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 import { LucideIcon } from '../LucideIcon';
 import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { ChevronRight, Download, Maximize2, X } from '../../icons.js';
