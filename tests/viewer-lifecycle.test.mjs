@@ -29,6 +29,66 @@ test('late cleanup registrations dispose immediately', () => {
   assert.deepEqual(disposed, ['late preview']);
 });
 
+test('late cleanup exceptions are logged and do not escape registration', t => {
+  const scope = createViewerLifecycleScope(new AbortController().signal);
+  const disposed = [];
+  const logged = [];
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+
+  scope.dispose();
+  assert.doesNotThrow(() => scope.registerCleanup(() => {
+    disposed.push('late failure');
+    throw new Error('late cleanup failed');
+  }));
+  scope.registerCleanup(() => disposed.push('later cleanup'));
+
+  assert.deepEqual(disposed, ['late failure', 'later cleanup']);
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0][0], 'Viewer cleanup failed');
+  assert.equal(logged[0][1].message, 'late cleanup failed');
+});
+
+test('cleanup exceptions are logged and do not stop reverse-order disposal', t => {
+  const scope = createViewerLifecycleScope(new AbortController().signal);
+  const disposed = [];
+  const logged = [];
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+
+  scope.registerCleanup(() => disposed.push('oldest'));
+  scope.registerCleanup(() => {
+    disposed.push('throws');
+    throw new Error('cleanup failed');
+  });
+  scope.registerCleanup(() => disposed.push('newest'));
+  scope.dispose();
+
+  assert.deepEqual(disposed, ['newest', 'throws', 'oldest']);
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0][0], 'Viewer cleanup failed');
+  assert.equal(logged[0][1].message, 'cleanup failed');
+});
+
+test('falsy cleanup exceptions are logged', t => {
+  const logged = [];
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+
+  for (const thrown of [undefined, null, false, 0, '']) {
+    const scope = createViewerLifecycleScope(new AbortController().signal);
+    scope.registerCleanup(() => {
+      throw thrown;
+    });
+    scope.dispose();
+  }
+
+  assert.deepEqual(logged, [
+    ['Viewer cleanup failed', undefined],
+    ['Viewer cleanup failed', null],
+    ['Viewer cleanup failed', false],
+    ['Viewer cleanup failed', 0],
+    ['Viewer cleanup failed', ''],
+  ]);
+});
+
 test('effect replay can create a fresh scope for the same active route', () => {
   const route = new AbortController();
   const firstEffect = createViewerLifecycleScope(route.signal);
