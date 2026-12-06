@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { serializeAssetRouteHash } from '../../asset-route';
 import { isHiddenAssetPath } from '../../domain/asset-index';
@@ -36,10 +36,28 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
   const drawerOpenRef = useRef(false);
   drawerOpenRef.current = drawerOpen;
 
+  const closeDrawer = useCallback((restoreFocus = true) => {
+    if (!drawerOpenRef.current) return;
+    restoreDrawerFocus.current = restoreFocus;
+    drawerOpenRef.current = false;
+    setDrawerOpen(false);
+  }, []);
+
   useLayoutEffect(() => {
     if (drawerOpen) {
-      closeFolders.current?.focus();
-      return;
+      let frame = 0;
+      const focusCloseButton = () => {
+        if (!drawerOpenRef.current) return;
+        const drawerVisible = sidebar.current
+          && window.getComputedStyle(sidebar.current).visibility === 'visible';
+        if (!drawerVisible) {
+          frame = window.requestAnimationFrame(focusCloseButton);
+          return;
+        }
+        closeFolders.current?.focus({ preventScroll: true });
+      };
+      frame = window.requestAnimationFrame(focusCloseButton);
+      return () => window.cancelAnimationFrame(frame);
     }
     if (restoreDrawerFocus.current && drawerOpener.current?.isConnected) {
       drawerOpener.current.focus();
@@ -69,14 +87,12 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
   useEffect(() => {
     const media = window.matchMedia('(min-width: 761px)');
     const closeOnDesktop = (event: MediaQueryListEvent) => {
-      if (!event.matches || !drawerOpenRef.current) return;
-      restoreDrawerFocus.current = false;
-      drawerOpenRef.current = false;
-      setDrawerOpen(false);
+      if (!event.matches) return;
+      closeDrawer(false);
     };
     media.addEventListener('change', closeOnDesktop);
     return () => media.removeEventListener('change', closeOnDesktop);
-  }, []);
+  }, [closeDrawer]);
 
   useEffect(() => {
     const captureRouteFocusIntent = (event: MouseEvent) => {
@@ -105,15 +121,10 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
   }, []);
 
   useEffect(() => {
-    const closeOnHashChange = () => {
-      if (!drawerOpenRef.current) return;
-      restoreDrawerFocus.current = false;
-      drawerOpenRef.current = false;
-      setDrawerOpen(false);
-    };
+    const closeOnHashChange = () => closeDrawer(false);
     window.addEventListener('hashchange', closeOnHashChange);
     return () => window.removeEventListener('hashchange', closeOnHashChange);
-  }, []);
+  }, [closeDrawer]);
 
   useEffect(() => {
     const onShortcut = (event: globalThis.KeyboardEvent) => {
@@ -146,19 +157,13 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
     setDrawerOpen(true);
   }
 
-  function closeDrawer(restoreFocus = true) {
-    if (!drawerOpenRef.current) return;
-    restoreDrawerFocus.current = restoreFocus;
-    drawerOpenRef.current = false;
-    setDrawerOpen(false);
-  }
-
   function toggleDrawer() {
     if (drawerOpenRef.current) closeDrawer();
     else openDrawer();
   }
 
   function trapDrawerFocus(event: ReactKeyboardEvent<HTMLElement>) {
+    if (!drawerOpenRef.current) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       closeDrawer();
@@ -166,7 +171,16 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
     }
     if (event.key !== 'Tab') return;
     const focusable = [...(sidebar.current?.querySelectorAll<HTMLElement>('a[href], summary, button:not([disabled])') || [])]
-      .filter(node => node.getClientRects().length > 0);
+      .filter(node => {
+        if (!node.getClientRects().length) return false;
+        let branch = node.closest('details');
+        while (branch) {
+          const summary = branch.querySelector(':scope > summary');
+          if (!branch.open && !summary?.contains(node)) return false;
+          branch = branch.parentElement?.closest('details') ?? null;
+        }
+        return true;
+      });
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable.at(-1);
