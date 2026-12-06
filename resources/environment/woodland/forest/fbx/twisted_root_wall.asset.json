@@ -1,0 +1,16 @@
+{
+  "id": "woodland.twisted_root_wall",
+  "display_name": "Twisted Root Wall",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "twisted_root_wall.glb",
+    "fbx": "SM_Forest_TwistedRootWall.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/twisted_root_wall.glb"
+}

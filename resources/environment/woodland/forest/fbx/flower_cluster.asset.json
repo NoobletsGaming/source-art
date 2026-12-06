@@ -1,0 +1,16 @@
+{
+  "id": "woodland.flower_cluster",
+  "display_name": "Flower Cluster",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "flower_cluster.glb",
+    "fbx": "SM_Forest_FlowerCluster.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/flower_cluster.glb"
+}

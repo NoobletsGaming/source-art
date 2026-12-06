@@ -1,0 +1,16 @@
+{
+  "id": "woodland.river_pebble",
+  "display_name": "River Pebble",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "river_pebble.glb",
+    "fbx": "SM_Forest_RiverPebble.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/river_pebble.glb"
+}

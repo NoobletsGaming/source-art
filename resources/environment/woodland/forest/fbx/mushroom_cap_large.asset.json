@@ -1,0 +1,16 @@
+{
+  "id": "woodland.mushroom_cap_large",
+  "display_name": "Mushroom Cap Large",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "mushroom_cap_large.glb",
+    "fbx": "SM_Forest_MushroomCap_Large.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/mushroom_cap_large.glb"
+}

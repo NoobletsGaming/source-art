@@ -1,0 +1,16 @@
+{
+  "id": "woodland.mushroom_cap_step",
+  "display_name": "Mushroom Cap Step",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "mushroom_cap_step.glb",
+    "fbx": "SM_Forest_MushroomCap_Step.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/mushroom_cap_step.glb"
+}

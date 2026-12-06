@@ -1,0 +1,16 @@
+{
+  "id": "woodland.dew_drop",
+  "display_name": "Dew Drop",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "dew_drop.glb",
+    "fbx": "SM_Forest_DewDrop.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/dew_drop.glb"
+}

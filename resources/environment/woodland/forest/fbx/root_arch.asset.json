@@ -1,0 +1,16 @@
+{
+  "id": "woodland.root_arch",
+  "display_name": "Root Arch",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "root_arch.glb",
+    "fbx": "SM_Forest_RootArch.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/root_arch.glb"
+}

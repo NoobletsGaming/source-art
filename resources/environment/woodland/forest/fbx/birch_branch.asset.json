@@ -1,0 +1,16 @@
+{
+  "id": "woodland.birch_branch",
+  "display_name": "Birch Branch",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "birch_branch.glb",
+    "fbx": "SM_Forest_BirchBranch.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../ForestKit.blend"
+    ]
+  },
+  "game_model": "forest/birch_branch.glb"
+}
