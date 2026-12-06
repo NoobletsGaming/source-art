@@ -427,8 +427,11 @@
   }
 
   &--contact-sheet &__art {
+    --preview-gap: 4px;
+    --preview-tile-width: min(85px, (100% - 3 * var(--preview-gap)) / 4);
+
     display: block;
-    width: min(100%, 352px);
+    width: calc(var(--preview-tile-count) * var(--preview-tile-width) + (var(--preview-tile-count) - 1) * var(--preview-gap));
     aspect-ratio: auto;
     padding: 0;
     border: 0;
@@ -443,7 +446,8 @@
   &--contact-sheet &__previews {
     position: static;
     display: flex;
-    border-radius: 0;
+    gap: var(--preview-gap);
+    border-radius: inherit;
   }
 
   &--contact-sheet &__preview-tile,
@@ -456,13 +460,13 @@
   &--contact-sheet &__preview-tile,
   &--contact-sheet &__more {
     min-width: 0;
-    flex: 0 0 calc((100% - 12px) / 4);
+    flex: 1 1 0;
   }
 
   &--contact-sheet &__image {
     position: static;
     display: block;
-    width: calc((100% - 12px) / 4);
+    width: 100%;
     height: auto;
   }
 
@@ -480,7 +484,7 @@
     font-size: 16px;
   }
 
-  &:not(&--contact-sheet):hover &__art {
+  &:hover &__art {
     border-color: $color-card-hover;
     box-shadow: 0 5px 14px #30271f25;
   }

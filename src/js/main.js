@@ -288,7 +288,11 @@ function folderCard(folder, contactSheet = false) {
     badge.textContent += conceptFiles.length === 1 ? ' file' : ' files';
     heading.append(createIcon(folderIcon(folder), 'folder-card__heading-icon'), name, badge);
     card.append(heading);
-    if (previews.length || image) card.append(art);
+    if (previews.length || image) {
+      const tileCount = previews.length ? previews.length + Number(conceptFiles.length > previews.length) : 1;
+      art.style.setProperty('--preview-tile-count', tileCount);
+      card.append(art);
+    }
   } else {
     if (!previews.length) art.append(badge);
     card.append(art, name);
