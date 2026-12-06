@@ -7,7 +7,7 @@
   flex-direction: column;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #9dbfb5 transparent;
+  scrollbar-color: $color-tree-line transparent;
   font-size: 15px;
 
   &__branch {
@@ -47,7 +47,7 @@
     text-decoration: none;
 
     &:hover {
-      background: #cde5dc;
+      background: $color-tree-hover;
     }
 
     &:focus-visible {
@@ -59,9 +59,9 @@
   &__link {
     &[aria-current='location'],
     &[data-active-folder='true'] {
-      background: $color-current;
+      background: $color-tree-active;
       box-shadow: inset 3px 0 #e9c5d8;
-      color: #fffafc;
+      color: $color-tree-active-text;
     }
   }
 
@@ -76,7 +76,7 @@
     font: 700 19px/1.2 $font-display;
 
     &:hover {
-      background: #f1d9e1;
+      background: $color-dialog-hover;
     }
 
     &[data-active-folder='true'] {
@@ -100,7 +100,7 @@
     width: 15px;
     height: 15px;
     flex: none;
-    color: #648f83;
+    color: $color-folder-marker;
     transition: transform 120ms ease;
   }
 
@@ -125,7 +125,7 @@
   overflow-wrap: anywhere;
 
   &__separator {
-    color: #9bb7af;
+    color: $color-tree-line;
   }
 }
 
@@ -138,7 +138,7 @@
   margin: auto;
   padding: 18px;
   overflow: auto;
-  border: 1px solid #c7aeba;
+  border: 1px solid $color-dialog-border;
   border-radius: 10px;
   background: $color-parchment;
   box-shadow: 0 12px 45px #0006;
@@ -190,14 +190,14 @@
     height: 44px;
     flex: none;
     place-items: center;
-    border: 1px solid #b99eac;
+    border: 1px solid $color-dialog-border;
     border-radius: 6px;
     background: transparent;
     color: $color-ink;
     cursor: pointer;
 
     &:hover {
-      background: #efd9e3;
+      background: $color-dialog-hover;
     }
   }
 
@@ -217,12 +217,12 @@
     margin: 0;
     padding: 0;
     overflow: auto;
-    border-top: 1px solid #dcc4ce;
+    border-top: 1px solid $color-dialog-divider;
     list-style: none;
     overscroll-behavior: contain;
 
     li + li {
-      border-top: 1px solid #ead7df;
+      border-top: 1px solid $color-dialog-divider;
     }
 
     a {
@@ -235,12 +235,12 @@
 
       &:hover,
       &:focus-visible {
-        background: #f1dce6;
+        background: $color-dialog-hover;
       }
     }
 
     small {
-      color: #665967;
+      color: $color-muted;
       font-size: 12px;
     }
   }
@@ -401,7 +401,7 @@
     button,
     select {
       padding: 7px 10px;
-      background: #fff;
+      background: $color-control-surface;
       border: 1px solid $color-toolbar-border;
       border-radius: 6px;
       color: $color-toolbar-control;

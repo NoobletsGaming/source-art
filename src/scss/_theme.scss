@@ -1,0 +1,109 @@
+:root {
+  color-scheme: light;
+
+  --color-text: #3e3545;
+  --color-page: #faf3f0;
+  --color-surface: #fffaf8;
+  --color-surface-soft: #fffdfb;
+  --color-header: #e7daf0;
+  --color-header-text: #40344a;
+  --color-header-muted: #66566f;
+  --color-sidebar: #dfefea;
+  --color-sidebar-border: #b4d1c7;
+  --color-search-border: #a58e9e;
+  --color-focus: #7654a1;
+  --color-folder-label: #40344a;
+  --color-tree-line: #9dbfb5;
+  --color-current: #75456f;
+  --color-muted: #685b68;
+  --color-details: #6b606c;
+  --color-folder-border: #e4cfd5;
+  --color-card-border: #e8d8dd;
+  --color-card-hover: #a782ad;
+  --color-folder-marker: #507e72;
+  --color-card-meta: #716572;
+  --color-thumbnail: #e8f3f1;
+  --color-format: #4c756f;
+  --color-preview: #e4f0ee;
+  --color-preview-border: #c5ddda;
+  --color-message: #506b67;
+  --color-toolbar: #f9f5fa;
+  --color-toolbar-text: #5e6868;
+  --color-toolbar-border: #ccded9;
+  --color-toolbar-control: #3c5e58;
+  --color-source-link: #75456f;
+  --color-cream: #40344a;
+  --color-parchment: #f9e9ec;
+  --color-ink: #3e3545;
+  --color-header-border: #bba6c2;
+  --color-header-button: #f5edf7;
+  --color-header-hover: #ead9ed;
+  --color-tree-hover: #cde5dc;
+  --color-tree-active: #75456f;
+  --color-tree-active-text: #fffafc;
+  --color-dialog-border: #c7aeba;
+  --color-dialog-hover: #f1dce6;
+  --color-dialog-divider: #dcc4ce;
+  --color-trim: #d69aae99;
+  --color-control-surface: #fff;
+}
+
+@mixin dark-palette {
+  color-scheme: dark;
+
+  --color-text: #f1e9f2;
+  --color-page: #211d27;
+  --color-surface: #302935;
+  --color-surface-soft: #38303b;
+  --color-header: #302638;
+  --color-header-text: #f4eaf5;
+  --color-header-muted: #d3bfd6;
+  --color-sidebar: #253a36;
+  --color-sidebar-border: #4e7168;
+  --color-search-border: #987e91;
+  --color-focus: #d6b6ef;
+  --color-folder-label: #f1e9f2;
+  --color-tree-line: #75978c;
+  --color-current: #dbaed5;
+  --color-muted: #cbbdca;
+  --color-details: #cfc1cc;
+  --color-folder-border: #705965;
+  --color-card-border: #695360;
+  --color-card-hover: #bf94c2;
+  --color-folder-marker: #a1d2c1;
+  --color-card-meta: #cdbfc9;
+  --color-thumbnail: #314744;
+  --color-format: #a9d3c9;
+  --color-preview: #263b39;
+  --color-preview-border: #506e68;
+  --color-message: #c5dcd6;
+  --color-toolbar: #302b35;
+  --color-toolbar-text: #c5d4d0;
+  --color-toolbar-border: #607d76;
+  --color-toolbar-control: #e1f1ea;
+  --color-source-link: #e6b2db;
+  --color-cream: #f1e9f2;
+  --color-parchment: #3c303b;
+  --color-ink: #f1e9f2;
+  --color-header-border: #705b79;
+  --color-header-button: #483c50;
+  --color-header-hover: #5a4963;
+  --color-tree-hover: #38564d;
+  --color-tree-active: #754b72;
+  --color-tree-active-text: #fffafc;
+  --color-dialog-border: #765c70;
+  --color-dialog-hover: #57404f;
+  --color-dialog-divider: #695362;
+  --color-trim: #aa729399;
+  --color-control-surface: #403641;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark-palette;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include dark-palette;
+}

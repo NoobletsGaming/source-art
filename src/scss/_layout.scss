@@ -33,28 +33,29 @@
 
   &__product {
     padding-inline-start: 18px;
-    border-inline-start: 1px solid #bea9c7;
+    border-inline-start: 1px solid $color-header-border;
     color: $color-header-text;
     font: 21px/1.2 $font-display;
     white-space: nowrap;
   }
 
   &__folders,
-  &__search {
+  &__search,
+  &__theme {
     display: inline-flex;
     min-height: 42px;
     align-items: center;
     justify-content: center;
     gap: 8px;
     padding: 7px 13px;
-    border: 1px solid #bba6c2;
+    border: 1px solid $color-header-border;
     border-radius: 7px;
-    background: #f5edf7;
+    background: $color-header-button;
     color: $color-header-text;
     cursor: pointer;
 
     &:hover {
-      background: #ead9ed;
+      background: $color-header-hover;
     }
   }
 
@@ -69,6 +70,17 @@
     font: 16px $font-display;
   }
 
+  &__theme {
+    width: 42px;
+    flex: none;
+    padding: 7px;
+  }
+
+  &__theme-icon {
+    width: 20px;
+    height: 20px;
+  }
+
   &__search-icon,
   &__folders-icon {
     width: 19px;
@@ -80,7 +92,7 @@
     min-width: 24px;
     margin-inline-start: auto;
     padding: 2px 6px;
-    border: 1px solid #b9a4c1;
+    border: 1px solid $color-header-border;
     border-radius: 4px;
     color: $color-header-muted;
     font: 12px $font-body;
@@ -93,8 +105,8 @@
   margin-inline-start: $sidebar-width;
   background-color: $color-parchment;
   background-image:
-    repeating-linear-gradient(0deg, transparent 0 4px, #d69aae99 4px 8px),
-    repeating-linear-gradient(90deg, transparent 0 4px, #d69aae99 4px 8px);
+    repeating-linear-gradient(0deg, transparent 0 4px, $color-trim 4px 8px),
+    repeating-linear-gradient(90deg, transparent 0 4px, $color-trim 4px 8px);
 }
 
 .workspace {
@@ -125,7 +137,7 @@
     height: 44px;
     flex: none;
     place-items: center;
-    border: 1px solid #a6c7bd;
+    border: 1px solid $color-sidebar-border;
     border-radius: 7px;
     background: transparent;
     color: $color-text;
@@ -194,6 +206,11 @@
       padding: 6px 9px;
       font-size: 13px;
       white-space: nowrap;
+    }
+
+    &__theme {
+      width: 44px;
+      min-height: 44px;
     }
 
     kbd {
@@ -281,5 +298,11 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace__sidebar {
     transition: none;
+  }
+}
+
+@media (width <= 420px) {
+  .site-header__search span {
+    display: none;
   }
 }

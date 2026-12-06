@@ -15,7 +15,10 @@ import {
   X,
 } from './icons.js';
 import { mountSpotlight } from './spotlight.js';
+import { mountTheme } from './theme.js';
 import '../scss/style.scss';
+
+mountTheme(document.querySelector('[data-theme-toggle]'));
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);

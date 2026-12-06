@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e7daf0">
+  <script>
+    try {
+      const theme = localStorage.getItem('asset-browser-theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+    } catch {
+      // Use the system theme when storage is unavailable.
+    }
+  </script>
   <title>Asset Library · Strawberry Hollow</title>
   <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
 </head>
@@ -17,10 +25,11 @@
     <button class="site-header__folders" type="button" data-open-folders aria-controls="folder-drawer" aria-expanded="false">
       <span>Folders</span>
     </button>
-    <button class="site-header__search" type="button" data-open-search aria-haspopup="dialog" aria-controls="asset-search" aria-keyshortcuts="/">
+    <button class="site-header__search" type="button" data-open-search aria-label="Find an asset" aria-haspopup="dialog" aria-controls="asset-search" aria-keyshortcuts="/">
       <span>Find an asset</span>
       <kbd>/</kbd>
     </button>
+    <button class="site-header__theme" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme"></button>
   </header>
   <div class="sh-trim" aria-hidden="true"></div>
 
