@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { createViewerLifecycleScope } from '../src/js/components/viewer/viewer-lifecycle.ts';
 
 test('route abort retires the scope and disposes resources in reverse order once', () => {
   const route = new AbortController();
   const scope = createViewerLifecycleScope(route.signal);
-  const disposed = [];
+  const disposed: string[] = [];
 
   scope.registerCleanup(() => disposed.push('model'));
   scope.registerCleanup(() => disposed.push('inspector'));
@@ -21,7 +21,7 @@ test('route abort retires the scope and disposes resources in reverse order once
 
 test('late cleanup registrations dispose immediately', () => {
   const scope = createViewerLifecycleScope(new AbortController().signal);
-  const disposed = [];
+  const disposed: string[] = [];
 
   scope.dispose();
   scope.registerCleanup(() => disposed.push('late preview'));
@@ -29,11 +29,11 @@ test('late cleanup registrations dispose immediately', () => {
   assert.deepEqual(disposed, ['late preview']);
 });
 
-test('late cleanup exceptions are logged and do not escape registration', t => {
+test('late cleanup exceptions are logged and do not escape registration', (t: TestContext) => {
   const scope = createViewerLifecycleScope(new AbortController().signal);
-  const disposed = [];
-  const logged = [];
-  t.mock.method(console, 'error', (...args) => logged.push(args));
+  const disposed: string[] = [];
+  const logged: unknown[][] = [];
+  t.mock.method(console, 'error', (...args: unknown[]) => { logged.push(args); });
 
   scope.dispose();
   assert.doesNotThrow(() => scope.registerCleanup(() => {
@@ -45,14 +45,16 @@ test('late cleanup exceptions are logged and do not escape registration', t => {
   assert.deepEqual(disposed, ['late failure', 'later cleanup']);
   assert.equal(logged.length, 1);
   assert.equal(logged[0][0], 'Viewer cleanup failed');
-  assert.equal(logged[0][1].message, 'late cleanup failed');
+  const cleanupError = logged[0]?.[1];
+  assert.ok(cleanupError instanceof Error);
+  assert.equal(cleanupError.message, 'late cleanup failed');
 });
 
-test('cleanup exceptions are logged and do not stop reverse-order disposal', t => {
+test('cleanup exceptions are logged and do not stop reverse-order disposal', (t: TestContext) => {
   const scope = createViewerLifecycleScope(new AbortController().signal);
-  const disposed = [];
-  const logged = [];
-  t.mock.method(console, 'error', (...args) => logged.push(args));
+  const disposed: string[] = [];
+  const logged: unknown[][] = [];
+  t.mock.method(console, 'error', (...args: unknown[]) => { logged.push(args); });
 
   scope.registerCleanup(() => disposed.push('oldest'));
   scope.registerCleanup(() => {
@@ -65,12 +67,14 @@ test('cleanup exceptions are logged and do not stop reverse-order disposal', t =
   assert.deepEqual(disposed, ['newest', 'throws', 'oldest']);
   assert.equal(logged.length, 1);
   assert.equal(logged[0][0], 'Viewer cleanup failed');
-  assert.equal(logged[0][1].message, 'cleanup failed');
+  const cleanupError = logged[0]?.[1];
+  assert.ok(cleanupError instanceof Error);
+  assert.equal(cleanupError.message, 'cleanup failed');
 });
 
-test('falsy cleanup exceptions are logged', t => {
-  const logged = [];
-  t.mock.method(console, 'error', (...args) => logged.push(args));
+test('falsy cleanup exceptions are logged', (t: TestContext) => {
+  const logged: unknown[][] = [];
+  t.mock.method(console, 'error', (...args: unknown[]) => { logged.push(args); });
 
   for (const thrown of [undefined, null, false, 0, '']) {
     const scope = createViewerLifecycleScope(new AbortController().signal);

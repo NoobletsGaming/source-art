@@ -11,7 +11,8 @@
     "dev:browser-test": "vite --host 127.0.0.1 --port 4178 --strictPort --bypass-lock",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs",
+    "test": "npm run typecheck:tests && node --test tests/*.test.mjs tests/*.test.ts",
+    "typecheck:tests": "tsc --project tsconfig.tests.json",
     "test:browser": "playwright test --config=playwright.config.js",
     "lint": "npm run lint:scss && npm run lint:js",
     "lint:scss": "stylelint \"src/scss/**/*.scss\"",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.16.0",

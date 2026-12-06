@@ -34,11 +34,11 @@ For browser code, start with the [asset browser architecture guide](docs/asset-b
 
 ## Developer checks
 
-Run `npm run lint` for JavaScript and Sass linting, `npm test` for the test suite, and `npm run build` to type-check and create the production bundle. After a build, use `npm run preview` to inspect that bundle locally.
+Run `npm run lint` for JavaScript and Sass linting, `npm test` to type-check the TypeScript unit fixtures and run both TypeScript and JavaScript unit tests, and `npm run build` to type-check and create the production bundle. After a build, use `npm run preview` to inspect that bundle locally.
 
 ### Browser regression checks
 
-The opt-in Playwright suite exercises keyboard navigation, focus restoration, and fixture filtering in headless Chromium. It starts Vite on the dedicated loopback port `4178` and fails if another server already owns that port.
+The opt-in Playwright suite exercises keyboard navigation, focus restoration, and fixture filtering in headless Chromium. It uses Playwright's [`webServer` configuration](https://playwright.dev/docs/test-webserver) with server reuse disabled, starts Vite on the dedicated loopback port `4178`, and fails if another server already owns that port.
 
 Install Playwright's Chromium build once, then run the browser checks:
 
@@ -46,6 +46,3 @@ Install Playwright's Chromium build once, then run the browser checks:
 npx playwright install chromium
 npm run test:browser
 ```
-
-These checks are separate from `npm test` and are not part of the Pages workflow.
-The runner uses Playwright's [`webServer` configuration](https://playwright.dev/docs/test-webserver) with server reuse disabled to avoid attaching to another local Vite process.

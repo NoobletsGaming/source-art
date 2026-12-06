@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAssetIndex, extensionOf, isHiddenAssetPath } from '../src/js/domain/asset-index.ts';
 import {
@@ -10,8 +10,9 @@ import {
   serializeAssetRouteHash,
 } from '../src/js/asset-route.ts';
 import { ensureRouteControllerScope } from '../src/js/route-lifecycle.ts';
+import type { AssetFolderMetadataByPath, AssetInventoryRecord, StructuredAsset } from '../src/js/inventory-types.ts';
 
-const records = [
+const records: AssetInventoryRecord[] = [
   { path: 'characters/visible/visible.glb', size: 3 },
   { path: 'characters/hidden/secret.glb', size: 5 },
   { path: 'asset/one.glb', size: 7 },
@@ -21,7 +22,7 @@ const records = [
   { path: 'concepts/mood/readme.md', size: 19 },
 ];
 
-const structuredAssets = [
+const structuredAssets: StructuredAsset[] = [
   {
     id: 'asset-a',
     name: 'Asset A',
@@ -50,15 +51,20 @@ const structuredAssets = [
   },
 ];
 
+const folderMetadata: AssetFolderMetadataByPath = {
+  characters: {
+    entries: { visible: { title: 'Visible Set' }, hidden: { title: 'Hidden Set' } },
+  },
+  'characters/visible': {
+    title: 'Visible Character',
+    entries: { 'visible.glb': { title: 'Visible Model' } },
+  },
+  'characters/hidden': { title: 'Secret Character', hidden: true },
+  concepts: { entries: { mood: { title: 'Moodboard' } } },
+};
+
 function makeIndex() {
-  return createAssetIndex(records, {
-    characters: {
-      entries: { visible: { title: 'Visible Set' }, hidden: { title: 'Hidden Set' } },
-    },
-    'characters/visible': { title: 'Visible Character', entries: { 'visible.glb': { title: 'Visible Model' } } },
-    'characters/hidden': { title: 'Secret Character', hidden: true },
-    concepts: { entries: { mood: { title: 'Moodboard' } } },
-  }, structuredAssets);
+  return createAssetIndex(records, folderMetadata, structuredAssets);
 }
 
 test('asset index preserves metadata precedence and hidden path indexing', () => {
@@ -136,7 +142,7 @@ test('route resolution preserves direct gallery and inspector precedence', () =>
 
   const invalidInspectorMode = resolveAssetRoute('#concepts%2Fmood%2Frose.png?view=material', index);
   assert.equal(resolveAssetRouteTargets(invalidInspectorMode, index).kind, 'gallery');
-  assert.equal(textureInspectorTargets.galleryFolder, undefined);
+  assert.equal(Object.hasOwn(textureInspectorTargets, 'galleryFolder'), false);
 
   const folderRoute = resolveAssetRoute('#asset', index);
   const folderTargets = resolveAssetRouteTargets(folderRoute, index);
@@ -214,7 +220,7 @@ test('route resolution keeps query key shape and applies aliases to paths and sl
     ['old/visible.glb', 'characters/visible/visible.glb'],
     ['old/owner.glb', 'asset/one.glb'],
   ]);
-  const resolvePath = path => aliases.get(path) || path;
+  const resolvePath = (path: string): string => aliases.get(path) || path;
 
   const plain = resolveAssetRoute('#characters%2Fvisible%2Fvisible.glb', index, resolvePath);
   assert.deepEqual(plain, { path: 'characters/visible/visible.glb' });
@@ -266,7 +272,7 @@ test('route hash parsing keeps malformed path fallback while editing its raw fra
 
 test('route hash parsing catches malformed decoding without swallowing path, owner, or slot resolver errors', () => {
   let malformedPathResolved = false;
-  const malformed = parseAssetRouteHash('#bad%ZZ', () => {
+  const malformed = parseAssetRouteHash('#bad%ZZ', (): string => {
     malformedPathResolved = true;
     throw new Error('resolver should not be called for malformed path encoding');
   });
@@ -274,7 +280,10 @@ test('route hash parsing catches malformed decoding without swallowing path, own
   assert.equal(malformedPathResolved, false);
 
   const pathFailure = new Error('path resolver failed');
-  assert.throws(() => parseAssetRouteHash('#asset/one.glb', () => { throw pathFailure; }), error => error === pathFailure);
+  assert.throws(
+    () => parseAssetRouteHash('#asset/one.glb', (): string => { throw pathFailure; }),
+    (error: unknown) => error === pathFailure,
+  );
 
   const ownerFailure = new Error('owner resolver failed');
   assert.throws(
@@ -282,7 +291,7 @@ test('route hash parsing catches malformed decoding without swallowing path, own
       if (path === 'bad') throw ownerFailure;
       return path;
     }),
-    error => error === ownerFailure,
+    (error: unknown) => error === ownerFailure,
   );
 
   const slotFailure = new Error('slot resolver failed');
@@ -291,7 +300,7 @@ test('route hash parsing catches malformed decoding without swallowing path, own
       if (path === 'bad') throw slotFailure;
       return path;
     }),
-    error => error === slotFailure,
+    (error: unknown) => error === slotFailure,
   );
 });
 
