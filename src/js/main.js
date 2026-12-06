@@ -5,10 +5,13 @@ import {
   BriefcaseBusiness,
   createIcon,
   ChevronRight,
+  FileText,
   Folder,
   Flower2,
+  LayoutGrid,
   Leaf,
   Lightbulb,
+  List,
   Menu,
   Mountain,
   Package,
@@ -38,6 +41,12 @@ const sidebar = document.querySelector('#folder-drawer');
 const drawerScrim = document.querySelector('#drawer-scrim');
 const folderTrigger = document.querySelector('[data-open-folders]');
 const searchTrigger = document.querySelector('[data-open-search]');
+const folderControls = document.querySelector('[data-folder-controls]');
+const folderFilter = document.querySelector('[data-folder-filter]');
+const filterStatus = document.querySelector('[data-filter-status]');
+const viewButtons = [...document.querySelectorAll('[data-view]')];
+let folderView = 'grid';
+let currentFolder;
 const folders = new Map();
 const files = new Map();
 const expandedFolders = new Set();
@@ -192,7 +201,66 @@ function folderCard(folder) {
   return card;
 }
 
+function fileRow(file) {
+  const row = link('', file.path, 'file-row');
+  row.append(createIcon(FileText, 'file-row__icon'));
+  const text = element('span', 'file-row__text');
+  text.append(element('strong', 'file-row__name', file.name));
+  if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
+  row.append(text, element('span', 'file-row__format', file.type.toUpperCase()));
+  return row;
+}
+
+function folderRow(folder) {
+  const row = link('', folder.path, 'file-row');
+  row.append(createIcon(folderIcon(folder), 'file-row__icon'), element('strong', 'file-row__name', folder.name));
+  return row;
+}
+
+function renderFolderContents() {
+  const query = folderFilter.value.trim().toLocaleLowerCase();
+  const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id]
+    .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
+  const matchingFolders = currentFolder.folders.filter(matches);
+  const matchingFiles = currentFolder.files.filter(matches);
+  panel.replaceChildren();
+  viewButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === folderView)));
+  const count = matchingFolders.length + matchingFiles.length;
+  filterStatus.textContent = query ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
+  if (query && !count) {
+    panel.append(element('p', 'folder-empty', 'No items match this filter.'));
+    return;
+  }
+  if (folderView === 'list') {
+    const list = element('div', 'file-list');
+    for (const folder of matchingFolders) list.append(folderRow(folder));
+    for (const file of matchingFiles) list.append(fileRow(file));
+    if (count) panel.append(list);
+    return;
+  }
+  if (matchingFolders.length) {
+    const list = element('div', 'folder-list');
+    for (const child of matchingFolders) list.append(folderCard(child));
+    panel.append(list);
+  }
+  const images = matchingFiles.filter(file => imageTypes.has(file.type));
+  const otherFiles = matchingFiles.filter(file => !imageTypes.has(file.type));
+  if (images.length) {
+    const cards = element('div', 'asset-grid');
+    for (const file of images) cards.append(fileCard(file));
+    panel.append(cards);
+  }
+  if (otherFiles.length) {
+    const list = element('div', 'file-list');
+    for (const file of otherFiles) list.append(fileRow(file));
+    panel.append(list);
+  }
+}
+
 function showFolder(folder) {
+  currentFolder = folder;
+  folderControls.hidden = false;
+  folderFilter.value = '';
   const count = folder.folders.length;
   title.replaceChildren();
   if (folder.metadata?.heading_image) {
@@ -203,22 +271,24 @@ function showFolder(folder) {
   }
   title.append(document.createTextNode(folder.name));
   details.textContent = count + ' ' + (count === 1 ? 'folder' : 'folders') + ' · ' + folder.files.length + ' files';
-  if (count) {
-    const list = element('div', 'folder-list');
-    for (const child of folder.folders) {
-      list.append(folderCard(child));
-    }
-    panel.append(list);
-  }
-  if (folder.files.length) {
-    const cards = element('div', 'asset-grid');
-    for (const file of folder.files) cards.append(fileCard(file));
-    panel.append(cards);
-  }
+  renderFolderContents();
+}
+
+folderFilter.parentElement.prepend(createIcon(Search, 'folder-controls__filter-icon'));
+folderFilter.addEventListener('input', renderFolderContents);
+for (const button of viewButtons) {
+  button.append(createIcon(button.dataset.view === 'grid' ? LayoutGrid : List, 'folder-controls__icon'));
+  button.addEventListener('click', () => {
+    folderView = button.dataset.view;
+    renderFolderContents();
+  });
 }
 
 let cleanup;
 async function showFile(file) {
+  currentFolder = undefined;
+  folderControls.hidden = true;
+  filterStatus.textContent = '';
   title.textContent = file.name;
   details.textContent = [file.type.toUpperCase(), file.id, file.name !== file.filename ? file.filename : ''].filter(Boolean).join(' · ');
   const url = assetURL(file.path);
