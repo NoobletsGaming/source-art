@@ -1,0 +1,12 @@
+{
+  "id": "characters/pip",
+  "display_name": "Pip",
+  "provenance": "Game fairy export from PipFairy.blend; SHA-256 a1b97031d90dfaefbd766dbaa5ecb28c0e2e458f11733a7eaf23cc9c72d8bda0",
+  "models": {
+    "glb": "pip.glb"
+  },
+  "contents": {
+    "folder": ".",
+    "sources": ["PipFairy.blend"]
+  }
+}
