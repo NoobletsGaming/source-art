@@ -1,6 +1,6 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { assetURL as defaultAssetURL } from '../asset-url.js';
+import { assetURL } from '../asset-url.js';
 import { resolveAssetRoute, resolveAssetRouteTargets, serializeAssetRouteHash } from '../asset-route';
 import type { ResolvedAssetRoute } from '../asset-route';
 import { imageTypes, modelTypes } from '../domain/asset-index';
@@ -11,12 +11,11 @@ import type { StructuredAsset } from '../inventory-types';
 import { FolderControls } from './FolderControls';
 import { ConceptGallery } from './gallery/ConceptGallery';
 import { FolderListings } from './listings/FolderListings';
-import { AssetDownloadLink } from './shared/AssetDownloadLink';
 import { TagFilter } from './shared/TagFilter';
 import { AssetBrowserShell } from './navigation/AssetBrowserShell';
 import type { ShellNavigationSnapshot } from './navigation/AssetBrowserShell';
-import { ViewerLifecycleHost } from './viewer/ViewerLifecycleHost';
-import type { ViewerLifecycleScope } from './viewer/viewer-lifecycle';
+import { AssetDetailView } from './viewer/AssetDetailView';
+import { AssetHeadingDownloads } from './viewer/AssetHeadingDownloads';
 import { resolveWardrobePath } from '../wardrobe-paths.js';
 
 interface RouteState {
@@ -25,24 +24,8 @@ interface RouteState {
   revision: number;
 }
 
-export interface LegacyDetailMountProps {
-  file: BrowserFile;
-  asset?: StructuredAsset;
-  route: ResolvedAssetRoute;
-  index: AssetIndex;
-  onHeadingDownloadOwnerChange: (owner?: BrowserFile, asset?: StructuredAsset) => void;
-}
-
-export type LegacyDetailMount = (
-  host: HTMLDivElement,
-  props: LegacyDetailMountProps,
-  lifecycle: ViewerLifecycleScope,
-) => void;
-
 export interface AssetBrowserAppProps {
   assetIndex: AssetIndex;
-  mountLegacyDetail: LegacyDetailMount;
-  assetURL?: (path: string) => string;
 }
 
 interface HeadingDownloadOwner {
@@ -53,76 +36,6 @@ interface HeadingDownloadOwner {
 interface GallerySelection {
   revision: number;
   file: BrowserFile;
-}
-
-const modelFormatPriority = ['glb', 'gltf', 'fbx', 'obj'];
-
-function headingDownloadFiles(
-  owner: HeadingDownloadOwner,
-  index: AssetIndex,
-): BrowserFile[] {
-  const { file, asset } = owner;
-  const selectedVariant = asset?.modelVariants?.find(variant => variant.paths.includes(file.path));
-  const assetModelPaths = selectedVariant?.paths || asset?.models || [];
-  const modelPaths = [...new Set([
-    ...assetModelPaths,
-    ...(modelTypes.has(file.type) ? [file.path] : []),
-  ])].filter(path => modelTypes.has(index.files.get(path)?.type || ''));
-  const sourcePaths = [...new Set([
-    ...(asset?.sources || []).filter(path => index.files.get(path)?.type === 'blend'),
-    ...(file.type === 'blend' ? [file.path] : []),
-  ])];
-  modelPaths.sort((first, second) => modelFormatPriority.indexOf(index.files.get(first)?.type || '')
-    - modelFormatPriority.indexOf(index.files.get(second)?.type || ''));
-  const paths = [...modelPaths, ...sourcePaths.filter(path => !modelPaths.includes(path))];
-  return paths.flatMap(path => {
-    const member = index.files.get(path);
-    return member ? [member] : [];
-  });
-}
-
-function HeadingDownload({ file, assetURL }: { file: BrowserFile; assetURL: (path: string) => string }) {
-  const descriptionId = useId();
-  const format = file.type.toUpperCase();
-  const label = file.type === 'blend' ? 'Download Blender source file' : `Download ${format} model`;
-  return (
-    <span
-      className="content-heading__download"
-      onPointerLeave={event => event.currentTarget.removeAttribute('data-tooltip-dismissed')}
-      onBlur={event => event.currentTarget.removeAttribute('data-tooltip-dismissed')}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && event.currentTarget.matches(':hover, :focus-within')) {
-          event.currentTarget.setAttribute('data-tooltip-dismissed', '');
-        }
-      }}
-    >
-      <AssetDownloadLink
-        href={assetURL(file.path)}
-        filename={file.filename}
-        label={label}
-        className="asset-source-link"
-        iconOnly
-        aria-describedby={descriptionId}
-        title={label}
-      >
-        {''}
-      </AssetDownloadLink>
-      <span className="content-heading__download-tooltip" role="tooltip">
-        <strong>{label}</strong>
-        <span className="content-heading__download-filename" id={descriptionId}>{file.filename}</span>
-      </span>
-    </span>
-  );
-}
-
-function HeadingDownloads({ files, assetURL }: { files: BrowserFile[]; assetURL: (path: string) => string }) {
-  if (!files.length) return null;
-  return (
-    <>
-      <span className="content-heading__download-label">Download:</span>
-      {files.map(file => <HeadingDownload key={file.path} file={file} assetURL={assetURL} />)}
-    </>
-  );
 }
 
 function folderHeading(folder: BrowserFolder, assetURL: (path: string) => string): ReactNode {
@@ -160,11 +73,7 @@ function fileDetails(file: BrowserFile, asset: StructuredAsset | undefined): str
     .join(' · ');
 }
 
-export function AssetBrowserApp({
-  assetIndex,
-  mountLegacyDetail,
-  assetURL = defaultAssetURL,
-}: AssetBrowserAppProps) {
+export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
   const routeController = useRef<AbortController | null>(null);
   const restoreStripFocus = useRef(false);
   const [routeState, setRouteState] = useState<RouteState>(() => {
@@ -275,17 +184,6 @@ export function AssetBrowserApp({
     setHeadingOwner(owner ? { file: owner, asset: ownerAsset } : undefined);
   }, [signal]);
 
-  const mount = useCallback((host: HTMLDivElement, lifecycle: ViewerLifecycleScope) => {
-    if (!file || !lifecycle.isActive()) return;
-    mountLegacyDetail(host, {
-      file,
-      asset,
-      route,
-      index: assetIndex,
-      onHeadingDownloadOwnerChange,
-    }, lifecycle);
-  }, [asset, assetIndex, file, mountLegacyDetail, onHeadingDownloadOwnerChange, route]);
-
   const showFolderControls = !file && !galleryFolder;
   const controls = showFolderControls ? (
     <div className="folder-controls" data-folder-controls>
@@ -353,7 +251,15 @@ export function AssetBrowserApp({
     />
   ) : undefined;
   const detailsMount = file && !galleryFolder ? (
-    <ViewerLifecycleHost routeSignal={signal} mount={mount} />
+    <AssetDetailView
+      key={revision}
+      file={file}
+      asset={asset}
+      route={route}
+      index={assetIndex}
+      routeSignal={signal}
+      onHeadingDownloadOwnerChange={onHeadingDownloadOwnerChange}
+    />
   ) : undefined;
 
   const inspectorMode = isInspectorRoute ? route.view : undefined;
@@ -392,28 +298,22 @@ export function AssetBrowserApp({
     details = folderDetails(currentFolder);
   }
 
-  const downloads = effectiveHeadingOwner
-    ? headingDownloadFiles(effectiveHeadingOwner, assetIndex)
-    : [];
-  const headingDownloads = downloads.length ? (
-    <HeadingDownloads files={downloads} assetURL={assetURL} />
+  const headingDownloads = effectiveHeadingOwner ? (
+    <AssetHeadingDownloads
+      file={effectiveHeadingOwner.file}
+      asset={effectiveHeadingOwner.asset}
+      files={assetIndex.files}
+    />
   ) : undefined;
 
   const showViewer = Boolean(galleryViewer || detailsMount);
   const showListing = Boolean(galleryListing || folderListing);
   const viewer = galleryViewer || detailsMount;
   const listing = galleryListing || folderListing;
-  const titleText = directGalleryFile && selectedGalleryFile
-    ? selectedGalleryFile.name
-    : file && !inspectorMode
-      ? asset?.name || file.name
-      : undefined;
-  const currentHeadingTitle = titleText || headingTitle;
-
   return (
     <AssetBrowserShell
       snapshot={snapshot}
-      headingTitle={currentHeadingTitle}
+      headingTitle={headingTitle}
       headingDownloads={headingDownloads}
       headingControls={controls}
       headingRef={headingRef}
