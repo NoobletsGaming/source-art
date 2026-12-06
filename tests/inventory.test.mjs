@@ -20,6 +20,7 @@ test('collection metadata validates artwork and omits metadata from the inventor
     'entries:',
     '  root:',
     '    title: Parent Label',
+    '    tags: [Movement, Playful]',
   ].join('\n'));
   await writeFile(join(resources, 'woodland', 'root', 'metainfo.yml'), [
     'title: Roots',
@@ -38,6 +39,7 @@ test('collection metadata validates artwork and omits metadata from the inventor
     const parent = data.folderMetadata.woodland;
     const child = data.folderMetadata['woodland/root'];
     assert.equal(parent.cover_image, 'woodland/root/cover.png');
+    assert.deepEqual(parent.entries.root.tags, ['Movement', 'Playful']);
     assert.equal(parent.heading_image, undefined);
     assert.equal(child.icon, undefined);
     assert.equal(child.hidden, true);

@@ -104,8 +104,9 @@ for (const folder of folders.values()) {
   if (metadata.title) folder.name = metadata.title;
   folder.metadata = metadata;
   for (const file of folder.files) {
-    const title = folderMetadata[folder.path]?.entries?.[file.filename]?.title;
-    if (title) file.name = title;
+    const entry = folderMetadata[folder.path]?.entries?.[file.filename];
+    if (entry?.title) file.name = entry.title;
+    if (entry?.tags) file.tags = entry.tags;
   }
 }
 for (const folder of folders.values()) {
@@ -318,7 +319,13 @@ function audioRow(file) {
     }
   });
   const text = element('span', 'file-row__text');
-  text.append(element('strong', 'file-row__name', file.name));
+  const heading = element('span', 'file-row__heading');
+  heading.append(element('strong', 'file-row__name', file.name));
+  for (const tag of file.tags || []) {
+    const color = [...tag].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4;
+    heading.append(element('span', `file-row__tag file-row__tag--${color}`, tag));
+  }
+  text.append(heading);
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
   const duration = element('time', 'file-row__duration');
   const download = element('a', 'file-row__download');
@@ -438,7 +445,7 @@ function renderFolderContents() {
   activeAudio?.pause();
   activeAudio = undefined;
   const query = folderFilter.value.trim().toLocaleLowerCase();
-  const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id]
+  const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id, ...(item.tags || [])]
     .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
   const matchingFolders = currentFolder.folders.filter(matches);
   const matchingFiles = currentFolder.files.filter(matches);

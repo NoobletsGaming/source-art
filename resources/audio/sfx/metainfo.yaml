@@ -1,2 +1,35 @@
 title: "Sound Effects"
 icon: audio
+entries:
+  SFX_Chibi_Giggle.wav:
+    tags: [Voice, Playful]
+  SFX_Chibi_Hmm.wav:
+    tags: [Voice, Curious]
+  SFX_Chibi_Hup.wav:
+    tags: [Voice, Effort]
+  SFX_Chibi_Whee.wav:
+    tags: [Voice, Playful]
+  SFX_Chibi_Whoop.wav:
+    tags: [Voice, Excited]
+  SFX_FlowChime.wav:
+    tags: [Chime, Flow]
+  SFX_Jump.wav:
+    tags: [Movement, Jump]
+  SFX_LandSoft.wav:
+    tags: [Movement, Landing]
+  SFX_LedgeGrab.wav:
+    tags: [Movement, Climbing]
+  SFX_RollTumble.wav:
+    tags: [Movement, Roll]
+  SFX_ShimmyPat.wav:
+    tags: [Movement, Climbing]
+  SFX_SlideWhoosh.wav:
+    tags: [Movement, Slide]
+  SFX_Step_01.wav:
+    tags: [Footstep]
+  SFX_Step_02.wav:
+    tags: [Footstep]
+  SFX_Step_03.wav:
+    tags: [Footstep]
+  SFX_WallKick.wav:
+    tags: [Movement, Jump]
