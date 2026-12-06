@@ -340,8 +340,10 @@ function audioRow(file) {
       const context = waveform.getContext('2d');
       if (!context) return;
       context.fillStyle = getComputedStyle(waveform).color;
+      const loudestPeak = Math.max(...peaks);
       peaks.forEach((peak, index) => {
-        const height = Math.max(1, peak * waveform.height);
+        const relativePeak = loudestPeak > 0 ? peak / loudestPeak : 0;
+        const height = Math.max(1, Math.sqrt(relativePeak) * waveform.height);
         context.fillRect(index * 2, (waveform.height - height) / 2, 1, height);
       });
     }).catch(() => { waveformLoaded = false; });
