@@ -60,7 +60,11 @@ export function assetInventory() {
         const filePaths = values => Array.isArray(values)
           ? [...new Set(values.filter(value => typeof value === 'string').map(assetPath).filter(path => byPath.has(path)))]
           : [];
-        const models = filePaths(Object.values(metadata.models || {}));
+        const modelEntries = Object.entries(metadata.models || {})
+          .filter(([, value]) => typeof value === 'string')
+          .map(([key, value]) => ({ key, path: assetPath(value) }))
+          .filter(model => byPath.has(model.path));
+        const models = [...new Set(modelEntries.map(model => model.path))];
         for (const modelPath of models) {
           const record = byPath.get(modelPath);
           record.name = metadata.display_name;
@@ -69,12 +73,22 @@ export function assetInventory() {
         if (metadata.contents && models.length && typeof metadata.id === 'string' && metadata.id.trim()) {
           const previewModels = models.filter(model => modelExtensions.has(extname(model).toLowerCase()));
           if (!previewModels.length) continue;
+          const previewModelSet = new Set(previewModels);
+          const formatKeys = new Set(modelExtensions);
+          const modelVariants = modelEntries.filter(model => previewModelSet.has(model.path));
+          const variantsAreFormats = modelVariants.length > 0
+            && modelVariants.every(model => formatKeys.has(`.${model.key.toLowerCase()}`));
+          const groupedModelVariants = variantsAreFormats
+            ? [{ name: metadata.display_name, paths: previewModels }]
+            : modelVariants.map(model => ({ name: model.key, paths: [model.path] }));
           const folder = typeof metadata.contents.folder === 'string' ? assetPath(metadata.contents.folder) : undefined;
           structuredAssets.push({
             id: metadata.id,
             name: metadata.display_name,
+            family: typeof metadata.family === 'string' && metadata.family.trim() ? metadata.family.trim() : undefined,
             folder: folder && children.has(folder) ? folder : undefined,
             models: previewModels,
+            modelVariants: groupedModelVariants,
             textures: filePaths(metadata.contents.textures)
               .filter(texture => imageExtensions.has(extname(texture).toLowerCase())),
             sources: filePaths(metadata.contents.sources),

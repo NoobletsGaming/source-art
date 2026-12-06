@@ -44,4 +44,17 @@ inventory. A source file can belong to more than one asset.
 For a dedicated asset folder, set `contents.folder` to its path relative to the
 record. Use `"."` when the record is inside the folder itself. Opening the folder
 previews the first available model from `models`. The Bellflower Arch opens from
-its existing FBX link and lists the shared Forest Kit master as its source.
+its existing FBX link and offers its model exports and shared Forest Kit master
+in the heading download links.
+
+The browser uses `family` to show related asset models below a model preview,
+choosing one preview per logical model (GLB first, then glTF, FBX, or OBJ). In
+`models`, keys named for supported formats such as `glb` and `fbx` describe
+alternate exports of one logical model. Other keys describe distinct models
+within the asset, as with `moss_root_arch` and `root_walk_shell`. A model route
+shows the selected logical model's available exports in the heading; an
+asset-scoped Blender route can show all model exports. The heading also offers
+the asset's Blender sources. Related-model cards contain previewable models
+only, without source or texture file entries. Opening a shared Blender master
+without an asset-scoped route offers that source on its own because it does not
+identify a unique model.

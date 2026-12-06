@@ -52,33 +52,67 @@ test('structured asset contents resolve existing members without changing file p
   const resources = join(root, 'resources');
   try {
     await mkdir(join(resources, 'arch', 'exports'), { recursive: true });
+    await mkdir(join(resources, 'roots', 'exports'), { recursive: true });
     await writeFile(join(resources, 'arch', 'exports', 'Bellflower Arch.fbx'), '');
+    await writeFile(join(resources, 'arch', 'exports', 'Bellflower Arch.glb'), '');
     await writeFile(join(resources, 'arch', 'exports', 'Neighbor.fbx'), '');
+    await writeFile(join(resources, 'roots', 'exports', 'Moss Root Arch.fbx'), '');
+    await writeFile(join(resources, 'roots', 'exports', 'Root Walk Shell.fbx'), '');
     await writeFile(join(resources, 'arch', 'Petals.png'), '');
     await writeFile(join(resources, 'Shared Master.blend'), '');
     await writeFile(join(resources, 'arch', 'arch.asset.json'), JSON.stringify({
       id: 'woodland.arch',
       display_name: 'Bellflower Arch',
-      models: { fbx: 'exports/Bellflower Arch.fbx', glb: 'exports/Missing.glb' },
+      family: 'forest_v2',
+      models: { glb: 'exports/Bellflower Arch.glb', fbx: 'exports/Bellflower Arch.fbx' },
       contents: {
         folder: '.',
         textures: ['Petals.png', 'Missing.png'],
         sources: ['../Shared Master.blend', '../Shared Master.blend'],
       },
     }));
+    await writeFile(join(resources, 'roots', 'roots.asset.json'), JSON.stringify({
+      id: 'woodland.roots',
+      display_name: 'Roots',
+      models: {
+        moss_root_arch: 'exports/Moss Root Arch.fbx',
+        root_walk_shell: 'exports/Root Walk Shell.fbx',
+      },
+      contents: {
+        folder: '.',
+        sources: ['../Shared Master.blend'],
+      },
+    }));
     const plugin = assetInventory();
     plugin.configResolved({ root });
     const moduleSource = await plugin.load('\0virtual:asset-inventory');
     const data = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
-    assert.deepEqual(data.structuredAssets, [{
+    assert.deepEqual(data.structuredAssets.find(asset => asset.id === 'woodland.arch'), {
       id: 'woodland.arch',
       name: 'Bellflower Arch',
+      family: 'forest_v2',
       folder: 'arch',
-      models: ['arch/exports/Bellflower Arch.fbx'],
+      models: ['arch/exports/Bellflower Arch.glb', 'arch/exports/Bellflower Arch.fbx'],
+      modelVariants: [{
+        name: 'Bellflower Arch',
+        paths: ['arch/exports/Bellflower Arch.glb', 'arch/exports/Bellflower Arch.fbx'],
+      }],
       textures: ['arch/Petals.png'],
       sources: ['Shared Master.blend'],
-    }]);
-    assert.deepEqual(data.default.find(record => record.name === 'Bellflower Arch'), {
+    });
+    assert.deepEqual(data.structuredAssets.find(asset => asset.id === 'woodland.roots'), {
+      id: 'woodland.roots',
+      name: 'Roots',
+      folder: 'roots',
+      models: ['roots/exports/Moss Root Arch.fbx', 'roots/exports/Root Walk Shell.fbx'],
+      modelVariants: [
+        { name: 'moss_root_arch', paths: ['roots/exports/Moss Root Arch.fbx'] },
+        { name: 'root_walk_shell', paths: ['roots/exports/Root Walk Shell.fbx'] },
+      ],
+      textures: [],
+      sources: ['Shared Master.blend'],
+    });
+    assert.deepEqual(data.default.find(record => record.path === 'arch/exports/Bellflower Arch.fbx'), {
       id: 'woodland.arch', name: 'Bellflower Arch', path: 'arch/exports/Bellflower Arch.fbx', size: 0,
     });
     assert.ok(data.default.some(record => record.path === 'arch/exports/Neighbor.fbx'));

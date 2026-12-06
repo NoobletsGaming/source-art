@@ -112,7 +112,12 @@ for (const folder of folders.values()) {
 
 const assetsById = new Map(structuredAssets.map(asset => [asset.id, asset]));
 const assetsByFile = new Map();
+const assetsByFamily = new Map();
 for (const asset of structuredAssets) {
+  if (asset.family) {
+    if (!assetsByFamily.has(asset.family)) assetsByFamily.set(asset.family, []);
+    assetsByFamily.get(asset.family).push(asset);
+  }
   for (const path of new Set([...asset.models, ...asset.textures])) {
     assetsByFile.set(path, assetsByFile.has(path) ? null : asset);
   }
@@ -355,56 +360,83 @@ function replaceRouteSlot(slotId) {
   history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
 }
 
-function inspectorStrip(file, asset, { modelsOnly = false, currentPath = file.path } = {}) {
-  const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
-  const siblings = parent.files.filter(candidate => modelTypes.has(candidate.type));
-  if (!asset && siblings.length < 2) return;
+const modelFormatPriority = ['glb', 'gltf', 'fbx', 'obj'];
 
-  const folderAsset = modelsOnly || asset?.folder === parent.path;
-  const label = folderAsset ? 'Models' : asset ? 'Asset contents' : 'Related models';
+function preferredModelPath(paths) {
+  return paths
+    .filter(path => modelTypes.has(files.get(path)?.type))
+    .sort((first, second) => modelFormatPriority.indexOf(files.get(first).type)
+      - modelFormatPriority.indexOf(files.get(second).type))[0];
+}
+
+function assetModelEntries(asset) {
+  const variants = asset.modelVariants || asset.models.map(path => ({ name: asset.name, paths: [path] }));
+  return variants.map(variant => ({
+    asset,
+    paths: variant.paths,
+    path: preferredModelPath(variant.paths),
+    name: variant.name === asset.name ? asset.name : variant.name.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()),
+  })).filter(variant => variant.path);
+}
+
+function inspectorStrip(file, asset, { currentPath = file.path } = {}) {
+  const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
+  const isModelRoute = modelTypes.has(files.get(currentPath)?.type);
+  let entries = [];
+
+  if (asset) {
+    const modelFolder = asset.folder === parent?.path;
+    const ownModels = assetModelEntries(asset);
+    if (modelFolder || isModelRoute || ownModels.length > 1) {
+      entries.push(...ownModels.filter(model => !model.paths.includes(currentPath)));
+    }
+    if (asset.family) {
+      for (const relatedAsset of assetsByFamily.get(asset.family) || []) {
+        if (relatedAsset !== asset) entries.push(...assetModelEntries(relatedAsset));
+      }
+    }
+  } else {
+    const siblings = parent?.files.filter(candidate => modelTypes.has(candidate.type)) || [];
+    if (siblings.length < 2) return;
+    entries = siblings.map(member => ({ asset: undefined, path: member.path, name: member.name }));
+  }
+
+  if (!entries.length) return;
+  const label = asset?.folder === parent?.path ? 'Models' : 'Related models';
   const strip = element('nav', 'asset-strip');
   strip.setAttribute('aria-label', label);
   strip.append(element('h2', 'asset-strip__title', label));
   const groups = element('div', 'asset-strip__groups');
-  const entries = folderAsset
-    ? [[null, Box, asset.models]]
-    : asset ? assetGroups(asset) : [[null, Box, siblings.map(sibling => sibling.path)]];
-  for (const [name, icon, paths] of entries) {
-    if (!paths.length) continue;
-    const group = element('div', 'asset-strip__group');
-    if (name) group.append(element('h3', 'asset-strip__group-title', name));
-    const list = element('ul', 'asset-strip__files');
-    for (const path of paths) {
-      const member = files.get(path);
-      const item = element('li');
-      const card = link('', path, 'asset-strip__link', currentPath);
-      if (asset && assetsByFile.get(path) !== asset) card.href += '?asset=' + encodeURIComponent(asset.id);
-      if (member.name !== member.filename) card.title = member.filename;
-      const art = element('span', 'asset-strip__art');
-      if (imageTypes.has(member.type)) {
-        const image = element('img');
-        image.src = assetURL(path);
-        image.alt = '';
-        image.loading = 'lazy';
-        art.append(image);
-      } else {
-        art.append(createIcon(icon));
-      }
-      const text = element('span', 'asset-strip__text');
-      text.append(
-        element('strong', 'asset-strip__name', member.name),
-        element('span', 'asset-strip__format', member.type.toUpperCase()),
-      );
-      card.append(art, text);
-      item.append(card);
-      list.append(item);
+  const group = element('div', 'asset-strip__group');
+  const list = element('ul', 'asset-strip__files');
+  for (const model of entries) {
+    const member = files.get(model.path);
+    if (!member) continue;
+    const item = element('li');
+    const card = link('', model.path, 'asset-strip__link', currentPath);
+    if (model.asset && assetsByFile.get(model.path) !== model.asset) {
+      card.href += '?asset=' + encodeURIComponent(model.asset.id);
     }
-    group.append(list);
-    groups.append(group);
+    if (model.name !== member.filename) card.title = member.filename;
+    const art = element('span', 'asset-strip__art');
+    art.append(createIcon(Box));
+    const text = element('span', 'asset-strip__text');
+    text.append(
+      element('strong', 'asset-strip__name', model.name),
+      element('span', 'asset-strip__format', member.type.toUpperCase()),
+    );
+    card.append(art, text);
+    item.append(card);
+    list.append(item);
   }
+  if (!list.childElementCount) return;
+  group.append(list);
+  groups.append(group);
   strip.append(groups);
   return strip;
 }
+
+let headingDownloadId = 0;
 
 function headingDownload(file) {
   const format = file.type.toUpperCase();
@@ -414,7 +446,7 @@ function headingDownload(file) {
   const tooltip = element('span', 'content-heading__download-tooltip');
   tooltip.setAttribute('role', 'tooltip');
   const description = element('span', 'content-heading__download-filename', file.filename);
-  description.id = `heading-download-${file.type}-filename`;
+  description.id = `heading-download-filename-${++headingDownloadId}`;
   link.setAttribute('aria-describedby', description.id);
   tooltip.append(element('strong', '', label), description);
   item.append(link, tooltip);
@@ -431,9 +463,19 @@ document.addEventListener('keydown', event => {
 });
 
 function showHeadingDownloads(file, asset) {
-  headingDownloads.append(element('span', 'content-heading__download-label', 'Download:'), headingDownload(file));
-  const editableSource = asset?.folder && asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend');
-  if (editableSource) headingDownloads.append(headingDownload(editableSource));
+  const selectedVariant = asset?.modelVariants?.find(variant => variant.paths.includes(file.path));
+  const assetModelPaths = selectedVariant?.paths || asset?.models || [];
+  const modelPaths = [...new Set([...assetModelPaths, ...(modelTypes.has(file.type) ? [file.path] : [])])];
+  const sourcePaths = [...new Set([...(asset?.sources || []).filter(path => files.get(path)?.type === 'blend'), ...(file.type === 'blend' ? [file.path] : [])])];
+  const sortModels = paths => paths.sort((first, second) => modelFormatPriority.indexOf(files.get(first)?.type)
+    - modelFormatPriority.indexOf(files.get(second)?.type));
+  const downloadPaths = [...sortModels(modelPaths), ...sourcePaths.filter(path => !modelPaths.includes(path))];
+  if (!downloadPaths.length) return;
+  headingDownloads.append(element('span', 'content-heading__download-label', 'Download:'));
+  for (const path of downloadPaths) {
+    const member = files.get(path);
+    if (member) headingDownloads.append(headingDownload(member));
+  }
   headingDownloads.hidden = false;
 }
 
@@ -450,7 +492,7 @@ function showFile(file, asset, route = {}) {
   const url = assetURL(file.path);
   const isModel = modelTypes.has(file.type);
   const hasHeadingDownload = isModel || file.type === 'blend';
-  if (hasHeadingDownload) showHeadingDownloads(file, isModel ? asset : undefined);
+  if (hasHeadingDownload) showHeadingDownloads(file, asset);
   const source = hasHeadingDownload ? null : createAssetDownload(url, file.filename, 'Download source', 'asset-source-link');
   const layout = isModel || asset ? element('div', 'model-inspector') : null;
   let railDetails;
@@ -620,7 +662,7 @@ function showMaterialInspectorView(file, asset, route) {
         if (ownerFile) selectedSlot = owner.slot;
       }
       if (ownerFile) {
-        if (mode === 'texture') showHeadingDownloads(ownerFile);
+        if (mode === 'texture') showHeadingDownloads(ownerFile, assetForModel(ownerFile.path));
         try {
           model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type);
           woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path);
@@ -649,12 +691,9 @@ function showMaterialInspectorView(file, asset, route) {
         texturePath: mode === 'texture' ? file.path : undefined,
         sourceHref: assetURL(file.path),
       });
-      const modelStrip = asset?.folder
-        ? inspectorStrip(file, asset, {
-          modelsOnly: true,
-          currentPath: selectedOwnerPath || file.path,
-        })
-        : undefined;
+      const stripPath = selectedOwnerPath || file.path;
+      const stripAsset = modelTypes.has(files.get(stripPath)?.type) ? assetForModel(stripPath) : asset;
+      const modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
       if (modelStrip) host.append(modelStrip);
       if (ownerLoadError) {
         const status = host.querySelector('.material-inspector__status');
@@ -688,9 +727,9 @@ function showMaterialInspectorView(file, asset, route) {
         actions.append(back);
       }
       host.replaceChildren(preview, actions);
-      const modelStrip = asset?.folder
-        ? inspectorStrip(file, asset, { modelsOnly: true, currentPath: targetPath })
-        : undefined;
+      const stripPath = targetPath || file.path;
+      const stripAsset = modelTypes.has(files.get(stripPath)?.type) ? assetForModel(stripPath) : asset;
+      const modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
       if (modelStrip) host.append(modelStrip);
     }
   })();
@@ -757,8 +796,13 @@ function render() {
     else showFile(file, asset, route);
     if (restoreStripFocus) {
       const selected = panel.querySelector('.asset-strip__link[aria-current]');
-      selected?.focus({ preventScroll: true });
-      selected?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (selected) {
+        selected.focus({ preventScroll: true });
+        selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } else {
+        title.setAttribute('tabindex', '-1');
+        title.focus({ preventScroll: true });
+      }
     }
   } else {
     showFolder(folders.get(current));
