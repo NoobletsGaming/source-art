@@ -436,6 +436,98 @@
   }
 }
 
+.concept-gallery {
+  margin-bottom: 24px;
+
+  &__stage {
+    display: grid;
+    min-height: 300px;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid $color-preview-border;
+    border-radius: 12px;
+    background: $color-preview;
+  }
+
+  &__image {
+    width: 100%;
+    height: min(65vh, 700px);
+    object-fit: contain;
+  }
+
+  &__arrow {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid $color-preview-stage-border;
+    border-radius: 50%;
+    background: $color-preview-stage-control;
+    color: $color-preview-stage-text;
+    cursor: pointer;
+
+    &:hover {
+      background: $color-preview-stage-control-hover;
+    }
+
+    &[hidden] {
+      visibility: hidden;
+    }
+
+    &--previous .icon {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__caption {
+    margin: 12px 0;
+    color: $color-details;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__strip {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px;
+  }
+
+  &__thumbnail {
+    width: 140px;
+    flex: none;
+    padding: 5px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: $color-surface;
+    color: $color-text;
+    cursor: pointer;
+    text-align: left;
+
+    &[aria-pressed='true'] {
+      border-color: $color-current;
+    }
+  }
+
+  &__thumbnail-image {
+    display: block;
+    width: 100%;
+    height: 80px;
+    border-radius: 4px;
+    background: $color-thumbnail;
+    object-fit: cover;
+  }
+
+  &__thumbnail-title {
+    display: block;
+    padding: 6px 2px 2px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+
 .asset-source-link {
   display: inline-block;
   margin-top: 18px;

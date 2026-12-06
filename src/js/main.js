@@ -387,7 +387,12 @@ function showFolder(folder) {
   }
   title.append(document.createTextNode(folder.name));
   details.textContent = count + ' ' + (count === 1 ? 'folder' : 'folders') + ' · ' + folder.files.length + ' files';
-  renderFolderContents();
+  if (folder.path.startsWith('concepts/') && folder.files.some(file => imageTypes.has(file.type))) {
+    folderControls.hidden = true;
+    showConceptGallery(folder);
+  } else {
+    renderFolderContents();
+  }
 }
 
 folderFilter.parentElement.prepend(createIcon(Search, 'folder-controls__filter-icon'));
@@ -412,6 +417,81 @@ function registerCleanup(callback) {
       previous?.();
     }
   };
+}
+
+function showConceptGallery(folder, initialFile) {
+  const images = folder.files.filter(file => imageTypes.has(file.type));
+  let selected = Math.max(0, images.indexOf(initialFile));
+  const gallery = element('section', 'concept-gallery');
+  gallery.setAttribute('aria-label', `${folder.name} image collection`);
+  const stage = element('div', 'concept-gallery__stage');
+  const image = element('img', 'concept-gallery__image');
+  const caption = element('p', 'concept-gallery__caption');
+  caption.setAttribute('aria-live', 'polite');
+  const download = createAssetDownload('', '', 'Download source', 'asset-source-link');
+  const previous = element('button', 'concept-gallery__arrow concept-gallery__arrow--previous');
+  const next = element('button', 'concept-gallery__arrow');
+  previous.type = next.type = 'button';
+  previous.setAttribute('aria-label', 'Previous image');
+  next.setAttribute('aria-label', 'Next image');
+  previous.append(createIcon(ChevronRight));
+  next.append(createIcon(ChevronRight));
+  stage.append(previous, image, next);
+  const strip = element('div', 'concept-gallery__strip');
+  strip.setAttribute('aria-label', 'Choose an image');
+  const thumbnails = images.map((file, index) => {
+    const button = element('button', 'concept-gallery__thumbnail');
+    button.type = 'button';
+    const preview = element('img', 'concept-gallery__thumbnail-image');
+    preview.src = assetURL(file.path);
+    preview.alt = '';
+    preview.loading = 'lazy';
+    button.append(preview, element('span', 'concept-gallery__thumbnail-title', file.name));
+    button.addEventListener('click', () => select(index));
+    strip.append(button);
+    return button;
+  });
+  function select(index) {
+    selected = (index + images.length) % images.length;
+    const file = images[selected];
+    image.src = assetURL(file.path);
+    image.alt = file.name;
+    download.href = assetURL(file.path);
+    download.download = file.filename;
+    if (initialFile) {
+      title.textContent = file.name;
+      details.textContent = [file.type.toUpperCase(), file.id, file.name !== file.filename ? file.filename : ''].filter(Boolean).join(' · ');
+    }
+    caption.textContent = `${file.name} · ${selected + 1} / ${images.length}`;
+    thumbnails.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
+    const thumbnail = thumbnails[selected];
+    if (thumbnail.offsetLeft < strip.scrollLeft) strip.scrollLeft = thumbnail.offsetLeft;
+    else if (thumbnail.offsetLeft + thumbnail.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = thumbnail.offsetLeft + thumbnail.offsetWidth - strip.clientWidth;
+    }
+  }
+  previous.addEventListener('click', () => select(selected - 1));
+  next.addEventListener('click', () => select(selected + 1));
+  const onKeydown = event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      select(selected + (event.key === 'ArrowRight' ? 1 : -1));
+    }
+  };
+  window.addEventListener('keydown', onKeydown);
+  registerCleanup(() => window.removeEventListener('keydown', onKeydown));
+  previous.hidden = next.hidden = images.length < 2;
+  gallery.append(stage, caption, strip, download);
+  panel.append(gallery);
+  const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
+  if (otherFiles.length || folder.folders.length) {
+    const list = element('div', 'file-list');
+    for (const child of folder.folders) list.append(folderRow(child));
+    for (const file of otherFiles) list.append(fileRow(file));
+    panel.append(list);
+  }
+  select(selected);
 }
 
 function initializeStripPreviews(strip) {
@@ -572,6 +652,11 @@ function showFile(file, asset, route = {}) {
     asset?.id || file.id,
     title.textContent !== file.filename ? file.filename : '',
   ].filter(Boolean).join(' · ');
+  const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
+  if (parent?.path.startsWith('concepts/') && imageTypes.has(file.type)) {
+    showConceptGallery(parent, file);
+    return;
+  }
   const url = assetURL(file.path);
   const isModel = modelTypes.has(file.type);
   const hasHeadingDownload = isModel || file.type === 'blend';
