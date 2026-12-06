@@ -194,3 +194,47 @@ test('removes a failed request so the same URL can retry', async () => {
   assert.equal(fetchCalls, 2);
   assert.equal(closeCalls, 1);
 });
+
+test('context close failure is reported without masking decoded peaks', async t => {
+  const peaks = new Float32Array(400).fill(0.5);
+  const closeError = new Error('context close failed');
+  const logged = [];
+  let closeCalls = 0;
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+  const loader = createWaveformLoader({
+    fetchAudio: async () => response(),
+    createAudioContext: () => contextFor(audioBuffer([peaks]), () => {
+      closeCalls += 1;
+      throw closeError;
+    }),
+  });
+
+  const decodedPeaks = await loader.loadWaveform(url);
+
+  assert.equal(decodedPeaks[0], 0.5);
+  assert.equal(closeCalls, 1);
+  assert.deepEqual(logged, [['Unable to close waveform audio context', closeError]]);
+});
+
+test('context close failure does not replace the original decode error', async t => {
+  const decodeError = new Error('audio decode failed');
+  const closeError = new Error('context close failed');
+  const logged = [];
+  let closeCalls = 0;
+  t.mock.method(console, 'error', (...args) => logged.push(args));
+  const loader = createWaveformLoader({
+    fetchAudio: async () => response(),
+    createAudioContext: () => ({
+      decodeAudioData: async () => { throw decodeError; },
+      close: async () => {
+        closeCalls += 1;
+        throw closeError;
+      },
+    }),
+  });
+
+  await assert.rejects(loader.loadWaveform(url), error => error === decodeError);
+
+  assert.equal(closeCalls, 1);
+  assert.deepEqual(logged, [['Unable to close waveform audio context', closeError]]);
+});

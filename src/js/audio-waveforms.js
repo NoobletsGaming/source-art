@@ -34,7 +34,13 @@ async function decodeWaveform(url, signal, fetchAudio, createAudioContext) {
   const audioContext = createAudioContext();
   let closePromise;
   const closeAudioContext = () => {
-    if (!closePromise) closePromise = Promise.resolve().then(() => audioContext.close());
+    if (!closePromise) {
+      closePromise = Promise.resolve()
+        .then(() => audioContext.close())
+        .catch(error => {
+          console.error('Unable to close waveform audio context', error);
+        });
+    }
     return closePromise;
   };
   const closeWhenAborted = () => {
