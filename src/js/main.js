@@ -362,17 +362,23 @@ function loadWaveform(url) {
   return waveformCache.get(url);
 }
 
-function audioRow(file) {
-  const row = element('div', 'file-row file-row--audio');
+function audioPlayer(file, display = 'row') {
+  const isCard = display === 'card';
+  const classPrefix = isCard ? 'audio-card' : 'file-row';
+  const row = element(isCard ? 'article' : 'div', isCard ? classPrefix : 'file-row file-row--audio');
   const audio = new Audio(assetURL(file.path));
   audio.preload = 'metadata';
-  const button = element('button', 'file-row__play');
+  const button = element('button', `${classPrefix}__play`);
   button.type = 'button';
   const updateButton = () => {
     const playing = !audio.paused && !audio.ended;
     button.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${file.name}`);
-    button.replaceChildren(createIcon(playing ? Pause : EighthNote, 'file-row__note'), createIcon(playing ? Pause : Play, 'file-row__play-icon'));
-    row.classList.toggle('file-row--playing', playing);
+    if (isCard) {
+      button.replaceChildren(createIcon(playing ? Pause : Play));
+    } else {
+      button.replaceChildren(createIcon(playing ? Pause : EighthNote, 'file-row__note'), createIcon(playing ? Pause : Play, 'file-row__play-icon'));
+    }
+    row.classList.toggle(isCard ? 'audio-card--playing' : 'file-row--playing', playing);
   };
   const startPlayback = () => {
     if (activeAudio && activeAudio !== audio) activeAudio.pause();
@@ -386,25 +392,25 @@ function audioRow(file) {
       startPlayback();
     }
   });
-  const text = element('span', 'file-row__text');
-  const heading = element('span', 'file-row__heading');
-  heading.append(element('strong', 'file-row__name', file.name));
+  const text = element('span', `${classPrefix}__text`);
+  const heading = element('span', isCard ? 'audio-card__heading' : 'file-row__heading');
+  heading.append(element(isCard ? 'h2' : 'strong', `${classPrefix}__name`, file.name));
   for (const tag of file.tags || []) {
     heading.append(createTag(tag, file.path.startsWith('audio/sfx/') ? soundTagKind(tag) : undefined));
   }
   text.append(heading);
-  if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
-  const duration = element('time', 'file-row__duration');
-  const download = element('a', 'file-row__download');
+  if (file.name !== file.filename) text.append(element('small', `${classPrefix}__filename`, file.filename));
+  const duration = element('time', `${classPrefix}__duration`);
+  const download = element('a', `${classPrefix}__download`);
   download.href = assetURL(file.path);
   download.download = file.filename;
   download.setAttribute('aria-label', `Download ${file.name}`);
   download.title = `Download ${file.filename}`;
   download.append(createIcon(Download));
-  const timeline = element('span', 'file-row__timeline');
-  const waveform = element('canvas', 'file-row__waveform');
+  const timeline = element('span', `${classPrefix}__timeline`);
+  const waveform = element('canvas', `${classPrefix}__waveform`);
   waveform.width = 400;
-  waveform.height = 28;
+  waveform.height = isCard ? 64 : 28;
   waveform.setAttribute('aria-hidden', 'true');
   let waveformLoaded = false;
   let waveformPeaks;
@@ -433,17 +439,20 @@ function audioRow(file) {
       drawWaveform();
     }).catch(() => { waveformLoaded = false; });
   };
-  row.addEventListener('pointerenter', showWaveform);
-  row.addEventListener('focusin', showWaveform);
-  row.addEventListener('pointerdown', showWaveform);
-  const seek = element('input', 'file-row__seek');
+  if (isCard) showWaveform();
+  else {
+    row.addEventListener('pointerenter', showWaveform);
+    row.addEventListener('focusin', showWaveform);
+    row.addEventListener('pointerdown', showWaveform);
+  }
+  const seek = element('input', `${classPrefix}__seek`);
   seek.type = 'range';
   seek.min = '0';
   seek.max = '0';
   seek.step = 'any';
   seek.value = '0';
   seek.disabled = true;
-  seek.setAttribute('aria-label', `Seek ${file.name}`);
+  seek.setAttribute('aria-label', `Seek within ${file.name}`);
   audio.addEventListener('loadedmetadata', () => {
     if (!Number.isFinite(audio.duration)) return;
     const milliseconds = Math.round(audio.duration * 1000);
@@ -482,8 +491,24 @@ function audioRow(file) {
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
   updateButton();
   timeline.append(waveform, seek);
-  row.append(button, text, duration, download, timeline);
+  if (isCard) {
+    const top = element('div', 'audio-card__top');
+    top.append(button, text);
+    const footer = element('div', 'audio-card__footer');
+    footer.append(duration, download);
+    row.append(top, timeline, footer);
+  } else {
+    row.append(button, text, duration, download, timeline);
+  }
   return row;
+}
+
+function audioRow(file) {
+  return audioPlayer(file);
+}
+
+function audioCard(file) {
+  return audioPlayer(file, 'card');
 }
 
 function fileRow(file) {
@@ -540,6 +565,21 @@ function renderFolderContents() {
     for (const folder of matchingFolders) list.append(folderRow(folder));
     for (const file of matchingFiles) list.append(fileRow(file));
     if (count) panel.append(list);
+    return;
+  }
+  if (currentFolder.path === 'audio/sfx') {
+    const audioFiles = matchingFiles.filter(file => audioTypes.has(file.type));
+    if (audioFiles.length) {
+      const cards = element('div', 'audio-grid');
+      for (const file of audioFiles) cards.append(audioCard(file));
+      panel.append(cards);
+    }
+    const otherFiles = matchingFiles.filter(file => !audioTypes.has(file.type));
+    if (otherFiles.length) {
+      const list = element('div', 'file-list');
+      for (const file of otherFiles) list.append(fileRow(file));
+      panel.append(list);
+    }
     return;
   }
   if (matchingFolders.length) {
