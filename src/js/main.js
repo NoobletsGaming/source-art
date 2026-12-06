@@ -171,6 +171,13 @@ function folderLink(name, path, current, activeFolderPath) {
 }
 
 function folderBranch(folder, current, activeFolderPath) {
+  const asset = assetsByFolder.get(folder.path);
+  if (folder.path.startsWith('characters/') && asset?.id === folder.path) {
+    const row = element('div', 'folder-tree__label folder-tree__label--entity');
+    const activePath = activeFolderPath.startsWith(folder.path + '/') ? folder.path : activeFolderPath;
+    row.append(folderLink(folder.name, folder.path, current, activePath));
+    return row;
+  }
   const branch = element('details', 'folder-tree__branch');
   branch.dataset.path = folder.path;
   const summary = element('summary', 'folder-tree__label');

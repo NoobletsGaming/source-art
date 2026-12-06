@@ -24,6 +24,10 @@
     &::-webkit-details-marker {
       display: none;
     }
+
+    &--entity {
+      padding-inline-start: 15px;
+    }
   }
 
   &__children {
