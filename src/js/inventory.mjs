@@ -1,5 +1,19 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { resolve, relative, join, dirname } from 'node:path';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { resolve, relative, join, dirname, basename, extname, isAbsolute, sep } from 'node:path';
+import { load as parseYaml } from 'js-yaml';
+
+const metadataFields = new Set(['title', 'icon', 'heading_image', 'cover_image', 'entries']);
+const entryFields = new Set(['title']);
+const icons = new Set([
+  'folder', 'trees', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items',
+  'flower', 'leaf', 'mountain',
+]);
+const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
+
+function isWithin(parent, child) {
+  const path = relative(parent, child);
+  return path !== '' && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
 
 export function assetInventory() {
   const id = 'virtual:asset-inventory';
@@ -7,11 +21,14 @@ export function assetInventory() {
   let root;
   async function inventory() {
     const paths = [];
+    const directories = [];
     async function walk(dir) {
       for (const entry of await readdir(dir, { withFileTypes: true })) {
         const path = join(dir, entry.name);
-        if (entry.isDirectory()) await walk(path);
-        else if (entry.isFile()) paths.push(path);
+        if (entry.isDirectory()) {
+          directories.push(path);
+          await walk(path);
+        } else if (entry.isFile()) paths.push(path);
       }
     }
     await walk(root);
@@ -20,6 +37,16 @@ export function assetInventory() {
       size: (await stat(path)).size,
     })));
     const byPath = new Map(records.map(record => [record.path, record]));
+
+    const children = new Map();
+    const addChild = path => {
+      const parent = dirname(path) === '.' ? '' : dirname(path).replaceAll('\\', '/');
+      if (!children.has(parent)) children.set(parent, new Set());
+      children.get(parent).add(path.slice(parent ? parent.length + 1 : 0).split('/')[0]);
+    };
+    for (const path of records.map(record => record.path)) addChild(path);
+    for (const path of directories.map(path => relative(root, path).replaceAll('\\', '/'))) addChild(path);
+
     for (const path of paths.filter(path => path.endsWith('.asset.json'))) {
       try {
         const metadata = JSON.parse(await readFile(path, 'utf8'));
@@ -35,14 +62,109 @@ export function assetInventory() {
         console.warn('Could not read asset metadata', path, error.message);
       }
     }
-    return records;
+
+    const folderMetadata = Object.create(null);
+    for (const path of paths.filter(path => basename(path) === 'metainfo.yaml')) {
+      const folder = dirname(path);
+      const folderPath = relative(root, folder).replaceAll('\\', '/');
+      const folderLabel = folderPath || '.';
+      let source;
+      try {
+        source = parseYaml(await readFile(path, 'utf8'));
+      } catch (error) {
+        console.warn(`Could not read collection metadata ${folderLabel}: ${error.message}`);
+        continue;
+      }
+      if (!source || typeof source !== 'object' || Array.isArray(source)) {
+        console.warn(`Ignoring collection metadata ${folderLabel}: expected a YAML mapping`);
+        continue;
+      }
+
+      const metadata = {};
+      for (const key of Object.keys(source)) {
+        if (!metadataFields.has(key)) console.warn(`Ignoring unknown collection metadata field ${key} in ${folderLabel}`);
+      }
+      if (source.title !== undefined) {
+        if (typeof source.title === 'string' && source.title.trim()) metadata.title = source.title.trim();
+        else console.warn(`Ignoring invalid title in collection metadata ${folderLabel}`);
+      }
+      if (source.icon !== undefined) {
+        if (typeof source.icon === 'string' && icons.has(source.icon)) metadata.icon = source.icon;
+        else console.warn(`Ignoring invalid icon in collection metadata ${folderLabel}`);
+      }
+
+      for (const field of ['heading_image', 'cover_image']) {
+        const value = source[field];
+        if (value === undefined) continue;
+        if (typeof value !== 'string' || !value.trim() || value.includes('\\') || isAbsolute(value)) {
+          console.warn(`Ignoring invalid ${field} in collection metadata ${folderLabel}`);
+          continue;
+        }
+        const image = resolve(folder, value);
+        if (!isWithin(folder, image) || !imageExtensions.has(extname(image).toLowerCase())) {
+          console.warn(`Ignoring invalid ${field} path in collection metadata ${folderLabel}`);
+          continue;
+        }
+        try {
+          const [imageStat, realFolder, realImage] = await Promise.all([stat(image), realpath(folder), realpath(image)]);
+          if (!imageStat.isFile() || !isWithin(realFolder, realImage)) {
+            console.warn(`Ignoring out-of-collection ${field} in collection metadata ${folderLabel}`);
+            continue;
+          }
+          const imagePath = relative(root, image).replaceAll('\\', '/');
+          if (!byPath.has(imagePath)) {
+            console.warn(`Ignoring missing ${field} in collection metadata ${folderLabel}`);
+            continue;
+          }
+          metadata[field] = imagePath;
+        } catch {
+          console.warn(`Ignoring missing ${field} in collection metadata ${folderLabel}`);
+        }
+      }
+
+      if (source.entries !== undefined) {
+        if (!source.entries || typeof source.entries !== 'object' || Array.isArray(source.entries)) {
+          console.warn(`Ignoring invalid entries in collection metadata ${folderLabel}`);
+        } else {
+          const entries = Object.create(null);
+          const childNames = children.get(folderPath) || new Set();
+          for (const [name, label] of Object.entries(source.entries)) {
+            if (!childNames.has(name)) {
+              console.warn(`Ignoring unknown collection entry ${name} in ${folderLabel}`);
+              continue;
+            }
+            const entry = typeof label === 'string' ? { title: label } : label;
+            if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+              console.warn(`Ignoring invalid collection entry ${name} in ${folderLabel}`);
+              continue;
+            }
+            const entryMetadata = {};
+            for (const key of Object.keys(entry)) {
+              if (!entryFields.has(key)) console.warn(`Ignoring unknown metadata field ${key} for ${name} in ${folderLabel}`);
+            }
+            if (entry.title !== undefined) {
+              if (typeof entry.title === 'string' && entry.title.trim()) entryMetadata.title = entry.title.trim();
+              else console.warn(`Ignoring invalid title for ${name} in collection metadata ${folderLabel}`);
+            }
+            if (Object.keys(entryMetadata).length) entries[name] = entryMetadata;
+          }
+          if (Object.keys(entries).length) metadata.entries = entries;
+        }
+      }
+      folderMetadata[folderPath] = metadata;
+    }
+
+    return { records, folderMetadata };
   }
   return {
     name: 'asset-inventory',
     configResolved(config) { root = resolve(config.root, 'resources'); },
     resolveId(source) { if (source === id) return resolved; },
     async load(source) {
-      if (source === resolved) return 'export default ' + JSON.stringify(await inventory());
+      if (source === resolved) {
+        const data = await inventory();
+        return `export const folderMetadata = ${JSON.stringify(data.folderMetadata)};\nexport default ${JSON.stringify(data.records)};`;
+      }
     },
     configureServer(server) {
       const refresh = path => {
@@ -51,7 +173,9 @@ export function assetInventory() {
         if (module) server.moduleGraph.invalidateModule(module);
         server.ws.send({ type: 'full-reload' });
       };
-      server.watcher.on('add', refresh).on('unlink', refresh);
+      server.watcher.on('add', refresh).on('unlink', refresh).on('change', path => {
+        if (basename(path) === 'metainfo.yaml' || path.endsWith('.asset.json')) refresh(path);
+      });
     },
   };
 }

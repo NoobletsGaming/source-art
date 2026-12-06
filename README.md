@@ -28,3 +28,5 @@ npm run dev
 Open the address Vite prints. Select a GLB or FBX to orbit the model, or open its editable master in Blender. To make a new model or refine one, start with the [authoring guide](AGENTS.md).
 
 Pushes to main rebuild the public browser. Its Woodland materials use a snapshot of the game exporter's manifest. Refresh `src/js/threejs/woodland-materials.json` when those recipes change. The original art snapshot came from game revision `a7a6e27`.
+
+Folder labels and cover artwork can be configured with [asset browser metadata](docs/asset-browser-metadata.md).

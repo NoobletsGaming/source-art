@@ -1,4 +1,4 @@
-import inventory from 'virtual:asset-inventory';
+import inventory, { folderMetadata } from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
 import {
   AudioLines,
@@ -6,8 +6,11 @@ import {
   createIcon,
   ChevronRight,
   Folder,
+  Flower2,
+  Leaf,
   Lightbulb,
   Menu,
+  Mountain,
   Package,
   Search,
   Trees,
@@ -67,6 +70,17 @@ for (const record of inventory) {
   files.set(record.path, file);
 }
 for (const folder of folders.values()) {
+  const parentPath = folder.path.split('/').slice(0, -1).join('/');
+  const parentEntry = folderMetadata[parentPath]?.entries?.[folder.path.split('/').at(-1)];
+  const metadata = { ...parentEntry, ...folderMetadata[folder.path] };
+  if (metadata.title) folder.name = metadata.title;
+  folder.metadata = metadata;
+  for (const file of folder.files) {
+    const title = folderMetadata[folder.path]?.entries?.[file.filename]?.title;
+    if (title) file.name = title;
+  }
+}
+for (const folder of folders.values()) {
   folder.folders.sort(order);
   folder.files.sort(order);
 }
@@ -87,7 +101,22 @@ const categoryIcons = {
   items: Package,
 };
 
+const metadataIcons = {
+  folder: Folder,
+  trees: Trees,
+  audio: AudioLines,
+  characters: UsersRound,
+  concepts: Lightbulb,
+  environment: Trees,
+  gear: BriefcaseBusiness,
+  items: Package,
+  flower: Flower2,
+  leaf: Leaf,
+  mountain: Mountain,
+};
+
 function folderIcon(folder) {
+  if (metadataIcons[folder.metadata?.icon]) return metadataIcons[folder.metadata.icon];
   const category = folder.path.split('/')[0];
   return !folder.path.includes('/') ? categoryIcons[category] || Folder : Folder;
 }
@@ -95,7 +124,7 @@ function folderIcon(folder) {
 function folderLink(name, path, current, activeFolderPath) {
   const anchor = link('', path, 'folder-tree__link', current);
   if (path === activeFolderPath) anchor.dataset.activeFolder = 'true';
-  anchor.append(createIcon(folderIcon({ path }), 'folder-tree__icon'), element('span', 'folder-tree__name', name));
+  anchor.append(createIcon(folderIcon(folders.get(path)), 'folder-tree__icon'), element('span', 'folder-tree__name', name));
   return anchor;
 }
 
@@ -123,7 +152,7 @@ function breadcrumbsFor(path) {
   parts.forEach((part, index) => {
     const partial = parts.slice(0, index + 1).join('/');
     breadcrumbs.append(element('span', 'breadcrumbs__separator', '/'));
-    const item = files.get(partial);
+    const item = files.get(partial) || folders.get(partial);
     breadcrumbs.append(link(item?.name || part, partial, '', path));
   });
 }
@@ -146,30 +175,13 @@ function fileCard(file) {
   return card;
 }
 
-// Prefer presentation images over raw material maps when illustrating folders.
-function folderArtwork(folder) {
-  const candidates = [];
-  function collect(current, depth) {
-    for (const file of current.files) {
-      if (!imageTypes.has(file.type)) continue;
-      if (/(^|\/)textures?\//i.test(file.path) || /^T_/i.test(file.filename)) continue;
-      if (!/(render|preview|beauty|turnaround|concept|in.game)/i.test(file.path)) continue;
-      candidates.push({ file, depth });
-    }
-    for (const child of current.folders) collect(child, depth + 1);
-  }
-  collect(folder, 0);
-  candidates.sort((a, b) => a.depth - b.depth || order(a.file, b.file));
-  return candidates[0]?.file;
-}
-
 function folderCard(folder) {
   const card = link('', folder.path, 'folder-card');
   const art = element('span', 'folder-card__art');
-  const image = folderArtwork(folder);
+  const image = folder.metadata?.cover_image;
   if (image) {
     const thumbnail = element('img', 'folder-card__image');
-    thumbnail.src = assetURL(image.path);
+    thumbnail.src = assetURL(image);
     thumbnail.alt = '';
     thumbnail.loading = 'lazy';
     art.append(thumbnail);
@@ -182,7 +194,14 @@ function folderCard(folder) {
 
 function showFolder(folder) {
   const count = folder.folders.length;
-  title.textContent = folder.name;
+  title.replaceChildren();
+  if (folder.metadata?.heading_image) {
+    const illustration = element('img', 'asset-title__illustration');
+    illustration.src = assetURL(folder.metadata.heading_image);
+    illustration.alt = '';
+    title.append(illustration);
+  }
+  title.append(document.createTextNode(folder.name));
   details.textContent = count + ' ' + (count === 1 ? 'folder' : 'folders') + ' · ' + folder.files.length + ' files';
   if (count) {
     const list = element('div', 'folder-list');

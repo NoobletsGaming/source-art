@@ -1,0 +1,33 @@
+# Asset browser metadata
+
+A collection can include an optional `metainfo.yaml` in its folder. It remains
+visible in the asset browser and does not change resource paths or asset IDs.
+
+```yaml
+title: Woodland
+icon: trees
+cover_image: root/ValleyRoot_Preview.png
+heading_image: illustrations/sprig.png
+entries:
+  clover_bank:
+    title: Clover Bank
+  export-layout.json:
+    title: Export Layout
+```
+
+`title` labels the collection; `icon` chooses a browser icon. `cover_image`
+selects the image shown on this folder's card in its parent, while
+`heading_image` optionally decorates the folder heading. Image paths are
+relative to the metadata file and must name an image inside the collection.
+A cover can reference a descendant, so the artwork stays with its asset.
+
+`entries` uses exact immediate child names and can supply a `title` for a
+file or folder. A child folder's own title takes precedence over its parent's
+entry; a file's explicit entry title takes precedence over an asset-record
+name. Filenames and URLs do not change. Missing metadata falls back to existing
+names and icons. Folders without a valid cover use their icon on the shared
+folder cover.
+
+Available icons: `folder`, `trees`, `audio`, `characters`, `concepts`,
+`environment`, `gear`, `items`, `flower`, `leaf`, and `mountain`. Invalid
+metadata is reported in the Vite console and the browser uses its fallbacks.
