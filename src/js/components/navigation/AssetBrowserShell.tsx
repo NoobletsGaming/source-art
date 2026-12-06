@@ -32,7 +32,7 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
   const drawerOpener = useRef<HTMLButtonElement | null>(null);
   const searchOpener = useRef<HTMLElement | null>(null);
   const restoreDrawerFocus = useRef(false);
-  const restoreRouteFocus = useRef(false);
+  const routeFocusTarget = useRef<string | null>(null);
   const drawerOpenRef = useRef(false);
   drawerOpenRef.current = drawerOpen;
 
@@ -48,8 +48,10 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
   }, [drawerOpen]);
 
   useLayoutEffect(() => {
-    if (!restoreRouteFocus.current) return;
-    restoreRouteFocus.current = false;
+    const expectedHash = routeFocusTarget.current;
+    if (!expectedHash) return;
+    routeFocusTarget.current = null;
+    if (expectedHash !== window.location.hash) return;
     const selected = content.current?.querySelector<HTMLAnchorElement>(
       '[data-viewer-root] [data-route-focus="related-model"][aria-current="location"]',
     );
@@ -77,9 +79,33 @@ export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBr
   }, []);
 
   useEffect(() => {
+    const captureRouteFocusIntent = (event: MouseEvent) => {
+      routeFocusTarget.current = null;
+      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey
+          || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest<HTMLAnchorElement>('[data-route-focus="related-model"]');
+      if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+
+      const current = new URL(window.location.href);
+      const destination = new URL(link.href, current);
+      if (destination.origin !== current.origin || destination.pathname !== current.pathname
+          || destination.search !== current.search || destination.hash === current.hash) return;
+
+      routeFocusTarget.current = destination.hash;
+      queueMicrotask(() => {
+        if (event.defaultPrevented && routeFocusTarget.current === destination.hash) {
+          routeFocusTarget.current = null;
+        }
+      });
+    };
+    document.addEventListener('click', captureRouteFocusIntent, true);
+    return () => document.removeEventListener('click', captureRouteFocusIntent, true);
+  }, []);
+
+  useEffect(() => {
     const closeOnHashChange = () => {
-      restoreRouteFocus.current = document.activeElement instanceof HTMLElement
-        && document.activeElement.matches('[data-route-focus="related-model"]');
       if (!drawerOpenRef.current) return;
       restoreDrawerFocus.current = false;
       drawerOpenRef.current = false;
