@@ -129,7 +129,7 @@
     display: flex;
     min-height: 0;
     flex-direction: column;
-    padding: 14px 12px 12px;
+    padding: 14px 12px 12px 0;
     overflow: hidden;
     background: $color-sidebar;
     border-inline-end: 1px solid $color-sidebar-border;
@@ -237,7 +237,7 @@
       left: 0;
       width: min(22rem, calc(100vw - 48px));
       height: auto;
-      padding: 12px;
+      padding: 12px 12px 12px 0;
       border: 0;
       box-shadow: 8px 0 24px #10191340;
       transform: translateX(-105%);
@@ -256,6 +256,7 @@
       align-items: center;
       justify-content: space-between;
       margin: 0 0 8px;
+      padding-inline-start: 12px;
 
       h2 {
         margin: 0;
