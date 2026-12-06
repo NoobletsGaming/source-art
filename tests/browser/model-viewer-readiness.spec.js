@@ -19,6 +19,7 @@ async function installModelFixture(page) {
     contentType: 'text/javascript',
     body: `
       export function showModel(host, options) {
+        window.__viewerMountCount = (window.__viewerMountCount || 0) + 1;
         window.__viewerHost = host;
         window.__viewerOptions = options;
         return () => {};
@@ -40,6 +41,42 @@ test('React keeps the model loader visible until the viewer reports readiness', 
   await expect(loading).toBeVisible();
   await page.evaluate(() => window.__viewerOptions.onSettled({ status: 'ready' }));
   await expect(loading).toHaveCount(0);
+});
+
+test('slot selection updates the route without remounting and Back returns to the folder', async ({ page }) => {
+  const folderPath = modelPath.split('/').slice(0, -1).join('/');
+  const folderHash = `#${encodeURIComponent(folderPath)}`;
+  const modelHash = `#${encodeURIComponent(modelPath)}`;
+  await installModelFixture(page);
+  await page.goto(`/?keep=preserved${folderHash}`);
+
+  const modelLink = page.locator(`a[href="${modelHash}"]`);
+  await expect(modelLink).toBeVisible();
+  await modelLink.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(modelHash);
+  await expect.poll(() => page.evaluate(() => window.__viewerMountCount || 0)).toBe(1);
+  await page.evaluate(() => window.__viewerOptions.onSettled({ status: 'ready' }));
+  await page.evaluate(() => {
+    window.__savedSelectSlot = window.__viewerOptions.onSelectSlot;
+    window.__viewerOptions.onSelectSlot('slot:first-material');
+  });
+
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(`${modelHash}?slot=slot%3Afirst-material`);
+  await page.evaluate(() => window.__viewerOptions.onSelectSlot('slot:second-material'));
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(`${modelHash}?slot=slot%3Asecond-material`);
+  await expect.poll(() => page.evaluate(() => ({
+    mounts: window.__viewerMountCount,
+    sameHost: window.__viewerHost === document.querySelector('.workspace__viewer-content'),
+    search: window.location.search,
+  }))).toEqual({ mounts: 1, sameHost: true, search: '?keep=preserved' });
+
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(folderHash);
+  await page.evaluate(() => window.__savedSelectSlot('slot:stale-material'));
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe(folderHash);
+  await expect(page.locator('[data-viewer-root]')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.location.search)).toBe('?keep=preserved');
 });
 
 test('viewer failure ends React loading while leaving one in-stage failure status', async ({ page }) => {

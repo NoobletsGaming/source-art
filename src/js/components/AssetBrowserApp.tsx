@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { stopActiveAudio } from './audio/audio-playback';
-import { resolveAssetRoute, resolveAssetRouteContext, serializeAssetRouteHash } from '../asset-route';
+import { replaceAssetRouteParam, resolveAssetRoute, resolveAssetRouteContext, serializeAssetRouteHash } from '../asset-route';
 import type { ResolvedAssetRoute } from '../asset-route';
 import type { AssetIndex } from '../domain/asset-index';
 import { ensureRouteControllerScope } from '../route-lifecycle';
@@ -26,6 +26,7 @@ export interface AssetBrowserAppProps {
 
 export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
   const routeController = useRef<RouteControllerScope | null>(null);
+  const ownedRouteHash = useRef(window.location.hash);
   const [routeState, setRouteState] = useState<RouteState>(() => {
     const scope = ensureRouteControllerScope(null, assetIndex);
     routeController.current = scope;
@@ -52,7 +53,9 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
     const currentScope = routeController.current;
     let ownedScope = currentScope;
     const refreshRoute = (stopAudio = false) => {
-      const nextRoute = resolveAssetRoute(window.location.hash, assetIndex, resolveWardrobePath);
+      const currentHash = window.location.hash;
+      const nextRoute = resolveAssetRoute(currentHash, assetIndex, resolveWardrobePath);
+      ownedRouteHash.current = currentHash;
       if (stopAudio) {
         stopActiveAudio();
         ownedScope?.controller.abort();
@@ -77,6 +80,26 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
   }, [assetIndex]);
 
   const href = useCallback((path: string) => serializeAssetRouteHash({ path }), []);
+  const onSelectSlot = useCallback((slotId: string) => {
+    if (
+      signal.aborted
+      || routeController.current?.controller.signal !== signal
+      || window.location.hash !== ownedRouteHash.current
+    ) return;
+
+    const hash = replaceAssetRouteParam(window.location.hash, 'slot', slotId);
+    const nextRoute = resolveAssetRoute(hash, assetIndex, resolveWardrobePath);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${window.location.search}${hash}`,
+    );
+    ownedRouteHash.current = window.location.hash;
+    setRouteState(previous => {
+      if (previous.revision !== revision || previous.signal !== signal || signal.aborted) return previous;
+      return { ...previous, route: nextRoute };
+    });
+  }, [assetIndex, revision, signal]);
   const routePage: ReactElement = (() => {
     switch (targets.kind) {
       case 'folder':
@@ -96,6 +119,7 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
           route={route}
           index={assetIndex}
           routeSignal={signal}
+          onSelectSlot={onSelectSlot}
         />;
       case 'gallery':
         return <GalleryRoute

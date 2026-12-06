@@ -13,7 +13,9 @@ export interface AssetDetailProps {
   routeSignal: AbortSignal;
 }
 
-export type StandardAssetDetailProps = AssetDetailProps;
+export interface StandardAssetDetailProps extends AssetDetailProps {
+  onSelectSlot?: (slotId: string) => void;
+}
 
 export interface InspectorAssetDetailProps extends AssetDetailProps {
   inspectorMode: AssetView;

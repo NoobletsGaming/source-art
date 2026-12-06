@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { audioTypes, imageTypes, modelTypes, textureTypes, videoTypes } from '../../domain/asset-index';
-import { replaceAssetRouteParam } from '../../asset-route';
 import { assetURL } from '../../asset-url.js';
 import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { RelatedModelStrip } from './RelatedModelStrip';
@@ -79,9 +78,11 @@ export function StandardAssetDetail({
   route,
   index,
   routeSignal,
+  onSelectSlot,
 }: StandardAssetDetailProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const railDetailsRef = useRef<HTMLDivElement>(null);
+  const initialSlot = useRef(route.slot);
   const [dimensions, setDimensions] = useState('');
   const [viewerMountLoading, setViewerMountLoading] = useState(true);
   const [viewerMountError, setViewerMountError] = useState('');
@@ -128,14 +129,12 @@ export function StandardAssetDetail({
           type: file.type,
           path: file.path,
           inspector: railDetails,
-          slot: route.slot,
+          slot: initialSlot.current,
           materialHref,
           textureHref,
           signal: scope.signal,
-          onSelectSlot: (slotId: string) => {
-            if (!scope.isActive()) return;
-            const hash = replaceAssetRouteParam(location.hash, 'slot', slotId);
-            history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
+          onSelectSlot: slotId => {
+            if (scope.isActive()) onSelectSlot?.(slotId);
           },
           // The viewer renders any failure; React ends loading on either outcome.
           onSettled: settleViewerLoading,
@@ -152,7 +151,7 @@ export function StandardAssetDetail({
     });
 
     return scope.dispose;
-  }, [asset, file.path, file.type, isModel, route.slot, routeSignal]);
+  }, [asset, file.path, file.type, isModel, onSelectSlot, routeSignal]);
 
   if (hasLayout) {
     return (
