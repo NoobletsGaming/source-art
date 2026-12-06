@@ -1,8 +1,5 @@
 {
   "coordinates": "Godot Y-up, meters; bounds are local to the GLB scene.",
-  "unreal_reference": [
-    "UnrealExtract/Metadata/unreal_asset_metadata.json"
-  ],
   "ground_reference": {
     "moss_ground": {
       "repeat_m": 1.9435,
