@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { assetURL } from '../../asset-url.js';
+import { isSoundEffectsRoot } from '../../domain/collection-paths';
 import { stopActiveAudio } from '../audio/audio-playback';
 import { soundTagKind } from '../audio/audio-tags';
 import type { BrowserFolder } from '../../domain/asset-index';
@@ -34,7 +35,7 @@ export function FolderRoute({ folder, href, view, onViewChange }: FolderRoutePro
         <TagFilter
           labels={folder.files.flatMap(file => file.tags || [])}
           selectedTags={selectedTags}
-          getKind={folder.path === 'audio/sfx' ? soundTagKind : undefined}
+          getKind={isSoundEffectsRoot(folder.path) ? soundTagKind : undefined}
           onChange={setSelectedTags}
         />
       </div>

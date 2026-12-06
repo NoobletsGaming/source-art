@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatAudioDuration } from './audio-duration.js';
 import type { BrowserFile } from '../../domain/asset-index';
+import { isSoundEffectsDescendant } from '../../domain/collection-paths';
 import { claimActiveAudio, ownsActiveAudio, releaseAudio } from './audio-playback';
 import { soundTagKind } from './audio-tags';
 import { LucideIcon } from '../LucideIcon';
@@ -25,7 +26,7 @@ export interface AudioPlayerProps {
 
 export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
   const isCard = display === 'card';
-  const isSoundEffect = file.path.startsWith('audio/sfx/');
+  const isSoundEffect = isSoundEffectsDescendant(file.path);
   const classPrefix = isCard ? 'audio-card' : 'file-row';
   const rowClass = isCard
     ? `audio-card${isSoundEffect ? ' audio-card--sfx' : ''}`

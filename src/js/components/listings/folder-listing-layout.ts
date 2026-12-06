@@ -1,4 +1,5 @@
 import { audioTypes, imageTypes } from '../../domain/asset-index.ts';
+import { isSoundEffectsRoot } from '../../domain/collection-paths.ts';
 import type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
 import { getFilteredFolderItems } from './folder-listing-models.ts';
 import type { FolderView } from '../FolderControls';
@@ -49,7 +50,7 @@ export function planFolderListing(
       layout: 'list',
       count,
       hasFilter,
-      soundEffects: folder.path === 'audio/sfx',
+      soundEffects: isSoundEffectsRoot(folder.path),
       sections: sectionsOf(
         { type: 'folders', items: folders },
         { type: 'files', items: files },
@@ -57,7 +58,7 @@ export function planFolderListing(
     };
   }
 
-  if (folder.path === 'audio/sfx') {
+  if (isSoundEffectsRoot(folder.path)) {
     const audioFiles = files.filter(file => audioTypes.has(file.type));
     const otherFiles = files.filter(file => !audioTypes.has(file.type));
     return {

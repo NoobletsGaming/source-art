@@ -1,4 +1,5 @@
 import type { BrowserFolder } from '../../domain/asset-index';
+import { isConceptsDescendant } from '../../domain/collection-paths';
 import { getFolderIcon } from '../folder-icons';
 import { LucideIcon } from '../LucideIcon';
 import { FolderContactSheet } from './FolderCard';
@@ -10,7 +11,7 @@ export interface FolderRowProps {
   assetURL: (path: string) => string;
 }
 export function FolderRow({ folder, href, assetURL }: FolderRowProps) {
-  if (folder.path.startsWith('concepts/')) {
+  if (isConceptsDescendant(folder.path)) {
     return <FolderContactSheet folder={folder} href={href} assetURL={assetURL} />;
   }
 

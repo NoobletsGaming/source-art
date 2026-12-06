@@ -1,4 +1,5 @@
 import { imageTypes, modelTypes, textureTypes } from './domain/asset-index.ts';
+import { isConceptsDescendant } from './domain/collection-paths.ts';
 import type { AssetIndex, BrowserFile, BrowserFolder } from './domain/asset-index.ts';
 import type { StructuredAsset } from './inventory-types.ts';
 
@@ -159,14 +160,15 @@ export function resolveAssetRouteTargets(
   const requestedParentFolder = parentPath === undefined ? undefined : index.folders.get(parentPath);
   const initialGalleryFile = requestedFile
     && !inspectorMode
-    && requestedParentFolder?.path.startsWith('concepts/')
+    && requestedParentFolder
+    && isConceptsDescendant(requestedParentFolder.path)
     && imageTypes.has(requestedFile.type)
     ? requestedFile
     : undefined;
   const currentFolderRoute = !requestedFile ? index.folders.get(path) : undefined;
   const galleryFolder = initialGalleryFile
     ? requestedParentFolder
-    : !detailFile && currentFolderRoute?.path.startsWith('concepts/')
+    : !detailFile && currentFolderRoute && isConceptsDescendant(currentFolderRoute.path)
       && currentFolderRoute.files.some(candidate => imageTypes.has(candidate.type))
       ? currentFolderRoute
       : undefined;

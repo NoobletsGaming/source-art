@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { imageTypes } from '../../domain/asset-index';
+import { isConceptsDescendant } from '../../domain/collection-paths';
 import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 import { getFolderIcon } from '../folder-icons';
 import { LucideIcon } from '../LucideIcon';
@@ -25,7 +26,7 @@ function FolderCardPresentation({
   assetURL,
   contactSheet,
 }: FolderCardPresentationProps) {
-  const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
+  const conceptFiles = isConceptsDescendant(folder.path) ? collectFolderFiles(folder) : [];
   const previews: BrowserFile[] = conceptFiles.filter(file => imageTypes.has(file.type)).slice(0, 3);
   const coverImage = folder.metadata?.cover_image;
   const hasPreviews = previews.length > 0;

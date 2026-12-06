@@ -9,6 +9,7 @@ import { Breadcrumbs } from '../components/navigation/Breadcrumbs';
 import { FolderTree } from '../components/navigation/FolderTree';
 import { TagFilter } from '../components/shared/TagFilter';
 import { soundTagKind } from '../components/audio/audio-tags';
+import { isSoundEffectsRoot } from '../domain/collection-paths';
 import {
   fixtureAssetURL,
   fixtureFiles,
@@ -133,7 +134,7 @@ function FixtureRouteControls({
         <TagFilter
           labels={currentFolder.files.flatMap(file => file.tags || [])}
           selectedTags={selectedTags}
-          getKind={currentFolder.path === 'audio/sfx' ? soundTagKind : undefined}
+          getKind={isSoundEffectsRoot(currentFolder.path) ? soundTagKind : undefined}
           onChange={setSelectedTags}
         />
       </div>
