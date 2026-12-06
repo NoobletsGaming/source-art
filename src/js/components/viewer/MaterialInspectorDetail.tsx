@@ -78,11 +78,8 @@ export function MaterialInspectorDetail({
       inspectorCleanup = undefined;
       cleanup?.();
     };
-    const disposeWorkspace = () => {
-      releaseInspector();
-      releaseModel();
-    };
-    scope.registerCleanup(disposeWorkspace);
+    scope.registerCleanup(releaseModel);
+    scope.registerCleanup(releaseInspector);
 
     const resolveOwnerPath = (ownerModelPath?: string) => ownerModelPath || selectedOwnerPath || file.path;
     const inspectorHref = (view: 'material' | undefined, slotId?: string, ownerModelPath?: string) => {
@@ -112,7 +109,7 @@ export function MaterialInspectorDetail({
       if (!scope.isActive()) return;
       setLoading(false);
       setErrorMessage(`${mode === 'material' ? 'Material preview failed.' : 'Texture inspector failed.'} ${error instanceof Error ? error.message : String(error)}`);
-      disposeWorkspace();
+      scope.dispose();
     };
 
     void (async () => {

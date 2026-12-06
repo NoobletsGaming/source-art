@@ -255,3 +255,54 @@ test('texture inspector rejects an unlisted owner when the requested slot map do
   expect(await page.evaluate(() => window.__disposedOwners)).toEqual(['runtime-owner']);
   await expect(page.getByRole('link', { name: 'Download GLB model' })).toHaveCount(0);
 });
+
+test('inspector cleanup failure still releases its loaded model', async ({ page }) => {
+  const firstAsset = {
+    id: 'teardown-model-a',
+    name: 'Teardown Model A',
+    family: 'teardown-models',
+    folder: rootFolder,
+    models: [firstModel],
+    modelVariants: [{ name: 'Root Arch A', paths: [firstModel] }],
+  };
+  const secondAsset = {
+    id: 'teardown-model-b',
+    name: 'Teardown Model B',
+    family: 'teardown-models',
+    folder: rootFolder,
+    models: [secondModel],
+    modelVariants: [{ name: 'Root Arch B', paths: [secondModel] }],
+  };
+  await interceptInventory(page, [firstAsset, secondAsset]);
+  await interceptPreviewModules(page);
+  await interceptModule(page, '/src/js/threejs/model-loading.js', `
+    export async function loadModel() { return { marker: 'inspector-model' }; }
+    export function disposeModel(model) {
+      window.__disposedInspectorModels = [...(window.__disposedInspectorModels || []), model.marker];
+    }
+  `);
+  await interceptModule(page, '/src/js/threejs/woodland-materials.js', `
+    export function applyWoodlandMaterials() {}
+    export function getMaterialSlots() { return []; }
+    export function getTextureOwners() { return []; }
+  `);
+  await interceptModule(page, '/src/js/threejs/material-inspector.js', `
+    export function showMaterialInspector(host) {
+      window.__inspectorMounted = true;
+      host.textContent = 'Inspector mounted';
+      return () => {
+        window.__inspectorCleanupCalls = (window.__inspectorCleanupCalls || 0) + 1;
+        throw new Error('simulated inspector cleanup failure');
+      };
+    }
+  `);
+
+  await page.goto(`/${hashFor(firstModel, { asset: firstAsset.id, view: 'material' })}`);
+  await expect.poll(() => page.evaluate(() => window.__inspectorMounted || false)).toBe(true);
+  await page.evaluate(hash => { window.location.hash = hash; }, hashFor(secondModel, {}));
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(secondAsset.name);
+  await expect.poll(() => page.evaluate(() => window.__disposedInspectorModels?.length || 0)).toBe(1);
+  expect(await page.evaluate(() => window.__inspectorCleanupCalls)).toBe(1);
+  expect(await page.evaluate(() => window.__disposedInspectorModels)).toEqual(['inspector-model']);
+});
