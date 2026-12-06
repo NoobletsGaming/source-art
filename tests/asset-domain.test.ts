@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssetIndex, extensionOf, isHiddenAssetPath } from '../src/js/domain/asset-index.ts';
+import { createAssetIndex, extensionOf, imageTypes, isHiddenAssetPath, textureTypes } from '../src/js/domain/asset-index.ts';
 import {
   parseAssetRouteHash,
   replaceAssetRouteParam,
@@ -19,6 +19,7 @@ const records: AssetInventoryRecord[] = [
   { path: 'asset/shared.png', size: 11 },
   { path: 'asset/source.blend', size: 13 },
   { path: 'concepts/mood/rose.png', size: 17 },
+  { path: 'concepts/mood/diagram.svg', size: 18 },
   { path: 'concepts/mood/readme.md', size: 19 },
 ];
 
@@ -143,6 +144,14 @@ test('route resolution preserves direct gallery and inspector precedence', () =>
   const invalidInspectorMode = resolveAssetRoute('#concepts%2Fmood%2Frose.png?view=material', index);
   assert.equal(resolveAssetRouteTargets(invalidInspectorMode, index).kind, 'gallery');
   assert.equal(Object.hasOwn(textureInspectorTargets, 'galleryFolder'), false);
+
+  assert.equal(imageTypes.has('svg'), true);
+  assert.equal(textureTypes.has('svg'), false);
+  const svgImage = resolveAssetRoute('#concepts%2Fmood%2Fdiagram.svg', index);
+  assert.equal(resolveAssetRouteTargets(svgImage, index).kind, 'gallery');
+  const svgTextureRequest = resolveAssetRoute('#concepts%2Fmood%2Fdiagram.svg?view=texture', index);
+  assert.equal(svgTextureRequest.view, undefined);
+  assert.equal(resolveAssetRouteTargets(svgTextureRequest, index).kind, 'gallery');
 
   const folderRoute = resolveAssetRoute('#asset', index);
   const folderTargets = resolveAssetRouteTargets(folderRoute, index);

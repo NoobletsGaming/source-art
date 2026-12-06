@@ -1,6 +1,12 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { resolve, relative, join, dirname, basename, extname, isAbsolute, sep } from 'node:path';
 import { load as parseYaml } from 'js-yaml';
+import {
+  imageExtensions,
+  modelExtensions,
+  modelTypes,
+  textureExtensions,
+} from './domain/asset-formats.js';
 
 const metadataFields = new Set(['title', 'icon', 'heading_image', 'cover_image', 'entries', 'hidden']);
 const entryFields = new Set(['title', 'description', 'tags']);
@@ -8,8 +14,7 @@ const icons = new Set([
   'folder', 'trees', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items',
   'flower', 'leaf', 'mountain', 'map', 'square-menu', 'dice-6',
 ]);
-const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
-const modelExtensions = new Set(['.fbx', '.glb', '.gltf', '.obj']);
+const modelSuffixPattern = new RegExp(`^(.*)_(${[...modelTypes].join('|')})$`, 'i');
 
 export function isCollectionMetadata(path) {
   return /^metainfo\.ya?ml$/.test(basename(path));
@@ -42,14 +47,13 @@ async function discoverResourceFiles(root) {
 }
 
 function groupModelVariants(assetName, previewModels, modelVariants) {
-  const formatKeys = new Set(modelExtensions);
-  const variantsAreFormats = modelVariants.every(model => formatKeys.has(`.${model.key.toLowerCase()}`));
+  const variantsAreFormats = modelVariants.every(model => modelTypes.has(model.key.toLowerCase()));
   if (variantsAreFormats) return [{ name: assetName, paths: previewModels }];
 
   const entriesByKey = new Map(modelVariants.map(model => [model.key, model]));
   const groups = new Map();
   for (const model of modelVariants) {
-    const suffix = model.key.match(/^(.*)_(glb|gltf|fbx|obj)$/i);
+    const suffix = model.key.match(modelSuffixPattern);
     const base = suffix && entriesByKey.get(suffix[1]);
     const format = suffix && `.${suffix[2].toLowerCase()}`;
     const baseKey = suffix && base && extname(base.path).toLowerCase() !== format
@@ -123,7 +127,7 @@ async function readAssetRecords(root, paths, directories) {
           models: previewModels,
           modelVariants: groupedModelVariants,
           textures: filePaths(metadata.contents.textures)
-            .filter(texture => imageExtensions.has(extname(texture).toLowerCase())),
+            .filter(texture => textureExtensions.has(extname(texture).toLowerCase())),
           sources: filePaths(metadata.contents.sources),
         });
       }
@@ -273,7 +277,7 @@ function addCharacterFallbackAssets(children, records, folderMetadata, structure
       folder: folderPath,
       models,
       modelVariants: [...variants.values()].map(paths => ({ name, paths })),
-      textures: members.filter(record => imageExtensions.has(extname(record.path).toLowerCase())).map(record => record.path),
+      textures: members.filter(record => textureExtensions.has(extname(record.path).toLowerCase())).map(record => record.path),
       sources: members.filter(record => extname(record.path).toLowerCase() === '.blend').map(record => record.path),
     });
   }

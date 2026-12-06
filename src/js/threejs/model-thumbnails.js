@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { assetURL } from '../asset-url.js';
+import { modelTypes } from '../domain/asset-formats.js';
 import { disposeModel, loadModel } from './model-loading.js';
 import { applyWoodlandMaterials } from './woodland-materials.js';
 
-const supportedTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
 const thumbnailSize = 112;
 const thumbnailDirection = new THREE.Vector3(1, 0.58, 1.35).normalize();
 
@@ -194,7 +194,7 @@ export function mountRelatedModelPreviews(strip) {
       queued.add(observation.target);
       observer.unobserve(observation.target);
       const { modelPreviewPath: path, modelPreviewType: type } = observation.target.dataset;
-      if (path && supportedTypes.has(type)) queueThumbnail(observation.target, path, type, controller.signal, isActive);
+      if (path && modelTypes.has(type)) queueThumbnail(observation.target, path, type, controller.signal, isActive);
     }
   }, { rootMargin: '100px 160px', threshold: 0.01 });
   arts.forEach(art => observer.observe(art));

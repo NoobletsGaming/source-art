@@ -37,11 +37,9 @@ export interface AssetIndex {
   assetsByFolder: Map<string, StructuredAsset>;
 }
 
-export const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif']);
 export const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
-export const modelTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
-export const textureTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
 export const videoTypes = new Set(['mp4', 'webm']);
+export { imageTypes, modelTypes, textureTypes } from './asset-formats.js';
 
 export function extensionOf(path: string): string {
   const filename = path.split(/[\\/]/).at(-1) || '';

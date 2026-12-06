@@ -17,12 +17,13 @@ test('collection metadata validates artwork and omits metadata from the inventor
   const resources = join(root, 'resources');
   await mkdir(join(resources, 'woodland', 'root'), { recursive: true });
   await writeFile(join(resources, 'woodland', 'root', 'cover.png'), 'image');
+  await writeFile(join(resources, 'woodland', 'root', 'cover.svg'), '<svg/>');
   await writeFile(join(resources, 'outside.png'), 'image');
   await writeFile(join(resources, '.DS_Store'), 'Finder metadata');
   await writeFile(join(resources, 'woodland', 'root', '.DS_Store'), 'Finder metadata');
   await writeFile(join(resources, 'woodland', 'metainfo.yaml'), [
     'title: Woodland',
-    'cover_image: root/cover.png',
+    'cover_image: root/cover.svg',
     'heading_image: ../outside.png',
     'entries:',
     '  root:',
@@ -44,7 +45,7 @@ test('collection metadata validates artwork and omits metadata from the inventor
     const data = await loadInventory(plugin);
     const parent = data.folderMetadata.woodland;
     const child = data.folderMetadata['woodland/root'];
-    assert.equal(parent.cover_image, 'woodland/root/cover.png');
+    assert.equal(parent.cover_image, 'woodland/root/cover.svg');
     assert.deepEqual(parent.entries.root.tags, ['Movement', 'Playful']);
     assert.equal(parent.heading_image, undefined);
     assert.equal(child.icon, undefined);
@@ -82,6 +83,7 @@ test('structured asset contents resolve existing members without changing file p
     await writeFile(join(resources, 'roots', 'exports', 'Root Walk Shell.fbx'), '');
     await writeFile(join(resources, 'roots', 'exports', 'Root Walk Shell.glb'), '');
     await writeFile(join(resources, 'arch', 'Petals.png'), '');
+    await writeFile(join(resources, 'arch', 'Sketch.svg'), '<svg/>');
     await writeFile(join(resources, 'Shared Master.blend'), '');
     await writeFile(join(resources, 'arch', 'arch.asset.json'), JSON.stringify({
       id: 'woodland.arch',
@@ -90,7 +92,7 @@ test('structured asset contents resolve existing members without changing file p
       models: { glb: 'exports/Bellflower Arch.glb', fbx: 'exports/Bellflower Arch.fbx' },
       contents: {
         folder: '.',
-        textures: ['Petals.png', 'Missing.png'],
+        textures: ['Petals.png', 'Sketch.svg', 'Missing.png'],
         sources: ['../Shared Master.blend', '../Shared Master.blend'],
       },
     }));
@@ -151,6 +153,7 @@ test('structured asset contents resolve existing members without changing file p
       id: 'woodland.arch', name: 'Bellflower Arch', path: 'arch/exports/Bellflower Arch.fbx', size: 0,
     });
     assert.ok(data.default.some(record => record.path === 'arch/exports/Neighbor.fbx'));
+    assert.ok(data.default.some(record => record.path === 'arch/Sketch.svg'));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -162,7 +165,9 @@ test('root character FBX creates an entity with its own files', async () => {
   try {
     await mkdir(join(character, 'inputs'), { recursive: true });
     await mkdir(join(character, 'animation'), { recursive: true });
-    for (const path of ['Hero.fbx', 'Hero.glb', 'inputs/Hero.blend', 'inputs/skin.png', 'animation/Idle.fbx']) {
+    for (const path of [
+      'Hero.fbx', 'Hero.glb', 'inputs/Hero.blend', 'inputs/skin.png', 'inputs/mark.svg', 'animation/Idle.fbx',
+    ]) {
       await writeFile(join(character, path), '');
     }
     await writeFile(join(character, 'metainfo.yaml'), 'title: Chibi\n');
