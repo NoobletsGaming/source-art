@@ -782,12 +782,13 @@
     flex-direction: column;
     gap: 10px;
     max-height: min(726px, calc(65vh + 24px));
+    margin: 6px;
     overflow: hidden auto;
     padding: 8px;
     border: 2px dashed color-mix(in srgb, var(--palette-coral) 55%, $color-parchment);
     border-radius: 10px;
     background: $color-parchment;
-    box-shadow: 0 0 0 3px $color-parchment;
+    box-shadow: 0 0 0 6px $color-parchment, 0 5px 12px 6px #30271f33;
   }
 
   &__thumbnail {
