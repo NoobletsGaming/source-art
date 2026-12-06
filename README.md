@@ -17,7 +17,7 @@ Source assets live in [`resources/`](resources). Pass that directory as the sour
 
 ## On your Mac
 
-With Git LFS and Node.js 22.12+ installed, run these commands from the folder containing your game checkout.
+With Git LFS and Node.js 26.14.0 installed, run these commands from the folder containing your game checkout.
 
 ```sh
 git lfs install
