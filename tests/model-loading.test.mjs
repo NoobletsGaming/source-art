@@ -33,11 +33,12 @@ test('disposeModel releases unique model resources once', () => {
   const skeleton = disposable();
   const texture = Object.assign(disposable(), { isTexture: true });
   const material = Object.assign(disposable(), { map: texture });
-  const model = makeModel({
-    geometry,
-    skeleton,
-    material: [material, material],
-  });
+  const model = {
+    traverse(visit) {
+      visit({ geometry, skeleton, material });
+      visit({ geometry, material: [material, material] });
+    },
+  };
 
   disposeModel(model);
   disposeModel(model);
@@ -45,6 +46,20 @@ test('disposeModel releases unique model resources once', () => {
   assert.equal(geometry.calls, 1);
   assert.equal(skeleton.calls, 1);
   assert.equal(material.calls, 1);
+  assert.equal(texture.calls, 1);
+});
+
+test('disposeModel preserves the load-time texture snapshot after model materials change', async t => {
+  const texture = Object.assign(disposable(), { isTexture: true });
+  const material = Object.assign(disposable(), { map: texture });
+  const resources = { material };
+  const model = makeModel(resources);
+  t.mock.method(GLTFLoader.prototype, 'loadAsync', async () => ({ scene: model, animations: [] }));
+
+  assert.equal(await loadModel('changed.glb', 'glb'), model);
+  delete resources.material;
+  disposeModel(model);
+
   assert.equal(texture.calls, 1);
 });
 

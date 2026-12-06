@@ -137,19 +137,12 @@ export function disposeModel(model, { context = 'model' } = {}) {
   const reportFailure = createFailureReporter(context);
   const ownedTextures = modelResourceSnapshots.get(model);
   modelResourceSnapshots.delete(model);
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set(ownedTextures || []);
-  const skeletons = new Set();
   const bitmaps = new Set();
   const current = collectModelResources(model, reportFailure);
-  current.geometries.forEach(resource => geometries.add(resource));
-  current.materials.forEach(resource => materials.add(resource));
-  current.textures.forEach(resource => textures.add(resource));
-  current.skeletons.forEach(resource => skeletons.add(resource));
-  for (const geometry of geometries) safeRelease(geometry, 'dispose', 'dispose geometry', reportFailure);
-  for (const skeleton of skeletons) safeRelease(skeleton, 'dispose', 'dispose skeleton', reportFailure);
-  for (const material of materials) safeRelease(material, 'dispose', 'dispose material', reportFailure);
+  const textures = new Set([...(ownedTextures || []), ...current.textures]);
+  for (const geometry of current.geometries) safeRelease(geometry, 'dispose', 'dispose geometry', reportFailure);
+  for (const skeleton of current.skeletons) safeRelease(skeleton, 'dispose', 'dispose skeleton', reportFailure);
+  for (const material of current.materials) safeRelease(material, 'dispose', 'dispose material', reportFailure);
   for (const texture of textures) {
     try {
       bitmapSources(texture, bitmaps);
