@@ -1,6 +1,10 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Ref } from 'react';
-import { Menu, Search } from '../../icons.js';
+import { Menu, Moon, Search, Sun } from '../../icons.js';
 import { LucideIcon } from '../LucideIcon';
+import { readThemePreference, persistThemePreference } from '../../theme.js';
+
+type Theme = 'light' | 'dark';
 
 export interface SiteHeaderProps {
   searchTriggerRef?: Ref<HTMLButtonElement>;
@@ -29,9 +33,45 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const baseUrl = import.meta.env.BASE_URL;
   const classes = ['site-header', className].filter(Boolean).join(' ');
+  const headerRef = useRef<HTMLElement>(null);
+  const [themePreference, setThemePreference] = useState<Theme | null>(() => readThemePreference());
+  const [systemTheme, setSystemTheme] = useState<Theme>(() =>
+    window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+  );
+  const theme = themePreference || systemTheme;
+  const themeAction = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`;
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-color-scheme: dark)');
+    const updateSystemTheme = () => setSystemTheme(preference.matches ? 'dark' : 'light');
+    preference.addEventListener('change', updateSystemTheme);
+    updateSystemTheme();
+    return () => preference.removeEventListener('change', updateSystemTheme);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (themePreference) document.documentElement.dataset.theme = themePreference;
+    else delete document.documentElement.dataset.theme;
+
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    const updateThemeColor = () => {
+      const header = headerRef.current;
+      if (!header || !themeColor) return;
+      const background = window.getComputedStyle(header).backgroundColor;
+      if (background) themeColor.setAttribute('content', background);
+    };
+
+    updateThemeColor();
+  }, [theme, themePreference]);
+
+  const toggleTheme = () => {
+    const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
+    setThemePreference(nextTheme);
+    persistThemePreference(nextTheme);
+  };
 
   return (
-    <header className={classes} inert={isInert || undefined}>
+    <header ref={headerRef} className={classes} inert={isInert || undefined}>
       <a className="site-header__brand" href={baseUrl} aria-label="Strawberry Hollow home">
         <img
           className="site-header__wordmark site-header__wordmark--dark"
@@ -76,9 +116,12 @@ export function SiteHeader({
         className="site-header__theme"
         type="button"
         data-theme-toggle
-        aria-label="Switch theme"
-        title="Switch theme"
-      />
+        aria-label={themeAction}
+        title={themeAction}
+        onClick={toggleTheme}
+      >
+        <LucideIcon definition={theme === 'dark' ? Sun : Moon} className="site-header__theme-icon" />
+      </button>
     </header>
   );
 }

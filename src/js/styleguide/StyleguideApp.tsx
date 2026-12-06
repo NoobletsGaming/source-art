@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import type { StructuredAsset } from '../inventory-types';
 import { soundTagKind } from '../components/audio/audio-tags';
 import { isHiddenAssetPath } from '../domain/asset-index';
-import { mountTheme } from '../theme.js';
 import { FolderControls } from '../components/FolderControls';
 import type { FolderView } from '../components/FolderControls';
 import { AudioPlayer } from '../components/audio/AudioPlayer';
@@ -159,11 +158,6 @@ export function StyleguideApp() {
     };
     window.addEventListener('hashchange', updateRoute);
     return () => window.removeEventListener('hashchange', updateRoute);
-  }, []);
-
-  useEffect(() => {
-    const themeToggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-    if (themeToggle) mountTheme(themeToggle);
   }, []);
 
   function openSearch() {

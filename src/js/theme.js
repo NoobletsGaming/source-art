@@ -1,41 +1,23 @@
-import { createIcon, Moon, Sun } from './icons.js';
-
 const storageKey = 'asset-browser-theme';
 
-export function mountTheme(button) {
-  const siteHeader = button.closest('.site-header');
-  const themeColor = document.querySelector('meta[name="theme-color"]');
-  const preference = window.matchMedia('(prefers-color-scheme: dark)');
-  let chosenTheme;
+/** @typedef {'light' | 'dark'} Theme */
+
+/** @returns {Theme | null} */
+export function readThemePreference() {
   try {
     const savedTheme = localStorage.getItem(storageKey);
-    if (savedTheme === 'light' || savedTheme === 'dark') chosenTheme = savedTheme;
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
   } catch {
     // The browser can deny storage; the control still works for this visit.
   }
+  return null;
+}
 
-  function render() {
-    const theme = chosenTheme || (preference.matches ? 'dark' : 'light');
-    if (chosenTheme) document.documentElement.dataset.theme = chosenTheme;
-    else delete document.documentElement.dataset.theme;
-    const headerColor = siteHeader && getComputedStyle(siteHeader).backgroundColor;
-    if (headerColor) themeColor?.setAttribute('content', headerColor);
-    const label = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`;
-    button.setAttribute('aria-label', label);
-    button.title = label;
-    button.replaceChildren(createIcon(theme === 'dark' ? Sun : Moon, 'site-header__theme-icon'));
+/** @param {Theme} theme */
+export function persistThemePreference(theme) {
+  try {
+    localStorage.setItem(storageKey, theme);
+  } catch {
+    // Keep the chosen theme in React state when storage is unavailable.
   }
-
-  button.addEventListener('click', () => {
-    const isDark = chosenTheme ? chosenTheme === 'dark' : preference.matches;
-    chosenTheme = isDark ? 'light' : 'dark';
-    try {
-      localStorage.setItem(storageKey, chosenTheme);
-    } catch {
-      // Keep the chosen theme in memory when storage is unavailable.
-    }
-    render();
-  });
-  preference.addEventListener('change', render);
-  render();
 }
