@@ -1,4 +1,5 @@
 const imageExtension = /\.(avif|gif|jpe?g|png|webp)$/i;
+const glbExtension = /\.glb$/i;
 const mapFields = [
   { field: 'albedo', channel: 'albedo', label: 'Albedo', property: 'map' },
   { field: 'detail', channel: 'detail', label: 'Detail' },
@@ -94,31 +95,96 @@ export function getMaterialTextureChannels() {
   return materialMaps;
 }
 
-function modelInventoryPaths(modelKey, model, inventory) {
-  const files = new Set(pathsFrom(inventory));
-  const result = [];
-  if (typeof model.source === 'string' && files.has(model.source)) result.push(model.source);
+function modelInventoryPaths(modelKey, model, structuredAssets, inventoryPaths, files) {
+  const sourcePath = model?.source;
+  if (typeof sourcePath !== 'string') return [];
 
-  if (!modelKey.toLowerCase().endsWith('.glb') || typeof model.source !== 'string') return result;
+  const sourceAssets = (Array.isArray(structuredAssets) ? structuredAssets : [])
+    .filter(asset => Array.isArray(asset.models) && asset.models.includes(sourcePath));
+  const variants = (Array.isArray(structuredAssets) ? structuredAssets : [])
+    .flatMap(asset => Array.isArray(asset.modelVariants) ? asset.modelVariants : [])
+    .filter(variant => Array.isArray(variant.paths) && variant.paths.includes(sourcePath));
+  const variantPaths = new Map();
+  for (const variant of variants) {
+    const paths = [...new Set(variant.paths.filter(path =>
+      typeof path === 'string' && files.has(path) && glbExtension.test(path)
+    ))];
+    const key = [...paths].sort().join('\u0000');
+    if (!variantPaths.has(key)) variantPaths.set(key, paths);
+  }
+
+  if (variantPaths.size === 1) {
+    const paths = [...variantPaths.values()][0];
+    return [
+      ...(files.has(sourcePath) ? [sourcePath] : []),
+      ...paths.filter(path => path !== sourcePath),
+    ];
+  }
+
+  const result = files.has(sourcePath) ? [sourcePath] : [];
+  if (variantPaths.size > 1 || sourceAssets.some(asset => Array.isArray(asset.modelVariants))) return result;
+  if (typeof modelKey !== 'string' || !glbExtension.test(modelKey)) return result;
+
   const modelName = basename(modelKey);
-  const sourceFolder = parentPath(model.source);
-  const candidates = pathsFrom(inventory).filter(path =>
-    path.toLowerCase().endsWith('.glb') && basename(path) === modelName && parentPath(path) === sourceFolder &&
+  const sourceFolder = parentPath(sourcePath);
+  const candidates = new Set(inventoryPaths.filter(path =>
+    glbExtension.test(path) && basename(path) === modelName && parentPath(path) === sourceFolder &&
     files.has(path.replace(/\.glb$/i, '.asset.json'))
-  );
-  if (candidates.length === 1 && !result.includes(candidates[0])) result.push(candidates[0]);
+  ));
+  if (candidates.size === 1) {
+    const [candidate] = candidates;
+    if (!result.includes(candidate)) result.push(candidate);
+  }
   return result;
 }
 
-export function getTextureOwnersFromManifest(texturePath, manifest, inventory) {
+export function createModelRecipeIndex(manifest, structuredAssets, inventory) {
+  const inventoryPaths = pathsFrom(inventory);
+  const files = new Set(inventoryPaths);
+  const entries = Object.entries(manifest.models || {});
+  const directSources = new Map();
+  for (const entry of entries) {
+    const sourcePath = entry[1]?.source;
+    if (typeof sourcePath !== 'string' || !files.has(sourcePath)) continue;
+    if (!directSources.has(sourcePath)) directSources.set(sourcePath, []);
+    directSources.get(sourcePath).push(entry);
+  }
+
+  const index = new Map([...directSources].map(([path, matches]) => [
+    path,
+    matches.length === 1 ? matches[0] : null,
+  ]));
+  const aliases = new Map();
+  for (const entry of entries) {
+    const [modelKey, model] = entry;
+    const modelPaths = modelInventoryPaths(modelKey, model, structuredAssets, inventoryPaths, files);
+    for (const path of modelPaths) {
+      if (path === model.source || !glbExtension.test(path) || directSources.has(path)) continue;
+      if (!aliases.has(path)) aliases.set(path, []);
+      aliases.get(path).push(entry);
+    }
+  }
+  for (const [path, matches] of aliases) {
+    index.set(path, matches.length === 1 ? matches[0] : null);
+  }
+  return index;
+}
+
+export function getTextureOwnersFromManifest(
+  texturePath,
+  manifest,
+  inventory,
+  structuredAssets = [],
+  modelRecipeIndex = createModelRecipeIndex(manifest, structuredAssets, inventory),
+) {
   const files = new Set(pathsFrom(inventory));
   if (!files.has(texturePath)) return [];
 
   const owners = [];
   const seen = new Set();
-  for (const [modelKey, model] of Object.entries(manifest.models || {})) {
-    const modelPaths = modelInventoryPaths(modelKey, model, inventory);
-    if (!modelPaths.length) continue;
+  for (const [path, modelEntry] of modelRecipeIndex) {
+    if (!modelEntry) continue;
+    const model = modelEntry[1];
     for (const [recipeKey, recipe] of Object.entries(model.materials || {})) {
       for (const map of mapFields) {
         const textureName = recipe[map.field];
@@ -126,23 +192,21 @@ export function getTextureOwnersFromManifest(texturePath, manifest, inventory) {
         const resolution = resolveTexturePath(textureName, manifest.textures?.[textureName], inventory);
         if (!resolution.verified || resolution.path !== texturePath) continue;
 
-        for (const path of modelPaths) {
-          const ownerKey = `${path}\u0000${recipeKey}\u0000${map.channel}`;
-          if (seen.has(ownerKey)) continue;
-          seen.add(ownerKey);
-          const file = inventory.find(item => (typeof item === 'string' ? item : item.path) === path);
-          const modelName = basename(path);
-          const slotName = recipe.source_slot || recipeKey;
-          const modelLabel = file?.name && file.name !== modelName
-            ? `${file.name} · ${modelName}`
-            : modelName;
-          owners.push({
-            path,
-            slot: recipeSlotId(recipeKey),
-            name: `${modelLabel} · ${slotName}`,
-            channel: map.channel,
-          });
-        }
+        const ownerKey = `${path}\u0000${recipeKey}\u0000${map.channel}`;
+        if (seen.has(ownerKey)) continue;
+        seen.add(ownerKey);
+        const file = inventory.find(item => (typeof item === 'string' ? item : item.path) === path);
+        const modelName = basename(path);
+        const slotName = recipe.source_slot || recipeKey;
+        const modelLabel = file?.name && file.name !== modelName
+          ? `${file.name} · ${modelName}`
+          : modelName;
+        owners.push({
+          path,
+          slot: recipeSlotId(recipeKey),
+          name: `${modelLabel} · ${slotName}`,
+          channel: map.channel,
+        });
       }
     }
   }

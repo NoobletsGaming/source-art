@@ -3,6 +3,7 @@ import manifest from './woodland-materials.json';
 import inventory, { structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from '../asset-url.js';
 import {
+  createModelRecipeIndex,
   fallbackSlotId,
   getMaterialTextureChannels,
   getRecipeTextureFields,
@@ -12,41 +13,11 @@ import {
   resolveTexturePathFromURL,
 } from './material-paths.js';
 
-const files = new Map(inventory.map(file => [file.path, file]));
-const textureNames = new Map();
 const textureSources = new WeakMap();
-const imageExtensions = /\.(avif|gif|jpe?g|png|webp)$/i;
-
-for (const file of inventory) {
-  if (!imageExtensions.test(file.path)) continue;
-  const name = file.path.split('/').pop().replace(/\.[^.]+$/, '');
-  if (!textureNames.has(name)) textureNames.set(name, file.path);
-}
+const modelRecipeIndex = createModelRecipeIndex(manifest, structuredAssets, inventory);
 
 function modelRecipeFor(path) {
-  const matchingSource = Object.entries(manifest.models)
-    .filter(([, model]) => model.source === path);
-  if (matchingSource.length === 1) return matchingSource[0];
-  if (matchingSource.length > 1 || !path.toLowerCase().endsWith('.glb')) return null;
-
-  const variant = structuredAssets
-    .map(asset => asset.modelVariants?.find(candidate => candidate.paths.includes(path)))
-    .find(Boolean);
-  const fbxPaths = variant?.paths.filter(candidate => candidate.toLowerCase().endsWith('.fbx')) || [];
-  if (fbxPaths.length === 1) {
-    const sourceMatches = Object.entries(manifest.models)
-      .filter(([, model]) => fbxPaths.includes(model.source));
-    if (sourceMatches.length === 1) return sourceMatches[0];
-  }
-
-  const recordPath = path.replace(/\.glb$/i, '.asset.json');
-  if (!files.has(recordPath)) return null;
-  const filename = path.split('/').pop();
-  const folder = path.split('/').slice(0, -1).join('/');
-  const matches = Object.entries(manifest.models).filter(([key, model]) =>
-    key.split('/').pop() === filename && model.source.split('/').slice(0, -1).join('/') === folder
-  );
-  return matches.length === 1 ? matches[0] : null;
+  return modelRecipeIndex.get(path) || null;
 }
 
 function recipeForMaterial(material, model) {
@@ -64,16 +35,7 @@ function recipeForMaterial(material, model) {
 }
 
 function findTexture(name) {
-  const record = manifest.textures[name];
-  const resolved = resolveTexturePath(name, record, inventory);
-  if (resolved.verified) return resolved;
-
-  // Keep legacy rendering for assets with ambiguous basenames. Their guessed
-  // source stays unverified, so the inspector never links to it.
-  const legacyPath = textureNames.get(name);
-  return legacyPath
-    ? { path: legacyPath, verified: false, candidates: resolved.candidates }
-    : resolved;
+  return resolveTexturePath(name, manifest.textures[name], inventory);
 }
 
 function textureSource(texture) {
@@ -224,5 +186,5 @@ export function getMaterialSlots(model, path) {
 }
 
 export function getTextureOwners(path) {
-  return getTextureOwnersFromManifest(path, manifest, inventory);
+  return getTextureOwnersFromManifest(path, manifest, inventory, structuredAssets, modelRecipeIndex);
 }
