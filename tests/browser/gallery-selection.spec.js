@@ -48,6 +48,13 @@ async function expectSecondImageDetails(page) {
   await expectSelectedImageDimensions(page);
 }
 
+async function expectInitialImageDetails(page) {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(galleryAsset.name);
+  await expect(page.locator('#details')).toHaveText(`PNG · ${galleryAsset.id} · first.png`);
+  await expect.poll(() => page.locator('.concept-gallery__image').evaluate(image => [image.naturalWidth, image.naturalHeight]))
+    .toEqual([40, 20]);
+}
+
 test('folder gallery preserves folder heading and details when another image is selected', async ({ page }) => {
   await interceptGalleryFixture(page);
   await page.goto(`/#${encodeURIComponent('concepts/gallery')}`);
@@ -60,12 +67,13 @@ test('folder gallery preserves folder heading and details when another image is 
   await expectSelectedImageDimensions(page);
 });
 
-test('asset-scoped gallery keeps its initial title until a different image is selected', async ({ page }) => {
+test('asset-scoped gallery restores its initial metadata when the initial image is selected again', async ({ page }) => {
   await interceptGalleryFixture(page);
   await page.goto(`/#${encodeURIComponent(firstPath)}?asset=${galleryAsset.id}`);
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(galleryAsset.name);
-  await expect(page.locator('#details')).toHaveText(`PNG · ${galleryAsset.id} · first.png`);
+  await expectInitialImageDetails(page);
   await page.getByRole('button', { name: 'Show Second concept' }).click();
   await expectSecondImageDetails(page);
+  await page.getByRole('button', { name: 'Show First concept' }).click();
+  await expectInitialImageDetails(page);
 });

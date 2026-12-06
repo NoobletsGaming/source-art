@@ -39,14 +39,10 @@ export function GalleryRoute({ folder, initialFile, asset, href, routeSignal }: 
       assetURL={assetURL}
     />
   ) : null;
-  const title = initialFile
-    ? selectedFile?.name || asset?.name || initialFile.name
-    : folderHeading(folder);
-  const details = initialFile
-    ? selectedFile
-      ? fileDetails(selectedFile, undefined)
-      : fileDetails(initialFile, asset)
-    : folderDetails(folder);
+  const currentFile = initialFile && (selectedFile ?? initialFile);
+  const currentAsset = currentFile && currentFile.path === initialFile?.path ? asset : undefined;
+  const title = currentFile ? currentAsset?.name || currentFile.name : folderHeading(folder);
+  const details = currentFile ? fileDetails(currentFile, currentAsset) : folderDetails(folder);
 
   return (
     <AssetRouteLayout
