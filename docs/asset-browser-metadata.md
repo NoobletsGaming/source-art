@@ -26,12 +26,13 @@ Set `hidden: true` on a collection to omit it and its descendants from
 navigation, folder listings, and search. Its files and existing direct URLs
 remain available. Use this for retained inputs that are not standalone assets.
 
-`entries` uses exact immediate child names and can supply a `title` for a
-file or folder. A child folder's own title takes precedence over its parent's
-entry; a file's explicit entry title takes precedence over an asset-record
-name. Filenames and URLs do not change. Missing metadata falls back to existing
-names and icons. Folders without a valid cover use their icon on the shared
-folder cover.
+`entries` uses exact immediate child names and can supply a `title` or `tags`
+for a file or folder, plus an optional `description` for image files. Concept
+gallery captions show an image's title and, when supplied, its description. A
+child folder's own title takes precedence over its parent's entry; a file's
+explicit entry title takes precedence over an asset-record name. Filenames and
+URLs do not change. Missing metadata falls back to existing names and icons.
+Folders without a valid cover use their icon on the shared folder cover.
 
 Available icons: `folder`, `trees`, `audio`, `characters`, `concepts`,
 `environment`, `gear`, `items`, `flower`, `leaf`, and `mountain`. Invalid

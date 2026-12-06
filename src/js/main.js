@@ -122,6 +122,7 @@ for (const folder of folders.values()) {
   for (const file of folder.files) {
     const entry = folderMetadata[folder.path]?.entries?.[file.filename];
     if (entry?.title) file.name = entry.title;
+    if (entry?.description) file.description = entry.description;
     if (entry?.tags) file.tags = entry.tags;
   }
 }
@@ -623,8 +624,14 @@ function showConceptGallery(folder, initialFile) {
   gallery.setAttribute('aria-label', `${folder.name} image collection`);
   const stage = element('div', 'concept-gallery__stage');
   const image = element('img', 'concept-gallery__image');
-  const caption = element('p', 'concept-gallery__caption');
+  const caption = element('div', 'concept-gallery__caption');
   caption.setAttribute('aria-live', 'polite');
+  const captionCopy = element('span', 'concept-gallery__caption-copy');
+  const captionTitle = element('strong', 'concept-gallery__caption-title');
+  const captionDescription = element('span', 'concept-gallery__caption-description');
+  const captionCount = element('span', 'concept-gallery__caption-count');
+  captionCopy.append(captionTitle, captionDescription);
+  caption.append(captionCopy, captionCount);
   const download = createAssetDownload('', '', 'Download source', 'asset-source-link');
   const previous = element('button', 'concept-gallery__arrow concept-gallery__arrow--previous');
   const next = element('button', 'concept-gallery__arrow');
@@ -635,6 +642,7 @@ function showConceptGallery(folder, initialFile) {
   next.append(createIcon(ChevronRight));
   stage.append(previous, image, next);
   const strip = element('div', 'concept-gallery__strip');
+  strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', 'Choose an image');
   const thumbnails = images.map((file, index) => {
     const button = element('button', 'concept-gallery__thumbnail');
@@ -643,6 +651,7 @@ function showConceptGallery(folder, initialFile) {
     preview.src = assetURL(file.path);
     preview.alt = '';
     preview.loading = 'lazy';
+    button.setAttribute('aria-label', `Show ${file.name}`);
     button.append(preview, element('span', 'concept-gallery__thumbnail-title', file.name));
     button.addEventListener('click', () => select(index));
     strip.append(button);
@@ -653,18 +662,27 @@ function showConceptGallery(folder, initialFile) {
     const file = images[selected];
     image.src = assetURL(file.path);
     image.alt = file.name;
+    captionTitle.textContent = file.name;
+    captionDescription.textContent = file.description ? `— ${file.description}` : '';
+    captionDescription.hidden = !file.description;
+    captionCount.textContent = `${selected + 1} of ${images.length}`;
     download.href = assetURL(file.path);
     download.download = file.filename;
     if (initialFile) {
       title.textContent = file.name;
       details.textContent = [file.type.toUpperCase(), file.id, file.name !== file.filename ? file.filename : ''].filter(Boolean).join(' · ');
     }
-    caption.textContent = `${file.name} · ${selected + 1} / ${images.length}`;
     thumbnails.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
     const thumbnail = thumbnails[selected];
-    if (thumbnail.offsetLeft < strip.scrollLeft) strip.scrollLeft = thumbnail.offsetLeft;
-    else if (thumbnail.offsetLeft + thumbnail.offsetWidth > strip.scrollLeft + strip.clientWidth) {
-      strip.scrollLeft = thumbnail.offsetLeft + thumbnail.offsetWidth - strip.clientWidth;
+    const stripRect = strip.getBoundingClientRect();
+    const thumbnailRect = thumbnail.getBoundingClientRect();
+    if (strip.scrollHeight > strip.clientHeight) {
+      if (thumbnailRect.top < stripRect.top) strip.scrollTop += thumbnailRect.top - stripRect.top;
+      else if (thumbnailRect.bottom > stripRect.bottom) strip.scrollTop += thumbnailRect.bottom - stripRect.bottom;
+    } else if (thumbnailRect.left < stripRect.left) {
+      strip.scrollLeft += thumbnailRect.left - stripRect.left;
+    } else if (thumbnailRect.right > stripRect.right) {
+      strip.scrollLeft += thumbnailRect.right - stripRect.right;
     }
   }
   previous.addEventListener('click', () => select(selected - 1));

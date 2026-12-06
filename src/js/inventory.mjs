@@ -3,7 +3,7 @@ import { resolve, relative, join, dirname, basename, extname, isAbsolute, sep } 
 import { load as parseYaml } from 'js-yaml';
 
 const metadataFields = new Set(['title', 'icon', 'heading_image', 'cover_image', 'entries', 'hidden']);
-const entryFields = new Set(['title', 'tags']);
+const entryFields = new Set(['title', 'description', 'tags']);
 const icons = new Set([
   'folder', 'trees', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items',
   'flower', 'leaf', 'mountain', 'map', 'square-menu', 'dice-6',
@@ -207,6 +207,11 @@ export function assetInventory() {
             if (entry.title !== undefined) {
               if (typeof entry.title === 'string' && entry.title.trim()) entryMetadata.title = entry.title.trim();
               else console.warn(`Ignoring invalid title for ${name} in collection metadata ${folderLabel}`);
+            }
+            if (entry.description !== undefined) {
+              if (typeof entry.description === 'string' && entry.description.trim()) {
+                entryMetadata.description = entry.description.trim();
+              } else console.warn(`Ignoring invalid description for ${name} in collection metadata ${folderLabel}`);
             }
             if (entry.tags !== undefined) {
               if (Array.isArray(entry.tags) && entry.tags.every(tag => typeof tag === 'string' && tag.trim())) {
