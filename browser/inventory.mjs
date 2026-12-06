@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { resolve, relative, join, dirname } from 'node:path';
 
-const roots = ['archive', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items', 'reviews'];
+const roots = ['archive', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items'];
 
 export function assetInventory() {
   const id = 'virtual:asset-inventory';

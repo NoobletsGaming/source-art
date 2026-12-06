@@ -3,7 +3,7 @@ import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { assetInventory } from './browser/inventory.mjs';
 
-const roots = ['archive', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items', 'reviews'];
+const roots = ['archive', 'audio', 'characters', 'concepts', 'environment', 'gear', 'items'];
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/source-art/' : '/',
   plugins: [
