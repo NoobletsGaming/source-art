@@ -159,7 +159,7 @@ export function MaterialInspectorDetail({
               releaseModel();
               return;
             }
-            woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path);
+            woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path, { signal: scope.signal });
             if (mode === 'texture' && verifyOwnerAgainstLoadedModel) {
               const loadedSlots = woodlandMaterials.getMaterialSlots(model, ownerFile.path) as LoadedMaterialSlotReference[];
               const verifiedSlot = loadedSlots.find(slot =>

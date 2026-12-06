@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import manifest from './woodland-materials.json';
 import inventory, { structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from '../asset-url.js';
+import { createRecipeTextureErrorHandler } from './woodland-texture-errors.js';
 import {
   createModelRecipeIndex,
   getMaterialTextureChannels,
@@ -101,7 +102,7 @@ function mapsForMaterial(material, recipe) {
   return maps;
 }
 
-export function applyWoodlandMaterials(model, path) {
+export function applyWoodlandMaterials(model, path, { signal } = {}) {
   const modelRecipe = modelRecipeFor(path);
   if (!modelRecipe) return;
   const [, entry] = modelRecipe;
@@ -113,7 +114,8 @@ export function applyWoodlandMaterials(model, path) {
     if (!resolved.path) return null;
     const key = `${resolved.path}:${color}`;
     if (!cache.has(key)) {
-      const map = loader.load(assetURL(resolved.path));
+      const onError = createRecipeTextureErrorHandler(resolved.path, path, signal);
+      const map = loader.load(assetURL(resolved.path), undefined, undefined, onError);
       map.flipY = path.toLowerCase().endsWith('.fbx');
       if (color) map.colorSpace = THREE.SRGBColorSpace;
       textureSources.set(map, resolved);

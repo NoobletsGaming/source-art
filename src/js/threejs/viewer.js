@@ -526,7 +526,7 @@ export function showModel(host, options) {
       }
       modelLoaded = true;
       model = loaded;
-      applyWoodlandMaterials(model, path);
+      applyWoodlandMaterials(model, path, { signal: loadController.signal });
       const facts = inspectModel(model);
       const materialSlots = getMaterialSlots(model, path);
       wireframeControl = createWireframeControl(facts.materials);

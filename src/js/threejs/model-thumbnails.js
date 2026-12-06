@@ -141,7 +141,7 @@ async function renderThumbnail(art, path, type, signal, isActive) {
     model = await loadModel(assetURL(path), type, { signal });
     if (!isActive() || !art.isConnected || signal.aborted) return;
 
-    applyWoodlandMaterials(model, path);
+    applyWoodlandMaterials(model, path, { signal });
     await waitForTextures(model, signal);
     if (!isActive() || !art.isConnected || signal.aborted) return;
 
