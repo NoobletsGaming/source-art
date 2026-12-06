@@ -7,5 +7,8 @@
     "glb": "crossing_arching_bellflowers.glb",
     "fbx": "SM_Crossing_ArchingBellflowers.fbx"
   },
+  "contents": {
+    "sources": ["ValleyFlora.blend"]
+  },
   "game_model": "valley_flora/crossing_arching_bellflowers.glb"
 }

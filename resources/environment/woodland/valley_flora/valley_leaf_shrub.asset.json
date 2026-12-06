@@ -7,5 +7,8 @@
     "glb": "valley_leaf_shrub.glb",
     "fbx": "SM_ValleyLeafShrub.fbx"
   },
+  "contents": {
+    "sources": ["ValleyFlora.blend"]
+  },
   "game_model": "valley_flora/valley_leaf_shrub.glb"
 }
