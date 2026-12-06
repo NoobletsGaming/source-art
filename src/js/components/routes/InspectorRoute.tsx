@@ -60,12 +60,8 @@ function TextureInspectorRoute(props: InspectorRouteProps) {
   return <InspectorRouteContent {...props} owner={owner} onHeadingDownloadOwnerChange={onHeadingDownloadOwnerChange} />;
 }
 
-function MaterialInspectorRoute(props: InspectorRouteProps) {
-  return <InspectorRouteContent {...props} owner={{ file: props.file, asset: props.asset }} />;
-}
-
 export function InspectorRoute(props: InspectorRouteProps) {
   return props.inspectorMode === 'texture'
     ? <TextureInspectorRoute {...props} />
-    : <MaterialInspectorRoute {...props} />;
+    : <InspectorRouteContent {...props} />;
 }
