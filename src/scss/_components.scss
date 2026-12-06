@@ -277,6 +277,17 @@
   border-radius: 10px;
   text-align: center;
 
+  &--interactive {
+    position: relative;
+  }
+
+  &__folder-link {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: inherit;
+  }
+
   &__art {
     position: relative;
     display: grid;
@@ -313,6 +324,7 @@
 
   &__previews {
     position: absolute;
+    z-index: 2;
     inset: 5px;
     display: grid;
     min-height: 0;
@@ -321,6 +333,7 @@
     gap: 4px;
     overflow: hidden;
     border-radius: 5px;
+    pointer-events: none;
   }
 
   &__preview-tile {
@@ -328,6 +341,11 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
+    pointer-events: auto;
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
 
     &--cropped::after {
       position: absolute;
@@ -402,6 +420,7 @@
     text-align: start;
 
     &:hover,
+    &:focus-within,
     &:focus-visible {
       border-color: $color-card-hover;
       box-shadow: 0 5px 14px #30271f25;

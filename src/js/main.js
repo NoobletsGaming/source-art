@@ -248,16 +248,19 @@ function fileCard(file) {
 }
 
 function folderCard(folder, contactSheet = false) {
-  const card = link('', folder.path, 'folder-card');
+  const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
+  const previews = conceptFiles.filter(file => imageTypes.has(file.type)).slice(0, 3);
+  const card = previews.length ? element('div', 'folder-card folder-card--interactive') : link('', folder.path, 'folder-card');
+  const folderLink = previews.length ? link('', folder.path, 'folder-card__folder-link') : card;
+  if (previews.length) card.append(folderLink);
   if (contactSheet) card.classList.add('folder-card--contact-sheet');
   const art = element('span', 'folder-card__art');
   const image = folder.metadata?.cover_image;
-  const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
-  const previews = conceptFiles.filter(file => imageTypes.has(file.type)).slice(0, 3);
   if (previews.length) {
     const grid = element('span', 'folder-card__previews');
     for (const file of previews) {
-      const tile = element('span', 'folder-card__preview-tile');
+      const tile = link('', file.path, 'folder-card__preview-tile');
+      tile.setAttribute('aria-label', `View ${file.name}`);
       const thumbnail = element('img', 'folder-card__preview');
       thumbnail.addEventListener('load', () => updatePreviewCrop(tile));
       thumbnail.src = assetURL(file.path);
@@ -284,7 +287,7 @@ function folderCard(folder, contactSheet = false) {
     art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
   }
   const name = element('span', 'folder-card__name', folder.name);
-  const badge = folderCountBadge(folder, card, contactSheet ? 'file-row__format' : 'folder-card__count');
+  const badge = folderCountBadge(folder, folderLink, contactSheet ? 'file-row__format' : 'folder-card__count');
   if (contactSheet) {
     const heading = element('span', 'folder-card__heading');
     badge.textContent += conceptFiles.length === 1 ? ' file' : ' files';
