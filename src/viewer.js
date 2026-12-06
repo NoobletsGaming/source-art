@@ -32,11 +32,11 @@ function disposeModel(model) {
 }
 
 export function showModel(host, url, type, path) {
-  host.classList.add('model-preview');
+  host.classList.add('asset-preview--model');
   const viewport = document.createElement('div');
-  viewport.className = 'viewport';
+  viewport.className = 'asset-preview__viewport';
   const toolbar = document.createElement('div');
-  toolbar.className = 'toolbar';
+  toolbar.className = 'asset-preview__toolbar';
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
   status.textContent = 'Loading model…';

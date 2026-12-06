@@ -1,0 +1,38 @@
+@use 'tokens' as *;
+
+:root {
+  font-family: $font-body;
+  color: $color-text;
+  background: $color-page;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+[aria-current='location'] {
+  color: $color-current;
+  font-weight: 700;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+.asset-title {
+  margin: 20px 0 8px;
+  font: normal 40px $font-display;
+  letter-spacing: -1px;
+}

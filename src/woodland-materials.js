@@ -44,7 +44,7 @@ export function applyWoodlandMaterials(model, path) { const modelPath = path.toL
   }
   model.traverse(object => {
     if (!object.isMesh || !object.material) return;
-    const replace = (original, index) => {
+    const replace = original => {
       const recipe = entry.materials[original.name] ||
         Object.values(entry.materials).find(item => item.source_slot === original.name) ||
         (Object.keys(entry.materials).length === 1 ? Object.values(entry.materials)[0] : null);
@@ -63,7 +63,7 @@ export function applyWoodlandMaterials(model, path) { const modelPath = path.toL
       original.dispose();
       return material;
     };
-    object.material = Array.isArray(object.material) ? object.material.map(replace) : replace(object.material, 0);
+    object.material = Array.isArray(object.material) ? object.material.map(replace) : replace(object.material);
   });
 }
 

@@ -1,0 +1,41 @@
+// Typography
+$font-body: 'Inter', system-ui, sans-serif;
+$font-display: 'Georgia', serif;
+
+// Palette
+$color-text: #24372e;
+$color-page: #f6f5ee;
+$color-surface: #fffdf8;
+$color-surface-soft: #fffdf9;
+$color-header-tagline: #718078;
+$color-header-border: #dfe6da;
+$color-sidebar: #edf1e8;
+$color-sidebar-border: #dce4d9;
+$color-search-border: #d2ded0;
+$color-focus: #628976;
+$color-search-label: #53675b;
+$color-folder-label: #40584a;
+$color-tree-line: #cdd9cd;
+$color-current: #a43c46;
+$color-muted: #718278;
+$color-details: #78877c;
+$color-folder-border: #e1e8dc;
+$color-card-border: #e3e9df;
+$color-card-hover: #9ebca5;
+$color-folder-marker: #91a999;
+$color-card-meta: #8a9990;
+$color-thumbnail: #eaf0e7;
+$color-format: #789485;
+$color-preview: #e8eee6;
+$color-preview-border: #dbe4d9;
+$color-message: #65796d;
+$color-toolbar: #f9fbf6;
+$color-toolbar-text: #6b7d70;
+$color-toolbar-border: #d6e2d5;
+$color-toolbar-control: #395344;
+$color-source-link: #a13c47;
+
+// Layout
+$site-header-height: 76px;
+$sidebar-width: 260px;
+$mobile-breakpoint: 700px;

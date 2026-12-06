@@ -1,6 +1,6 @@
 import inventory from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
-import './style.css';
+import './scss/style.scss';
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -57,12 +57,12 @@ function link(name, path, className, current) {
 }
 
 function folderBranch(folder, current) {
-  const branch = element('details', 'branch');
+  const branch = element('details', 'folder-tree__branch');
   branch.open = current === folder.path || current.startsWith(folder.path + '/');
-  const summary = element('summary', 'branch-label');
-  summary.append(link(folder.name, folder.path, 'folder-link', current));
+  const summary = element('summary', 'folder-tree__label');
+  summary.append(link(folder.name, folder.path, 'folder-tree__link', current));
   branch.append(summary);
-  const nested = element('div', 'nested');
+  const nested = element('div', 'folder-tree__children');
   for (const child of folder.folders) nested.append(folderBranch(child, current));
   branch.append(nested);
   return branch;
@@ -73,16 +73,16 @@ function breadcrumbsFor(path) {
   const parts = path ? path.split('/') : [];
   parts.forEach((part, index) => {
     const partial = parts.slice(0, index + 1).join('/');
-    breadcrumbs.append(element('span', 'separator', '/'));
+    breadcrumbs.append(element('span', 'breadcrumbs__separator', '/'));
     const item = files.get(partial);
     breadcrumbs.append(link(item?.name || part, partial, '', path));
   });
 }
 
 function fileCard(file) {
-  const card = element('a', 'card');
+  const card = element('a', 'asset-card');
   card.href = href(file.path);
-  const thumb = element('div', 'thumb');
+  const thumb = element('div', 'asset-card__thumb');
   if (imageTypes.has(file.type)) {
     const image = element('img');
     image.alt = '';
@@ -90,10 +90,10 @@ function fileCard(file) {
     image.src = assetURL(file.path);
     thumb.append(image);
   } else {
-    thumb.append(element('span', 'format', file.type.toUpperCase()));
+    thumb.append(element('span', 'asset-card__format', file.type.toUpperCase()));
   }
-  card.append(thumb, element('strong', '', file.name));
-  if (file.name !== file.filename) card.append(element('small', '', file.filename));
+  card.append(thumb, element('strong', 'asset-card__name', file.name));
+  if (file.name !== file.filename) card.append(element('small', 'asset-card__filename', file.filename));
   return card;
 }
 
@@ -107,7 +107,7 @@ function showFolder(folder) {
     panel.append(list);
   }
   if (folder.files.length) {
-    const cards = element('div', 'cards');
+    const cards = element('div', 'asset-grid');
     for (const file of folder.files) cards.append(fileCard(file));
     panel.append(cards);
   }
@@ -118,7 +118,7 @@ async function showFile(file) {
   title.textContent = file.name;
   details.textContent = [file.type.toUpperCase(), file.id, file.name !== file.filename ? file.filename : ''].filter(Boolean).join(' · ');
   const url = assetURL(file.path);
-  const preview = element('div', 'preview');
+  const preview = element('div', 'asset-preview');
   panel.append(preview);
   if (modelTypes.has(file.type)) {
     const { showModel } = await import('./viewer.js');
@@ -134,12 +134,12 @@ async function showFile(file) {
     media.src = url;
     preview.append(media);
   } else {
-    preview.classList.add('message');
+    preview.classList.add('asset-preview--message');
     preview.textContent = file.type === 'blend'
       ? 'Open this master in Blender. To preview it here, open a GLB, glTF, FBX, or OBJ export.'
       : 'Open the source file to inspect it.';
   }
-  const source = element('a', 'source-link', 'Download source');
+  const source = element('a', 'asset-source-link', 'Download source');
   source.href = url;
   source.download = file.filename;
   panel.append(source);
@@ -152,7 +152,7 @@ function render() {
   try { current = decodeURIComponent(location.hash.slice(1)); } catch { /* Use the root for invalid URLs. */ }
   if (!folders.has(current) && !files.has(current)) current = '';
   const query = search.value.trim().toLowerCase();
-  tree.replaceChildren(link(root.name, '', 'root-link', current), ...root.folders.map(folder => folderBranch(folder, current)));
+  tree.replaceChildren(link(root.name, '', 'folder-tree__root-link', current), ...root.folders.map(folder => folderBranch(folder, current)));
   panel.replaceChildren();
   breadcrumbsFor(query ? '' : current);
   if (query) {
@@ -161,13 +161,13 @@ function render() {
     ).sort(order);
     title.textContent = 'Search results';
     details.textContent = matches.length + ' matching files';
-    const cards = element('div', 'cards');
+    const cards = element('div', 'asset-grid');
     for (const file of matches) cards.append(fileCard(file));
     panel.append(cards);
   } else if (files.has(current)) {
     showFile(files.get(current)).catch(error => {
       if (decodeURIComponent(location.hash.slice(1)) === current) {
-        panel.append(element('p', 'message', 'Preview failed. ' + error.message));
+        panel.append(element('p', '', 'Preview failed. ' + error.message));
       }
     });
   } else {

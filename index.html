@@ -7,20 +7,23 @@
   <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
 </head>
 <body>
-  <header class="masthead">
-    <img src="./strawberry.svg" alt="" width="40" height="40">
-    <div><strong>Strawberry Hollow</strong><span>Asset Library</span></div>
+  <header class="site-header">
+    <img class="site-header__logo" src="./strawberry.svg" alt="" width="40" height="40">
+    <div>
+      <strong class="site-header__name">Strawberry Hollow</strong>
+      <span class="site-header__tagline">Asset Library</span>
+    </div>
   </header>
   <main class="workspace">
-    <aside aria-label="Asset folders">
-      <label class="search" for="search">Find an asset</label>
-      <input id="search" type="search" placeholder="Search by name or path">
-      <nav id="tree" aria-label="Source folders"></nav>
+    <aside class="workspace__sidebar" aria-label="Asset folders">
+      <label class="workspace__search-label" for="search">Find an asset</label>
+      <input class="workspace__search-input" id="search" type="search" placeholder="Search by name or path">
+      <nav id="tree" class="folder-tree" aria-label="Source folders"></nav>
     </aside>
-    <section class="content" aria-labelledby="title">
+    <section class="workspace__content" aria-labelledby="title">
       <nav id="breadcrumbs" class="breadcrumbs" aria-label="Current location"></nav>
-      <h1 id="title">Source art</h1>
-      <p id="details" class="details"></p>
+      <h1 id="title" class="asset-title">Source art</h1>
+      <p id="details" class="asset-details"></p>
       <div id="panel"></div>
     </section>
   </main>
