@@ -1,3 +1,10 @@
 title: "Chibi"
 icon: characters
 cover_image: "Selfie.png"
+entries:
+  "Chibi complete cloud palette.png":
+    description: "Chibi expression studies with a flower companion."
+  "Scuba Mask.png":
+    description: "Chibi wearing a scuba mask, alongside a mask detail."
+  "Selfie.png":
+    description: "Chibi and a fairy pose together for a selfie."

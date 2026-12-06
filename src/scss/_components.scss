@@ -651,9 +651,9 @@
   &__caption {
     position: absolute;
     z-index: 1;
-    top: 12px;
+    bottom: 12px;
     left: 12px;
-    max-width: calc(100% - 130px);
+    max-width: calc(100% - 24px);
     padding: 8px 10px;
     border-radius: 8px;
     background: $color-preview-stage-control;
@@ -661,8 +661,9 @@
     overflow-wrap: anywhere;
   }
 
-  &__caption-description {
-    margin-inline-start: 0.35em;
+  &__caption-description:not([hidden]) {
+    display: block;
+    margin-top: 4px;
   }
 
   &__controls {

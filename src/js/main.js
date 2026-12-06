@@ -674,7 +674,7 @@ function showConceptGallery(folder, initialFile) {
     image.src = assetURL(file.path);
     image.alt = file.name;
     captionTitle.textContent = file.name;
-    captionDescription.textContent = file.description ? `— ${file.description}` : '';
+    captionDescription.textContent = file.description || '';
     captionDescription.hidden = !file.description;
     download.href = assetURL(file.path);
     download.download = file.filename;
@@ -709,6 +709,20 @@ function showConceptGallery(folder, initialFile) {
       select(selected + (event.key === 'ArrowRight' ? 1 : -1));
     }
   };
+  const positionCaption = () => {
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    const stageRect = stage.getBoundingClientRect();
+    const imageRect = image.getBoundingClientRect();
+    const scale = Math.min(imageRect.width / image.naturalWidth, imageRect.height / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    caption.style.left = `${imageRect.left - stageRect.left + (imageRect.width - width) / 2 + 8}px`;
+    caption.style.bottom = `${stageRect.bottom - imageRect.bottom + (imageRect.height - height) / 2 + 8}px`;
+    caption.style.maxWidth = `${Math.max(0, width - 16)}px`;
+  };
+  const resizeObserver = new ResizeObserver(positionCaption);
+  resizeObserver.observe(stage);
+  image.addEventListener('load', positionCaption);
   let idleTimer;
   const showControls = () => {
     stage.classList.remove('is-idle');
@@ -737,6 +751,8 @@ function showConceptGallery(folder, initialFile) {
   showControls();
   registerCleanup(() => {
     clearTimeout(idleTimer);
+    resizeObserver.disconnect();
+    image.removeEventListener('load', positionCaption);
     window.removeEventListener('pointermove', showControls);
     window.removeEventListener('keydown', onKeydown);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
