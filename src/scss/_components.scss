@@ -731,42 +731,28 @@
   &__thumbnail {
     width: 100%;
     flex: none;
-    padding: 5px;
+    overflow: hidden;
+    padding: 0;
     border: 2px solid transparent;
     border-radius: 8px;
-    background: $color-surface;
-    color: $color-text;
+    background: $color-thumbnail;
     cursor: pointer;
-    text-align: left;
 
     &:hover {
-      background: $color-tree-hover;
+      border-color: $color-card-hover;
     }
 
     &[aria-pressed='true'] {
       border-color: $color-folder-marker;
-      background: $color-tree-active;
-      color: $color-tree-active-text;
     }
   }
 
   &__thumbnail-image {
     display: block;
     width: 100%;
-    height: 88px;
-    border-radius: 4px;
-    background: $color-thumbnail;
+    aspect-ratio: 170 / 106;
     object-fit: cover;
   }
-
-  &__thumbnail-title {
-    display: block;
-    padding: 6px 2px 2px;
-    font-size: 12px;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-
 
 }
 

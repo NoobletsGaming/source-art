@@ -662,13 +662,14 @@ function showConceptGallery(folder, initialFile) {
     preview.alt = '';
     preview.loading = 'lazy';
     button.setAttribute('aria-label', `Show ${file.name}`);
-    button.append(preview, element('span', 'concept-gallery__thumbnail-title', file.name));
+    button.append(preview);
     button.addEventListener('click', () => select(index));
     strip.append(button);
     return button;
   });
   function select(index) {
     selected = (index + images.length) % images.length;
+    showControls();
     const file = images[selected];
     image.src = assetURL(file.path);
     image.alt = file.name;
