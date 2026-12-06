@@ -1,5 +1,6 @@
 import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from './asset-url.js';
+import { countValidChildren, isWavFile } from './folder-count.js';
 import {
   AudioLines,
   BriefcaseBusiness,
@@ -208,8 +209,20 @@ function folderCard(folder) {
   } else {
     art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
   }
+  art.append(folderCountBadge(folder, card, 'folder-card__count'));
   card.append(art, element('span', 'folder-card__name', folder.name));
   return card;
+}
+
+function folderCountBadge(folder, anchor, className) {
+  const wavOnly = folder.path === 'audio' || folder.path.startsWith('audio/');
+  const count = countValidChildren(folder, wavOnly ? isWavFile : undefined);
+  const number = count.toLocaleString();
+  const unit = wavOnly ? 'WAV file' : 'file';
+  anchor.setAttribute('aria-label', `${folder.name}, ${number} ${unit}${count === 1 ? '' : 's'}`);
+  const badge = element('span', className, number);
+  badge.setAttribute('aria-hidden', 'true');
+  return badge;
 }
 
 function fileRow(file) {
@@ -224,7 +237,11 @@ function fileRow(file) {
 
 function folderRow(folder) {
   const row = link('', folder.path, 'file-row');
-  row.append(createIcon(folderIcon(folder), 'file-row__icon'), element('strong', 'file-row__name', folder.name));
+  row.append(
+    createIcon(folderIcon(folder), 'file-row__icon'),
+    element('strong', 'file-row__name', folder.name),
+    folderCountBadge(folder, row, 'file-row__format'),
+  );
   return row;
 }
 

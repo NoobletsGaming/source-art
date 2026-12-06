@@ -315,6 +315,21 @@
     overflow-wrap: anywhere;
   }
 
+  &__count {
+    position: absolute;
+    inset-block-end: 9px;
+    inset-inline-end: 9px;
+    min-width: 24px;
+    padding: 3px 6px;
+    border: 1px solid $color-folder-border;
+    border-radius: 6px;
+    background: $color-surface;
+    color: $color-muted;
+    font-size: 12px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
   &:hover &__art {
     border-color: $color-card-hover;
     box-shadow: 0 5px 14px #30271f25;
