@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { assetURL } from '../../asset-url.js';
 import { imageTypes } from '../../domain/asset-index';
 import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
@@ -18,14 +18,13 @@ export interface GalleryRouteProps {
 
 export function GalleryRoute({ folder, initialFile, asset, href, routeSignal }: GalleryRouteProps) {
   const [selectedFile, setSelectedFile] = useState<BrowserFile>();
-  const onSelectionChange = useCallback((file: BrowserFile) => setSelectedFile(file), []);
   const gallery = (
     <ConceptGallery
       folder={folder}
       initialFile={initialFile}
       assetURL={assetURL}
       routeSignal={routeSignal}
-      onUserSelectionChange={onSelectionChange}
+      onUserSelectionChange={setSelectedFile}
     />
   );
   const otherFiles = folder.files.filter(candidate => !imageTypes.has(candidate.type));
@@ -45,8 +44,7 @@ export function GalleryRoute({ folder, initialFile, asset, href, routeSignal }: 
     : folderHeading(folder);
   const details = initialFile
     ? selectedFile
-      ? [selectedFile.type.toUpperCase(), selectedFile.id,
-        selectedFile.name !== selectedFile.filename ? selectedFile.filename : ''].filter(Boolean).join(' · ')
+      ? fileDetails(selectedFile, undefined)
       : fileDetails(initialFile, asset)
     : folderDetails(folder);
 
