@@ -1,0 +1,16 @@
+{
+  "id": "woodland.amber_step",
+  "display_name": "Amber Step",
+  "family": "mushrooms",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "amber_step.glb",
+    "fbx": "SM_Valley_AmberStep.fbx"
+  },
+  "contents": {
+    "sources": [
+      "Valley_AmberStep.blend"
+    ]
+  },
+  "game_model": "valley_mushrooms/amber_step.glb"
+}
