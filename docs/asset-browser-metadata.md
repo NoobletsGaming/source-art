@@ -1,7 +1,8 @@
 # Asset browser metadata
 
-A collection can include an optional `metainfo.yaml` in its folder. It remains
-visible in the asset browser and does not change resource paths or asset IDs.
+A collection can include an optional `metainfo.yaml` or `metainfo.yml` in its
+folder. The browser reads it for display settings and omits it from listings,
+search, and the published download files.
 
 ```yaml
 title: Woodland

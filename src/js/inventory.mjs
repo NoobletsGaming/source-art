@@ -10,6 +10,10 @@ const icons = new Set([
 ]);
 const imageExtensions = new Set(['.avif', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
 
+export function isCollectionMetadata(path) {
+  return /^metainfo\.ya?ml$/.test(basename(path));
+}
+
 function isWithin(parent, child) {
   const path = relative(parent, child);
   return path !== '' && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path);
@@ -32,7 +36,7 @@ export function assetInventory() {
       }
     }
     await walk(root);
-    const records = await Promise.all(paths.map(async path => ({
+    const records = await Promise.all(paths.filter(path => !isCollectionMetadata(path)).map(async path => ({
       path: relative(root, path).replaceAll('\\', '/'),
       size: (await stat(path)).size,
     })));
@@ -64,8 +68,10 @@ export function assetInventory() {
     }
 
     const folderMetadata = Object.create(null);
-    for (const path of paths.filter(path => basename(path) === 'metainfo.yaml')) {
+    const metadataPaths = new Set(paths.filter(isCollectionMetadata));
+    for (const path of metadataPaths) {
       const folder = dirname(path);
+      if (basename(path) === 'metainfo.yml' && metadataPaths.has(join(folder, 'metainfo.yaml'))) continue;
       const folderPath = relative(root, folder).replaceAll('\\', '/');
       const folderLabel = folderPath || '.';
       let source;
@@ -174,7 +180,7 @@ export function assetInventory() {
         server.ws.send({ type: 'full-reload' });
       };
       server.watcher.on('add', refresh).on('unlink', refresh).on('change', path => {
-        if (basename(path) === 'metainfo.yaml' || path.endsWith('.asset.json')) refresh(path);
+        if (isCollectionMetadata(path) || path.endsWith('.asset.json')) refresh(path);
       });
     },
   };

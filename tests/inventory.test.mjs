@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assetInventory } from '../src/js/inventory.mjs';
 
-test('collection metadata validates artwork and keeps metadata files visible', async () => {
+test('collection metadata validates artwork and omits metadata from the inventory', async () => {
   const root = await mkdtemp(join(tmpdir(), 'asset-inventory-'));
   const resources = join(root, 'resources');
   await mkdir(join(resources, 'woodland', 'root'), { recursive: true });
@@ -19,7 +19,7 @@ test('collection metadata validates artwork and keeps metadata files visible', a
     '  root:',
     '    title: Parent Label',
   ].join('\n'));
-  await writeFile(join(resources, 'woodland', 'root', 'metainfo.yaml'), [
+  await writeFile(join(resources, 'woodland', 'root', 'metainfo.yml'), [
     'title: Roots',
     'icon: not-an-icon',
     'cover_image: missing.png',
@@ -39,7 +39,7 @@ test('collection metadata validates artwork and keeps metadata files visible', a
     assert.equal(child.icon, undefined);
     assert.equal(child.cover_image, undefined);
     assert.equal(({ ...parent.entries.root, ...child }).title, 'Roots');
-    assert.ok(data.default.some(record => record.path === 'woodland/metainfo.yaml'));
+    assert.ok(data.default.every(record => !/metainfo\.ya?ml$/.test(record.path)));
     assert.equal(warnings.length, 3);
   } finally {
     console.warn = originalWarn;

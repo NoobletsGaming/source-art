@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { assetInventory } from './src/js/inventory.mjs';
+import { assetInventory, isCollectionMetadata } from './src/js/inventory.mjs';
 
 export default defineConfig({
   base: process.env.GITHUB_ACTIONS ? '/source-art/' : '/',
@@ -11,7 +11,10 @@ export default defineConfig({
       name: 'copy-source-assets',
       async closeBundle() {
         if (process.env.NODE_ENV !== 'production') return;
-        await cp(resolve('resources'), resolve('dist', 'resources'), { recursive: true });
+        await cp(resolve('resources'), resolve('dist', 'resources'), {
+          recursive: true,
+          filter: path => !isCollectionMetadata(path),
+        });
       },
     },
   ],
