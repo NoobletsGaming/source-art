@@ -74,13 +74,13 @@
           <div class="wardrobe-demo__base-options" id="base-options"></div>
         </fieldset>
 
-        <div class="wardrobe-demo__category-options" id="category-options" role="group" aria-label="Customization area">
-          <button type="button" data-category="Hair" aria-pressed="true">Hair</button>
-          <button type="button" data-category="Clothes" aria-pressed="false">Clothes</button>
-          <button type="button" data-category="Face" aria-pressed="false">Face</button>
-          <button type="button" data-category="Accessories" aria-pressed="false">Accessories</button>
+        <div class="wardrobe-demo__category-options" id="category-options" role="tablist" aria-label="Customization area">
+          <button type="button" role="tab" id="tab-Hair" aria-controls="category-panel" data-category="Hair">Hair</button>
+          <button type="button" role="tab" id="tab-Clothes" aria-controls="category-panel" data-category="Clothes">Clothes</button>
+          <button type="button" role="tab" id="tab-Face" aria-controls="category-panel" data-category="Face">Face</button>
+          <button type="button" role="tab" id="tab-Accessories" aria-controls="category-panel" data-category="Accessories">Accessories</button>
         </div>
-
+        <div class="wardrobe-demo__category-panel" id="category-panel" role="tabpanel" aria-labelledby="tab-Hair">
         <div class="wardrobe-demo__slot-options" id="slot-options"></div>
 
         <fieldset class="wardrobe-demo__fieldset wardrobe-demo__color-fieldset">
@@ -94,6 +94,7 @@
           </div>
           <div class="wardrobe-demo__swatches" id="color-swatches" aria-label="Color swatches"></div>
         </fieldset>
+        </div>
 
         <div class="wardrobe-demo__actions">
           <button class="wardrobe-demo__secondary-action" id="restore-base" type="button">Restore starting look</button>

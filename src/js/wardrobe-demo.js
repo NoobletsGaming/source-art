@@ -145,12 +145,25 @@ function renderBaseOptions() {
 }
 
 function renderCategoryOptions() {
-  for (const button of categoryOptions.querySelectorAll('[data-category]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.category === activeCategory));
+  const buttons = [...categoryOptions.querySelectorAll('[data-category]')];
+  for (const button of buttons) {
+    const selected = button.dataset.category === activeCategory;
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
     button.onclick = () => {
       activeCategory = button.dataset.category;
+      document.querySelector('#category-panel').setAttribute('aria-labelledby', button.id);
       renderCategoryOptions();
       renderSlotOptions();
+    };
+    button.onkeydown = event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const index = buttons.indexOf(button);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[next].click();
+      buttons[next].focus();
     };
   }
 }
@@ -158,30 +171,50 @@ function renderCategoryOptions() {
 function renderSlotOptions() {
   slotOptions.replaceChildren();
   for (const slot of CATEGORY_SLOTS[activeCategory]) {
-    const field = createElement('label', 'wardrobe-demo__slot-field');
-    const caption = createElement('span', 'wardrobe-demo__slot-label', SLOT_LABELS[slot]);
-    const select = document.createElement('select');
-    select.setAttribute('aria-label', `${SLOT_LABELS[slot]} style`);
-    const baseOption = document.createElement('option');
-    baseOption.value = '';
-    baseOption.textContent = 'Use starting look';
-    select.append(baseOption);
+    const field = createElement('fieldset', 'wardrobe-demo__slot-field');
+    const caption = createElement('legend', 'wardrobe-demo__slot-label', SLOT_LABELS[slot]);
+    const grid = createElement('div', 'wardrobe-demo__style-grid');
     for (const style of catalog.styles[slot] || []) {
-      const option = document.createElement('option');
-      option.value = style;
-      option.textContent = styleName(style);
-      select.append(option);
+      const button = createElement('button', 'wardrobe-demo__style-card');
+      button.type = 'button';
+      button.dataset.slot = slot;
+      button.dataset.style = style;
+      button.setAttribute('aria-label', `${SLOT_LABELS[slot]}: ${styleName(style)}`);
+      button.setAttribute('aria-pressed', String(currentStyles()[slot] === style));
+      const thumbnail = document.createElement('canvas');
+      thumbnail.width = 160;
+      thumbnail.height = 160;
+      thumbnail.setAttribute('aria-hidden', 'true');
+      button.append(thumbnail, createElement('span', '', styleName(style)));
+      button.addEventListener('click', () => {
+        currentLook.styles[slot] = style;
+        updateDraftData();
+        refreshAppearance();
+        renderSlotOptions();
+        slotOptions.querySelector(`[data-slot="${slot}"][data-style="${style}"]`)?.focus();
+      });
+      grid.append(button);
     }
-    select.value = currentLook.styles[slot] || '';
-    select.addEventListener('change', () => {
-      if (select.value) currentLook.styles[slot] = select.value;
-      else delete currentLook.styles[slot];
-      updateDraftData();
-      refreshAppearance();
-    });
-    field.append(caption, select);
+    field.append(caption, grid);
     slotOptions.append(field);
   }
+  renderStylePreviews();
+}
+
+function renderStylePreviews() {
+  if (!modelRoot || !renderer) return;
+  const savedStyles = { ...currentLook.styles };
+  for (const button of slotOptions.querySelectorAll('[data-slot]')) {
+    currentLook.styles = { ...savedStyles, [button.dataset.slot]: button.dataset.style };
+    refreshAppearance();
+    renderer.render(scene, camera);
+    const image = button.querySelector('canvas');
+    const context = image.getContext('2d');
+    const side = Math.min(canvas.width, canvas.height);
+    context.drawImage(canvas, (canvas.width - side) / 2, (canvas.height - side) / 2, side, side, 0, 0, image.width, image.height);
+  }
+  currentLook.styles = savedStyles;
+  refreshAppearance();
 }
 
 function renderColorChannels() {
@@ -199,12 +232,14 @@ function renderColorChannels() {
     renderSwatches();
     updateDraftData();
     refreshAppearance();
+    renderStylePreviews();
   });
   resetColorButton.addEventListener('click', () => {
     delete currentLook.colors[colorChannel.value];
     renderColorControls();
     updateDraftData();
     refreshAppearance();
+    renderStylePreviews();
   });
   renderSwatches();
   renderColorControls();
@@ -225,6 +260,7 @@ function renderSwatches() {
       renderColorControls();
       updateDraftData();
       refreshAppearance();
+      renderStylePreviews();
     });
     colorSwatches.append(button);
   }
@@ -459,6 +495,7 @@ async function loadModels() {
   scene.add(modelRoot);
   frameModel();
   refreshAppearance();
+  renderStylePreviews();
 }
 
 function bindInteractions() {

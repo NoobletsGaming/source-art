@@ -215,7 +215,6 @@
   }
 
   &__name-field input,
-  &__slot-field select,
   &__color-controls select {
     min-height: 42px;
     padding: 8px 11px;
@@ -270,17 +269,79 @@
   }
 
   &__category-options {
+    gap: 3px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: -18px;
 
     button {
+      position: relative;
+      z-index: 1;
       padding-inline: 5px;
+      border-radius: 9px 9px 0 0;
+
+      &[aria-selected='true'] {
+        border-color: $color-current;
+        border-bottom-color: $color-surface;
+        background: $color-surface;
+        color: $color-current;
+      }
     }
+  }
+
+  &__category-panel {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid $color-current;
+    border-radius: 0 0 10px 10px;
   }
 
   &__slot-options {
     display: grid;
-    gap: 13px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  &__slot-field {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__style-grid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  &__style-card {
+    min-width: 0;
+    overflow: hidden;
+    padding: 4px 4px 8px;
+    border: 1px solid $color-card-border;
+    border-radius: 9px;
+    background: $color-surface-soft;
+    color: $color-text;
+    cursor: pointer;
+    font-size: 12px;
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      margin-bottom: 5px;
+      border-radius: 5px;
+      object-fit: cover;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: $color-current;
+      box-shadow: inset 0 0 0 1px $color-current;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $color-focus;
+      outline-offset: 2px;
+    }
   }
 
   &__slot-label {
@@ -288,6 +349,7 @@
   }
 
   &__color-fieldset {
+    margin-top: 18px;
     padding-top: 15px;
     border-top: 1px solid $color-dialog-divider;
   }
