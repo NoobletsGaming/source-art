@@ -678,6 +678,20 @@
 
   &__caption &__control {
     flex: none;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+
+    &:hover,
+    &:focus-visible {
+      background: $color-surface-soft;
+      color: $color-folder-marker;
+    }
+
+    .icon {
+      width: 22px;
+      height: 22px;
+    }
   }
 
   &__stage:fullscreen &__caption {
