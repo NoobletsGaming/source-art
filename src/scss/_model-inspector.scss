@@ -331,6 +331,11 @@
     }
   }
 
+  &__art &__thumbnail {
+    object-fit: contain;
+    pointer-events: none;
+  }
+
   &__text {
     display: grid;
     min-width: 0;

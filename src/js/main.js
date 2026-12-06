@@ -342,6 +342,27 @@ for (const button of viewButtons) {
 
 let cleanup;
 
+function registerCleanup(callback) {
+  if (typeof callback !== 'function') return;
+  const previous = cleanup;
+  cleanup = () => {
+    try {
+      callback();
+    } finally {
+      previous?.();
+    }
+  };
+}
+
+function initializeStripPreviews(strip) {
+  if (!strip) return;
+  import('./threejs/model-thumbnails.js').then(({ mountRelatedModelPreviews }) => {
+    if (strip.isConnected) registerCleanup(mountRelatedModelPreviews(strip));
+  }).catch(() => {
+    // Keep the format icon in place if the optional preview module is unavailable.
+  });
+}
+
 function assetGroups(asset) {
   return [
     ['Models', Box, asset.models],
@@ -419,6 +440,8 @@ function inspectorStrip(file, asset, { currentPath = file.path } = {}) {
     }
     if (model.name !== member.filename) card.title = member.filename;
     const art = element('span', 'asset-strip__art');
+    art.dataset.modelPreviewPath = model.path;
+    art.dataset.modelPreviewType = member.type;
     art.append(createIcon(Box));
     const text = element('span', 'asset-strip__text');
     text.append(
@@ -509,6 +532,7 @@ function showFile(file, asset, route = {}) {
     if (strip) layout.append(strip);
     layout.append(rail);
     panel.append(layout);
+    initializeStripPreviews(strip);
   }
   if (isModel) {
     const loading = element('p', 'model-inspector__gesture-help', 'Loading preview…');
@@ -530,7 +554,7 @@ function showFile(file, asset, route = {}) {
         owner: file.path,
         slot: selectedSlot,
       });
-      cleanup = showModel(stage, url, file.type, file.path, {
+      registerCleanup(showModel(stage, url, file.type, file.path, {
         inspector: railDetails,
         slot: route.slot,
         materialHref,
@@ -539,7 +563,7 @@ function showFile(file, asset, route = {}) {
           selectedSlot = slotId;
           replaceRouteSlot(slotId);
         },
-      });
+      }));
     }).catch(error => {
       if (!stage.isConnected) return;
       loading.textContent = 'Preview failed. ' + error.message;
@@ -695,18 +719,19 @@ function showMaterialInspectorView(file, asset, route) {
       const stripAsset = modelTypes.has(files.get(stripPath)?.type) ? assetForModel(stripPath) : asset;
       const modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
       if (modelStrip) host.append(modelStrip);
+      initializeStripPreviews(modelStrip);
       if (ownerLoadError) {
         const status = host.querySelector('.material-inspector__status');
         if (status) status.textContent = 'Owner model preview failed; showing the texture by itself.';
       }
       let cleaned = false;
-      cleanup = () => {
+      registerCleanup(() => {
         if (cleaned) return;
         cleaned = true;
         inspectorCleanup?.();
         modelStrip?.remove();
         if (model) disposeModel(model);
-      };
+      });
     } catch (error) {
       if (model) disposeModel?.(model);
       if (!host.isConnected) return;
@@ -731,6 +756,7 @@ function showMaterialInspectorView(file, asset, route) {
       const stripAsset = modelTypes.has(files.get(stripPath)?.type) ? assetForModel(stripPath) : asset;
       const modelStrip = stripAsset ? inspectorStrip(file, stripAsset, { currentPath: stripPath }) : undefined;
       if (modelStrip) host.append(modelStrip);
+      initializeStripPreviews(modelStrip);
     }
   })();
 }

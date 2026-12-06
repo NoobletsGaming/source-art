@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import manifest from './woodland-materials.json';
-import inventory from 'virtual:asset-inventory';
+import inventory, { structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from '../asset-url.js';
 import {
   fallbackSlotId,
@@ -28,6 +28,16 @@ function modelRecipeFor(path) {
     .filter(([, model]) => model.source === path);
   if (matchingSource.length === 1) return matchingSource[0];
   if (matchingSource.length > 1 || !path.toLowerCase().endsWith('.glb')) return null;
+
+  const variant = structuredAssets
+    .map(asset => asset.modelVariants?.find(candidate => candidate.paths.includes(path)))
+    .find(Boolean);
+  const fbxPaths = variant?.paths.filter(candidate => candidate.toLowerCase().endsWith('.fbx')) || [];
+  if (fbxPaths.length === 1) {
+    const sourceMatches = Object.entries(manifest.models)
+      .filter(([, model]) => fbxPaths.includes(model.source));
+    if (sourceMatches.length === 1) return sourceMatches[0];
+  }
 
   const recordPath = path.replace(/\.glb$/i, '.asset.json');
   if (!files.has(recordPath)) return null;

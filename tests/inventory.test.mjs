@@ -57,7 +57,9 @@ test('structured asset contents resolve existing members without changing file p
     await writeFile(join(resources, 'arch', 'exports', 'Bellflower Arch.glb'), '');
     await writeFile(join(resources, 'arch', 'exports', 'Neighbor.fbx'), '');
     await writeFile(join(resources, 'roots', 'exports', 'Moss Root Arch.fbx'), '');
+    await writeFile(join(resources, 'roots', 'exports', 'Moss Root Arch.glb'), '');
     await writeFile(join(resources, 'roots', 'exports', 'Root Walk Shell.fbx'), '');
+    await writeFile(join(resources, 'roots', 'exports', 'Root Walk Shell.glb'), '');
     await writeFile(join(resources, 'arch', 'Petals.png'), '');
     await writeFile(join(resources, 'Shared Master.blend'), '');
     await writeFile(join(resources, 'arch', 'arch.asset.json'), JSON.stringify({
@@ -76,7 +78,9 @@ test('structured asset contents resolve existing members without changing file p
       display_name: 'Roots',
       models: {
         moss_root_arch: 'exports/Moss Root Arch.fbx',
+        moss_root_arch_glb: 'exports/Moss Root Arch.glb',
         root_walk_shell: 'exports/Root Walk Shell.fbx',
+        root_walk_shell_glb: 'exports/Root Walk Shell.glb',
       },
       contents: {
         folder: '.',
@@ -104,10 +108,21 @@ test('structured asset contents resolve existing members without changing file p
       id: 'woodland.roots',
       name: 'Roots',
       folder: 'roots',
-      models: ['roots/exports/Moss Root Arch.fbx', 'roots/exports/Root Walk Shell.fbx'],
+      models: [
+        'roots/exports/Moss Root Arch.fbx',
+        'roots/exports/Moss Root Arch.glb',
+        'roots/exports/Root Walk Shell.fbx',
+        'roots/exports/Root Walk Shell.glb',
+      ],
       modelVariants: [
-        { name: 'moss_root_arch', paths: ['roots/exports/Moss Root Arch.fbx'] },
-        { name: 'root_walk_shell', paths: ['roots/exports/Root Walk Shell.fbx'] },
+        {
+          name: 'moss_root_arch',
+          paths: ['roots/exports/Moss Root Arch.fbx', 'roots/exports/Moss Root Arch.glb'],
+        },
+        {
+          name: 'root_walk_shell',
+          paths: ['roots/exports/Root Walk Shell.fbx', 'roots/exports/Root Walk Shell.glb'],
+        },
       ],
       textures: [],
       sources: ['Shared Master.blend'],

@@ -52,9 +52,12 @@ choosing one preview per logical model (GLB first, then glTF, FBX, or OBJ). In
 `models`, keys named for supported formats such as `glb` and `fbx` describe
 alternate exports of one logical model. Other keys describe distinct models
 within the asset, as with `moss_root_arch` and `root_walk_shell`. A model route
-shows the selected logical model's available exports in the heading; an
+can pair a format-suffixed key such as `moss_root_arch_glb` with the matching
+plain key `moss_root_arch`; the suffix must match the file extension. It shows
+the selected logical model's available exports in the heading; an
 asset-scoped Blender route can show all model exports. The heading also offers
 the asset's Blender sources. Related-model cards contain previewable models
-only, without source or texture file entries. Opening a shared Blender master
-without an asset-scoped route offers that source on its own because it does not
-identify a unique model.
+only, without source or texture file entries. Their small model thumbnails
+render lazily as cards enter view, and retain the format icon if WebGL or model
+loading is unavailable. Opening a shared Blender master without an asset-scoped
+route offers that source on its own because it does not identify a unique model.

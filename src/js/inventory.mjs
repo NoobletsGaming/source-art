@@ -80,7 +80,22 @@ export function assetInventory() {
             && modelVariants.every(model => formatKeys.has(`.${model.key.toLowerCase()}`));
           const groupedModelVariants = variantsAreFormats
             ? [{ name: metadata.display_name, paths: previewModels }]
-            : modelVariants.map(model => ({ name: model.key, paths: [model.path] }));
+            : (() => {
+              const entriesByKey = new Map(modelVariants.map(model => [model.key, model]));
+              const groups = new Map();
+              for (const model of modelVariants) {
+                const suffix = model.key.match(/^(.*)_(glb|gltf|fbx|obj)$/i);
+                const base = suffix && entriesByKey.get(suffix[1]);
+                const format = suffix && `.${suffix[2].toLowerCase()}`;
+                const baseKey = suffix && base && extname(base.path).toLowerCase() !== format
+                  && extname(model.path).toLowerCase() === format
+                  ? suffix[1]
+                  : model.key;
+                if (!groups.has(baseKey)) groups.set(baseKey, { name: baseKey, paths: [] });
+                groups.get(baseKey).paths.push(model.path);
+              }
+              return [...groups.values()];
+            })();
           const folder = typeof metadata.contents.folder === 'string' ? assetPath(metadata.contents.folder) : undefined;
           structuredAssets.push({
             id: metadata.id,
