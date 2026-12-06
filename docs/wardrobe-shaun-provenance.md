@@ -14,16 +14,16 @@ That file is byte-identical to `assets/characters/wardrobe/shaun.glb` in the
 game checkout.
 The standalone Blender files are editable subsets imported from that GLB,
 not fresh authoring masters. The original
-[`Shaun.blend`](../resources/characters/shaun/Shaun.blend) and
-[`Shaun fit.blend`](../resources/characters/wardrobe/Shaun%20fit.blend) remain unchanged and are linked as
-source downloads from each asset record.
+[`Shaun.blend`](../resources/characters/shaun/Shaun.blend) remains available
+as a source download from each asset record. The earlier fitting proof was
+retired after the browser pose review was added.
 
 A fresh run of the current game exporter, using
 the game checkout's `source_art/ChibiRunner.blend` and
 `source_art/wardrobe/export_presets.py --shaun`, produced a different
 scratch GLB: SHA-256 `228b3bc9bbf3275ae299fdee6a632deb8fbb373493baa6e311bb3b06cad6736f`.
-The raw Shaun master and fitted proof are byte-identical between the game and
-source-art checkouts; the current `ChibiRunner.blend` input/export does not
+The raw Shaun master and earlier fitted proof were byte-identical between the
+game and source-art checkouts; the current `ChibiRunner.blend` input/export does not
 reproduce the shipped wardrobe bundle. These assets follow the shipped bundle
 so their rig and mesh bind data stay aligned with the current runtime. Reconcile
 the exporter inputs before replacing that runtime bundle.

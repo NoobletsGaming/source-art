@@ -89,8 +89,6 @@ orbit viewer and use a representative image if it needs an interior viewpoint.
 | `ValleyBridges.blend` | Export separate previews for `SM_ValleyBirchBalanceLog`, `SM_ValleyRopeSeatSwing`, `SM_ValleyZipLandingFrame`, and `SM_ValleyZipLaunch` using their FBXs. Check rope ends, seat or landing surfaces, and placement pivots. |
 | `ValleyAcornCottage.blend` | Export the model from `SM_ValleyAcornCottage.fbx` or the matching master mesh. Check bark, roof, transparency if used, doorway scale, and origin. |
 | `StrawberryLamp.blend` | Export the lamp geometry with baked or simplified Blender materials. Preserve emissive veins and readable glass, then compare against the existing twilight and turnaround renders. |
-| `Mixed fit.blend` | Reproduce the temporary `Mixed fit.glb` using game `source_art/wardrobe/build_fit.py` in a disposable copy if an interactive fitting preview is wanted. Check the fitted poses before publishing. |
-| `Shaun fit.blend` | Use the same builder’s `--shaun` option for a temporary `Shaun fit.glb` if wanted. Check the fitted joints and mouth animation before publishing. |
 | `FirstStepsMossReview.blend` | Keep the original boulder and mound comparison with its review images. Link the approved variant previews. If this comparison needs orbiting, export only the explicitly selected review meshes. |
 | `MossBoulder-RaisedMoss.blend` | Keep it as the earlier raised-moss review with its render. If the earlier revision needs a GLB, bake its material separately and compare it against the saved review image. |
 | `Chibi_Dive_Mask.blend` | Treat the dry fitting as an earlier review and link the existing image alongside the swimming master. If an orbitable comparison is needed, export the dry mask geometry separately. |
