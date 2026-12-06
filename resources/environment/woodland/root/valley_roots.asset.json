@@ -3,7 +3,9 @@
   "display_name": "Roots",
   "models": {
     "moss_root_arch": "SM_Valley_MossRootArch.fbx",
-    "root_walk_shell": "SM_Valley_RootWalkShell.fbx"
+    "moss_root_arch_glb": "moss_root_arch.glb",
+    "root_walk_shell": "SM_Valley_RootWalkShell.fbx",
+    "root_walk_shell_glb": "root_walk_shell.glb"
   },
   "contents": {
     "folder": ".",
