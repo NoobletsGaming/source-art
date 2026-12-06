@@ -75,8 +75,8 @@ export function StandardAssetDetail({
   const stageRef = useRef<HTMLDivElement>(null);
   const railDetailsRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState('');
-  const [modelLoading, setModelLoading] = useState(true);
-  const [modelError, setModelError] = useState('');
+  const [viewerMountLoading, setViewerMountLoading] = useState(true);
+  const [viewerMountError, setViewerMountError] = useState('');
   const isModel = modelTypes.has(file.type);
   const hasLayout = isModel || Boolean(asset);
   const sourceLink = isModel || file.type === 'blend'
@@ -110,7 +110,10 @@ export function StandardAssetDetail({
     import('../../threejs/viewer.js').then(({ showModel }) => {
       if (!scope.isActive() || !stageHost.isConnected) return;
       try {
-        const cleanup = showModel(stageHost, url, file.type, file.path, {
+        const cleanup = showModel(stageHost, {
+          url,
+          type: file.type,
+          path: file.path,
           inspector: railDetails,
           slot: route.slot,
           materialHref,
@@ -123,15 +126,16 @@ export function StandardAssetDetail({
           },
         });
         scope.registerCleanup(cleanup);
-        setModelLoading(false);
+        // Model loading and in-stage failures are reported by the viewer itself.
+        setViewerMountLoading(false);
       } catch (error) {
-        setModelError(error instanceof Error ? error.message : String(error));
-        setModelLoading(false);
+        setViewerMountError(error instanceof Error ? error.message : String(error));
+        setViewerMountLoading(false);
       }
     }).catch(error => {
       if (!scope.isActive() || !stageHost.isConnected) return;
-      setModelError(error instanceof Error ? error.message : String(error));
-      setModelLoading(false);
+      setViewerMountError(error instanceof Error ? error.message : String(error));
+      setViewerMountLoading(false);
     });
 
     return scope.dispose;
@@ -143,8 +147,8 @@ export function StandardAssetDetail({
         <div className="model-inspector__stage">
           {isModel ? (
             <>
-              {modelLoading && <p className="model-inspector__gesture-help" role="status">Loading preview…</p>}
-              {modelError && <p className="model-inspector__gesture-help" role="status">Preview failed. {modelError}</p>}
+              {viewerMountLoading && <p className="model-inspector__gesture-help" role="status">Loading preview…</p>}
+              {viewerMountError && <p className="model-inspector__gesture-help" role="status">Preview failed. {viewerMountError}</p>}
               <div ref={stageRef} className="workspace__viewer-content" />
             </>
           ) : (

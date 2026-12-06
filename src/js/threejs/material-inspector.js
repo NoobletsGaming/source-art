@@ -3,6 +3,8 @@ import { assetURL } from '../asset-url.js';
 import { bindImagePointerPan } from './inspector-interaction-helpers.js';
 import { getMaterialSlots, getTextureOwners } from './woodland-materials.js';
 
+/** @typedef {import('./material-inspector-types.js').MaterialInspectorOptions} MaterialInspectorOptions */
+
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -250,20 +252,24 @@ function bindCleanupToSignal(cleanup, signal) {
 /**
  * Mounts the Phase 3 material workspace. `model` is owned by the route caller;
  * the returned cleanup releases only this workspace's renderer and preview clones.
+ *
+ * @param {HTMLElement} host
+ * @param {MaterialInspectorOptions} options
+ * @returns {() => void}
  */
-export function showMaterialInspector(host, options = {}) {
+export function showMaterialInspector(host, options) {
   if (!host || options.signal?.aborted) return () => {};
 
   const {
     model,
     signal: lifecycleSignal,
-    path = '',
+    path,
     slot: requestedSlot = '',
     materialHref,
     modelHref,
     textureHref,
-    mode = 'material',
-    texturePath = '',
+    mode,
+    texturePath,
     sourceHref,
   } = options;
   const textureMode = mode === 'texture';

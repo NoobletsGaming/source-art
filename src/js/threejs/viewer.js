@@ -320,14 +320,42 @@ function createInspector(
   };
 }
 
-export function showModel(host, url, type, path, {
-  inspector,
-  slot,
-  materialHref,
-  textureHref,
-  onSelectSlot,
-  signal,
-} = {}) {
+/**
+ * @typedef {object} ModelViewerOptions
+ * @property {string} url
+ * @property {string} type
+ * @property {string} path
+ * @property {HTMLElement} [inspector]
+ * @property {string} [slot]
+ * @property {(slotId: string) => string} [materialHref]
+ * @property {(texturePath: string, slotId?: string) => string} [textureHref]
+ * @property {(slotId: string) => void} [onSelectSlot]
+ * @property {AbortSignal} [signal]
+ */
+
+/**
+ * Mounts the model viewer and returns its cleanup handle immediately.
+ * Synchronous setup errors propagate to the caller before a handle is
+ * returned. Failures during the asynchronous model load or stage setup are
+ * reported in the stage status while the returned handle remains usable.
+ * WebGL unavailability is rendered in the stage and still returns a handle.
+ *
+ * @param {HTMLElement} host
+ * @param {ModelViewerOptions} options
+ * @returns {() => void}
+ */
+export function showModel(host, options) {
+  const {
+    url,
+    type,
+    path,
+    inspector,
+    slot,
+    materialHref,
+    textureHref,
+    onSelectSlot,
+    signal,
+  } = options;
   if (!host || signal?.aborted) return () => {};
   const viewport = element('div', 'model-inspector__viewport');
   const toolbar = element('div', 'model-inspector__stage-toolbar');

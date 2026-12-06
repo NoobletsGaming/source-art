@@ -8,6 +8,7 @@ import { createViewerLifecycleScope } from './viewer-lifecycle';
 import type { InspectorAssetDetailProps } from './asset-detail-types';
 import type { BrowserFile } from '../../domain/asset-index';
 import type { StructuredAsset } from '../../inventory-types';
+import type { MaterialInspectorOptions } from '../../threejs/material-inspector-types';
 
 function fallbackModelHref(
   targetPath: string,
@@ -47,7 +48,7 @@ export function MaterialInspectorDetail({
       return undefined;
     }
 
-    let model: unknown;
+    let model: object | undefined;
     let disposeModel: ((value: unknown) => void) | undefined;
     let inspectorCleanup: (() => void) | undefined;
     let selectedOwnerPath = mode === 'material' ? file.path : undefined;
@@ -154,18 +155,39 @@ export function MaterialInspectorDetail({
           releaseModel();
           return;
         }
-        inspectorCleanup = inspectorModule.showMaterialInspector(inspectorHost, {
-          model,
-          path: selectedOwnerPath,
+        const sharedInspectorOptions = {
           slot: selectedSlot,
           materialHref,
           modelHref,
           textureHref,
-          mode,
-          texturePath: mode === 'texture' ? file.path : undefined,
           sourceHref: assetURL(file.path),
           signal: scope.signal,
-        });
+        };
+        let inspectorOptions: MaterialInspectorOptions;
+        if (mode === 'material') {
+          if (!model) throw new Error('Model loading completed without a model.');
+          inspectorOptions = {
+            ...sharedInspectorOptions,
+            mode,
+            model,
+            path: file.path,
+          };
+        } else if (model && selectedOwnerPath) {
+          inspectorOptions = {
+            ...sharedInspectorOptions,
+            mode,
+            model,
+            path: selectedOwnerPath,
+            texturePath: file.path,
+          };
+        } else {
+          inspectorOptions = {
+            ...sharedInspectorOptions,
+            mode,
+            texturePath: file.path,
+          };
+        }
+        inspectorCleanup = inspectorModule.showMaterialInspector(inspectorHost, inspectorOptions);
         setLoading(false);
         if (ownerLoadError) {
           const status = inspectorHost.querySelector('.material-inspector__status');
