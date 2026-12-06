@@ -1,0 +1,14 @@
+@use '../tokens' as *;
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: $color-muted;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+
+  &__separator {
+    color: $color-tree-line;
+  }
+}

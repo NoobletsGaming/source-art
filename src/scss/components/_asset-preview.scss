@@ -1,0 +1,29 @@
+@use '../tokens' as *;
+
+.asset-preview {
+  display: flex;
+  min-height: 200px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  background: $color-preview;
+  border: 1px solid $color-preview-border;
+  border-radius: 12px;
+
+  > img,
+  > video {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+  }
+
+  audio {
+    width: min(90%, 550px);
+  }
+
+  &--message {
+    padding: 30px;
+    color: $color-message;
+    text-align: center;
+  }
+}

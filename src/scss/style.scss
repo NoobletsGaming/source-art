@@ -2,7 +2,7 @@
 @use 'base';
 @use 'layout';
 @use 'browser-hosts';
-@use 'components';
+@use 'components/index';
 @use 'folder-controls';
 @use 'model-inspector';
 @use 'material-inspector';

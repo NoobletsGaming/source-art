@@ -1,0 +1,118 @@
+@use '../tokens' as *;
+
+.spotlight {
+  position: fixed;
+  inset: 0;
+  width: min(40rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: min(80dvh, 48rem);
+  margin: auto;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid $color-dialog-border;
+  border-radius: 10px;
+  background: $color-parchment;
+  box-shadow: 0 12px 45px #0006;
+  color: $color-ink;
+
+  &::backdrop {
+    background: #11191499;
+  }
+
+  &__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+
+    h2 {
+      margin: 0;
+      font: 700 24px/1.2 $font-display;
+    }
+  }
+
+  &__label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  &__input {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid $color-search-border;
+    border-radius: 6px;
+    background: $color-surface;
+    color: $color-ink;
+    font: 16px $font-body;
+
+    &:focus-visible {
+      outline: 3px solid $color-focus;
+      outline-offset: 2px;
+    }
+  }
+
+  &__close {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid $color-dialog-border;
+    border-radius: 6px;
+    background: transparent;
+    color: $color-ink;
+    cursor: pointer;
+
+    &:hover {
+      background: $color-dialog-hover;
+    }
+  }
+
+  &__close-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &__status {
+    margin: 12px 0 8px;
+    color: $color-muted;
+    font-size: 13px;
+  }
+
+  &__results {
+    max-height: 48dvh;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    border-top: 1px solid $color-dialog-divider;
+    list-style: none;
+    overscroll-behavior: contain;
+
+    li + li {
+      border-top: 1px solid $color-dialog-divider;
+    }
+
+    a {
+      display: grid;
+      gap: 3px;
+      padding: 9px 8px;
+      border-radius: 4px;
+      color: $color-ink;
+      overflow-wrap: anywhere;
+
+      &:hover,
+      &:focus-visible {
+        background: $color-dialog-hover;
+      }
+    }
+
+    small {
+      color: $color-muted;
+      font-size: 12px;
+    }
+  }
+}

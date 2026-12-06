@@ -1,0 +1,127 @@
+@use '../tokens' as *;
+
+.folder-tree {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: $color-tree-line transparent;
+  font-size: 15px;
+
+  &__branch {
+    margin: 1px 0;
+  }
+
+  &__label {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &--entity {
+      padding-inline-start: 15px;
+    }
+  }
+
+  &__children {
+    margin-inline-start: 8px;
+    padding-inline-start: 7px;
+    border-inline-start: 1px solid $color-tree-line;
+  }
+
+  &__root-link,
+  &__link {
+    display: flex;
+    min-width: 0;
+    min-height: 34px;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 7px;
+    border-radius: 5px;
+    color: inherit;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+
+    &:hover {
+      background: $color-tree-hover;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $color-focus;
+      outline-offset: 1px;
+    }
+  }
+
+  &__link {
+    &[aria-current='location'],
+    &[data-active-folder='true'] {
+      background: $color-tree-active;
+      box-shadow: inset 3px 0 $color-tree-active-accent;
+      color: $color-tree-active-text;
+
+      .folder-tree__icon {
+        color: inherit;
+      }
+    }
+  }
+
+  &__root-link {
+    flex: none;
+    min-height: 48px;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 6px 10px 6px 12px;
+    background: $color-parchment;
+    color: $color-ink;
+    font: 700 19px/1.2 $font-display;
+
+    &:hover {
+      background: $color-dialog-hover;
+    }
+
+    &[data-active-folder='true'] {
+      background: $color-tree-active;
+      box-shadow: inset 3px 0 $color-tree-active-accent;
+      color: $color-tree-active-text;
+    }
+  }
+
+  &__icon {
+    width: 19px;
+    height: 19px;
+    flex: none;
+    color: $color-folder-marker;
+  }
+
+  &__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__disclosure {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    color: $color-folder-marker;
+    transition: transform 120ms ease;
+  }
+
+  &__branch[open] > &__label &__disclosure {
+    transform: rotate(90deg);
+  }
+
+  &__brandmark {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    object-fit: contain;
+  }
+}

@@ -1,0 +1,50 @@
+@use '../tokens' as *;
+
+.asset-source-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: $color-source-link;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.asset-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  &__blender {
+    display: block;
+    width: 62px;
+    height: 20px;
+    flex: none;
+    padding: 2px 3px;
+    border-radius: 3px;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  &__format {
+    flex: none;
+    padding: 3px 5px;
+    border: 1px solid $color-folder-border;
+    border-radius: 4px;
+    background: $color-thumbnail;
+    color: $color-format;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1;
+  }
+}
+
+.asset-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-block-start: 18px;
+
+  .asset-source-link {
+    margin: 0;
+  }
+}

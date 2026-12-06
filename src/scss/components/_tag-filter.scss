@@ -1,0 +1,120 @@
+@use '../tokens' as *;
+
+.tag-filter {
+  position: relative;
+  flex: none;
+
+  &__trigger {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid $color-search-border;
+    border-radius: 8px;
+    background: $color-surface;
+    color: $color-text;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+    }
+
+    &--active {
+      background: $color-tree-active;
+      color: $color-tree-active-text;
+    }
+  }
+
+  &__popup {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(400px, calc(100vw - 32px));
+    padding: 18px;
+    border: 1px solid $color-search-border;
+    border-radius: 8px;
+    background: $color-surface;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 15%);
+  }
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid $color-folder-border;
+  }
+
+  &__title {
+    font: 700 22px/1.2 $font-display;
+  }
+
+  &__groups {
+    max-height: min(55vh, 360px);
+    overflow-y: auto;
+  }
+
+  &__group {
+    min-width: 0;
+    margin: 16px 0 0;
+    padding: 0 0 16px;
+    border: 0;
+
+    &:not(:last-child) {
+      border-bottom: 1px solid $color-folder-border;
+    }
+
+    legend {
+      padding: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 32px;
+    gap: 8px;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      accent-color: $color-folder-marker;
+    }
+  }
+
+  &__clear {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $color-text;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}
