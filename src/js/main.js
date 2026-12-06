@@ -1,45 +1,36 @@
 import inventory, { folderMetadata, structuredAssets } from 'virtual:asset-inventory';
 import { createElement as createReactElement } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { createAssetDownload } from './asset-download.js';
 import { parseAssetRouteHash, replaceAssetRouteParam, serializeAssetRouteHash } from './asset-route';
 import { assetURL } from './asset-url.js';
 import { formatAudioDuration } from './audio-duration.js';
-import { countValidChildren, isWavFile } from './folder-count.js';
 import {
-  AudioLines,
-  BriefcaseBusiness,
   Box,
   createIcon,
   ChevronRight,
-  Dice6,
   Download,
   EighthNote,
   FileText,
-  Folder,
-  Flower2,
   Image,
-  Leaf,
-  Lightbulb,
-  Map as MapIcon,
   Maximize2,
-  Menu,
-  Mountain,
-  Package,
   Pause,
   Play,
-  Search,
-  SquareMenu,
-  Trees,
-  UsersRound,
   X,
 } from './icons.js';
-import { mountSpotlight } from './spotlight.js';
 import { mountTheme } from './theme.js';
 import { resolveWardrobePath } from './wardrobe-paths.js';
 import { createTag, createTagFilter } from './tags.js';
 import { FolderControls } from './components/FolderControls';
+import { FolderListings } from './components/listings/FolderListings';
+import { audioTypes, imageTypes } from './components/listings/folder-listing-models';
+import { AssetBrowserShell } from './components/navigation/AssetBrowserShell';
+import { publishNavigationSnapshot } from './components/navigation/navigation-store';
 import '../scss/style.scss';
+
+const shellRoot = createRoot(document.querySelector('#app'));
+flushSync(() => shellRoot.render(createReactElement(AssetBrowserShell)));
 
 mountTheme(document.querySelector('[data-theme-toggle]'));
 
@@ -49,16 +40,13 @@ const element = (tag, className, content) => {
   if (content !== undefined) node.textContent = content;
   return node;
 };
-const tree = document.querySelector('#tree');
-const breadcrumbs = document.querySelector('#breadcrumbs');
 const title = document.querySelector('#title');
 const headingDownloads = document.querySelector('[data-heading-downloads]');
 const details = document.querySelector('#details');
-const panel = document.querySelector('#panel');
-const sidebar = document.querySelector('#folder-drawer');
-const drawerScrim = document.querySelector('#drawer-scrim');
-const folderTrigger = document.querySelector('[data-open-folders]');
-const searchTrigger = document.querySelector('[data-open-search]');
+const viewerOutlet = document.querySelector('[data-viewer-root]');
+const listingOutlet = document.querySelector('[data-listing-root]');
+const listingRoot = createRoot(listingOutlet);
+const tagFilterHost = document.querySelector('[data-tag-filter-host]');
 const folderControls = document.querySelector('[data-folder-controls]');
 const folderControlsRoot = createRoot(document.querySelector('[data-folder-controls-react]'));
 const filterStatus = document.querySelector('[data-filter-status]');
@@ -66,27 +54,15 @@ let folderView = 'grid';
 let folderFilterValue = '';
 let currentFolder;
 let selectedTags = new Set();
+let listingRenderKey = 0;
 const folders = new Map();
 const files = new Map();
-const expandedFolders = new Set();
-function updatePreviewCrop(tile) {
-  const image = tile.querySelector('img');
-  if (!image.naturalWidth || !tile.clientWidth || !tile.clientHeight) return;
-  const imageRatio = image.naturalWidth / image.naturalHeight;
-  const tileRatio = tile.clientWidth / tile.clientHeight;
-  tile.classList.toggle('folder-card__preview-tile--cropped', Math.abs(imageRatio / tileRatio - 1) > 0.01);
-}
-const previewObserver = new ResizeObserver(entries => {
-  for (const { target } of entries) updatePreviewCrop(target);
-});
 const makeFolder = (path, name) => ({ path, name, folders: [], files: [] });
 const root = makeFolder('', 'Source art');
 folders.set('', root);
 const extension = path => path.split('.').at(-1).toLowerCase();
 const modelTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
-const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif']);
 const textureTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
-const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
 const videoTypes = new Set(['mp4', 'webm']);
 const href = path => serializeAssetRouteHash({ path });
 const scopedHref = (path, values = {}) => serializeAssetRouteHash({ path, values });
@@ -149,161 +125,6 @@ function link(name, path, className, current) {
   return anchor;
 }
 
-const categoryIcons = {
-  audio: AudioLines,
-  characters: UsersRound,
-  concepts: Lightbulb,
-  environment: Trees,
-  gear: BriefcaseBusiness,
-  items: Package,
-};
-
-const metadataIcons = {
-  folder: Folder,
-  trees: Trees,
-  audio: AudioLines,
-  characters: UsersRound,
-  concepts: Lightbulb,
-  environment: Trees,
-  gear: BriefcaseBusiness,
-  items: Package,
-  flower: Flower2,
-  leaf: Leaf,
-  mountain: Mountain,
-  map: MapIcon,
-  'square-menu': SquareMenu,
-  'dice-6': Dice6,
-};
-
-function folderIcon(folder) {
-  if (metadataIcons[folder.metadata?.icon]) return metadataIcons[folder.metadata.icon];
-  const category = folder.path.split('/')[0];
-  return !folder.path.includes('/') ? categoryIcons[category] || Folder : Folder;
-}
-
-function folderLink(name, path, current, activeFolderPath) {
-  const anchor = link('', path, 'folder-tree__link', current);
-  if (path === activeFolderPath) anchor.dataset.activeFolder = 'true';
-  anchor.append(createIcon(folderIcon(folders.get(path)), 'folder-tree__icon'), element('span', 'folder-tree__name', name));
-  return anchor;
-}
-
-function folderBranch(folder, current, activeFolderPath) {
-  const asset = assetsByFolder.get(folder.path);
-  if (folder.path.startsWith('characters/') && asset?.id === folder.path) {
-    const row = element('div', 'folder-tree__label folder-tree__label--entity');
-    const activePath = activeFolderPath.startsWith(folder.path + '/') ? folder.path : activeFolderPath;
-    row.append(folderLink(folder.name, folder.path, current, activePath));
-    return row;
-  }
-  const branch = element('details', 'folder-tree__branch');
-  branch.dataset.path = folder.path;
-  const summary = element('summary', 'folder-tree__label');
-  const isCurrentBranch = current === folder.path || current.startsWith(folder.path + '/');
-  branch.addEventListener('toggle', () => {
-    if (branch.open) expandedFolders.add(folder.path);
-    else expandedFolders.delete(folder.path);
-  });
-  branch.open = expandedFolders.has(folder.path) || isCurrentBranch;
-  summary.append(createIcon(ChevronRight, 'folder-tree__disclosure'), folderLink(folder.name, folder.path, current, activeFolderPath));
-  branch.append(summary);
-  const nested = element('div', 'folder-tree__children');
-  for (const child of folder.folders) nested.append(folderBranch(child, current, activeFolderPath));
-  branch.append(nested);
-  return branch;
-}
-
-function breadcrumbsFor(path) {
-  breadcrumbs.replaceChildren(link(root.name, '', '', path));
-  const parts = path ? path.split('/') : [];
-  parts.forEach((part, index) => {
-    const partial = parts.slice(0, index + 1).join('/');
-    breadcrumbs.append(element('span', 'breadcrumbs__separator', '/'));
-    const item = files.get(partial) || folders.get(partial);
-    breadcrumbs.append(link(item?.name || part, partial, '', path));
-  });
-}
-
-function fileCard(file) {
-  const card = element('a', 'asset-card');
-  card.href = href(file.path);
-  const thumb = element('div', 'asset-card__thumb');
-  if (imageTypes.has(file.type)) {
-    const image = element('img');
-    image.alt = '';
-    image.loading = 'lazy';
-    image.src = assetURL(file.path);
-    thumb.append(image);
-  } else {
-    thumb.append(element('span', 'asset-card__format', file.type.toUpperCase()));
-  }
-  card.append(thumb, element('strong', 'asset-card__name', file.name));
-  if (file.name !== file.filename) card.append(element('small', 'asset-card__filename', file.filename));
-  return card;
-}
-
-function folderCard(folder, contactSheet = false) {
-  const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
-  const previews = conceptFiles.filter(file => imageTypes.has(file.type)).slice(0, 3);
-  const card = previews.length ? element('div', 'folder-card folder-card--interactive') : link('', folder.path, 'folder-card');
-  const folderLink = previews.length ? link('', folder.path, 'folder-card__folder-link') : card;
-  if (previews.length) card.append(folderLink);
-  if (contactSheet) card.classList.add('folder-card--contact-sheet');
-  const art = element('span', 'folder-card__art');
-  const image = folder.metadata?.cover_image;
-  if (previews.length) {
-    const grid = element('span', 'folder-card__previews');
-    for (const file of previews) {
-      const tile = link('', file.path, 'folder-card__preview-tile');
-      tile.setAttribute('aria-label', `View ${file.name}`);
-      const thumbnail = element('img', 'folder-card__preview');
-      thumbnail.addEventListener('load', () => updatePreviewCrop(tile));
-      thumbnail.src = assetURL(file.path);
-      thumbnail.alt = '';
-      thumbnail.loading = 'lazy';
-      tile.append(thumbnail);
-      grid.append(tile);
-      previewObserver.observe(tile);
-    }
-    const remaining = conceptFiles.length - previews.length;
-    if (remaining) {
-      const more = element('span', 'folder-card__more');
-      more.append(element('span', 'folder-card__more-count', `+${remaining.toLocaleString()}`), element('span', 'folder-card__more-dots', '…'));
-      grid.append(more);
-    }
-    art.append(grid);
-  } else if (image) {
-    const thumbnail = element('img', 'folder-card__image');
-    thumbnail.src = assetURL(image);
-    thumbnail.alt = '';
-    thumbnail.loading = 'lazy';
-    art.append(thumbnail);
-  } else {
-    art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
-  }
-  const name = element('span', 'folder-card__name', folder.name);
-  const badge = folderCountBadge(folder, folderLink, contactSheet ? 'file-row__format' : 'folder-card__count');
-  if (contactSheet) {
-    const heading = element('span', 'folder-card__heading');
-    badge.textContent += conceptFiles.length === 1 ? ' file' : ' files';
-    heading.append(createIcon(folderIcon(folder), 'folder-card__heading-icon'), name, badge);
-    card.append(heading);
-    if (previews.length || image) {
-      const tileCount = previews.length ? previews.length + Number(conceptFiles.length > previews.length) : 1;
-      art.style.setProperty('--preview-tile-count', tileCount);
-      card.append(art);
-    }
-  } else {
-    if (!previews.length) art.append(badge);
-    card.append(art, name);
-  }
-  return card;
-}
-
-function collectFolderFiles(folder) {
-  return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];
-}
-
 function renderFolderControls() {
   folderControlsRoot.render(createReactElement(FolderControls, {
     view: folderView,
@@ -319,17 +140,6 @@ function renderFolderControls() {
       renderFolderContents();
     },
   }));
-}
-
-function folderCountBadge(folder, anchor, className) {
-  const wavOnly = folder.path === 'audio' || folder.path.startsWith('audio/');
-  const count = countValidChildren(folder, wavOnly ? isWavFile : undefined);
-  const number = count.toLocaleString();
-  const unit = wavOnly ? 'WAV file' : 'file';
-  anchor.setAttribute('aria-label', `${folder.name}, ${number} ${unit}${count === 1 ? '' : 's'}`);
-  const badge = element('span', className, number);
-  badge.setAttribute('aria-hidden', 'true');
-  return badge;
 }
 
 const moodTags = new Set(['Curious', 'Effort', 'Excited', 'Playful']);
@@ -521,101 +331,28 @@ function audioPlayer(file, display = 'row') {
   return row;
 }
 
-function audioRow(file) {
-  return audioPlayer(file);
-}
-
-function audioCard(file) {
-  return audioPlayer(file, 'card');
-}
-
-function fileRow(file) {
-  if (audioTypes.has(file.type)) return audioRow(file);
-  const row = link('', file.path, 'file-row');
-  if (file.path.startsWith('concepts/') && imageTypes.has(file.type)) {
-    const preview = element('img', 'file-row__preview');
-    preview.alt = '';
-    preview.loading = 'lazy';
-    preview.src = assetURL(file.path);
-    row.append(preview);
-  } else {
-    row.append(createIcon(FileText, 'file-row__icon'));
-  }
-  const text = element('span', 'file-row__text');
-  text.append(element('strong', 'file-row__name', file.name));
-  if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
-  const format = element('span', 'file-row__format', file.type.toUpperCase());
-  row.append(text, format);
-  return row;
-}
-
-function folderRow(folder) {
-  if (folder.path.startsWith('concepts/')) return folderCard(folder, true);
-  const row = link('', folder.path, 'file-row');
-  row.append(
-    createIcon(folderIcon(folder), 'file-row__icon'),
-    element('strong', 'file-row__name', folder.name),
-    folderCountBadge(folder, row, 'file-row__format'),
-  );
-  return row;
-}
-
 function renderFolderContents() {
-  previewObserver.disconnect();
   activeAudio?.pause();
   activeAudio = undefined;
-  const query = folderFilterValue.trim().toLocaleLowerCase();
-  const matches = item => [item.name, item.filename, item.path.split('/').at(-1), item.id, ...(item.tags || [])]
-    .some(value => String(value ?? '').toLocaleLowerCase().includes(query));
-  const matchingFolders = selectedTags.size ? [] : currentFolder.folders.filter(matches);
-  const matchingFiles = currentFolder.files.filter(file => matches(file)
-    && (!selectedTags.size || file.tags?.some(tag => selectedTags.has(tag))));
-  panel.replaceChildren();
-  const count = matchingFolders.length + matchingFiles.length;
-  filterStatus.textContent = query || selectedTags.size ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
-  if ((query || selectedTags.size) && !count) {
-    panel.append(element('p', 'folder-empty', 'No items match this filter.'));
-    return;
-  }
-  if (folderView === 'list') {
-    const list = element('div', currentFolder.path === 'audio/sfx' ? 'file-list file-list--sfx' : 'file-list');
-    for (const folder of matchingFolders) list.append(folderRow(folder));
-    for (const file of matchingFiles) list.append(fileRow(file));
-    if (count) panel.append(list);
-    return;
-  }
-  if (currentFolder.path === 'audio/sfx') {
-    const audioFiles = matchingFiles.filter(file => audioTypes.has(file.type));
-    if (audioFiles.length) {
-      const cards = element('div', 'audio-grid');
-      for (const file of audioFiles) cards.append(audioCard(file));
-      panel.append(cards);
-    }
-    const otherFiles = matchingFiles.filter(file => !audioTypes.has(file.type));
-    if (otherFiles.length) {
-      const list = element('div', 'file-list file-list--sfx');
-      for (const file of otherFiles) list.append(fileRow(file));
-      panel.append(list);
-    }
-    return;
-  }
-  if (matchingFolders.length) {
-    const list = element('div', 'folder-list');
-    for (const child of matchingFolders) list.append(folderCard(child));
-    panel.append(list);
-  }
-  const images = matchingFiles.filter(file => imageTypes.has(file.type));
-  const otherFiles = matchingFiles.filter(file => !imageTypes.has(file.type));
-  if (images.length) {
-    const cards = element('div', 'asset-grid');
-    for (const file of images) cards.append(fileCard(file));
-    panel.append(cards);
-  }
-  if (otherFiles.length) {
-    const list = element('div', 'file-list');
-    for (const file of otherFiles) list.append(fileRow(file));
-    panel.append(list);
-  }
+  viewerOutlet.hidden = true;
+  listingOutlet.hidden = false;
+  listingRoot.render(createReactElement(FolderListings, {
+    key: ++listingRenderKey,
+    folder: currentFolder,
+    view: folderView,
+    filter: folderFilterValue,
+    selectedTags,
+    href,
+    assetURL,
+    onVisibleCountChange,
+    renderAudioPlayer: audioPlayer,
+  }));
+}
+
+function onVisibleCountChange(count, hasFilter) {
+  filterStatus.textContent = hasFilter
+    ? `${count} ${count === 1 ? 'result' : 'results'} in this folder`
+    : '';
 }
 
 function showFolder(folder) {
@@ -654,7 +391,7 @@ const tagFilter = createTagFilter({ onChange: tags => {
   selectedTags = tags;
   renderFolderContents();
 } });
-folderControls.append(tagFilter.element);
+tagFilterHost.append(tagFilter.element);
 
 let cleanup;
 
@@ -813,13 +550,21 @@ function showConceptGallery(folder, initialFile) {
   });
   previous.hidden = next.hidden = images.length < 2;
   gallery.append(stage, stripFrame);
-  panel.append(gallery);
+  viewerOutlet.append(gallery);
   const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
   if (otherFiles.length || folder.folders.length) {
-    const list = element('div', 'file-list');
-    for (const child of folder.folders) list.append(folderRow(child));
-    for (const file of otherFiles) list.append(fileRow(file));
-    panel.append(list);
+    listingOutlet.hidden = false;
+    listingRoot.render(createReactElement(FolderListings, {
+      key: ++listingRenderKey,
+      folder: { ...folder, files: otherFiles },
+      view: 'list',
+      filter: '',
+      selectedTags: new Set(),
+      href,
+      assetURL,
+      onVisibleCountChange,
+      renderAudioPlayer: audioPlayer,
+    }));
   }
   select(selected);
 }
@@ -1001,7 +746,7 @@ function showFile(file, asset, route = {}) {
     const strip = inspectorStrip(file, asset);
     if (strip) layout.append(strip);
     layout.append(rail);
-    panel.append(layout);
+    viewerOutlet.append(layout);
     initializeStripPreviews(strip);
   }
   if (isModel) {
@@ -1043,7 +788,7 @@ function showFile(file, asset, route = {}) {
   }
 
   const preview = element('div', 'asset-preview');
-  (stage || panel).append(preview);
+  (stage || viewerOutlet).append(preview);
   let facts;
   if (railDetails) {
     const section = element('section', 'model-inspector__section');
@@ -1081,9 +826,9 @@ function showFile(file, asset, route = {}) {
         view: 'texture',
       });
       actions.append(inspect, source);
-      panel.append(actions);
+      viewerOutlet.append(actions);
     } else {
-      panel.append(source);
+      viewerOutlet.append(source);
     }
   }
 }
@@ -1099,7 +844,7 @@ function showMaterialInspectorView(file, asset, route) {
     ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
     : ['Texture', asset?.name, file.filename].filter(Boolean).join(' · ');
   const host = element('div', 'material-inspector-host');
-  panel.replaceChildren(host);
+  viewerOutlet.replaceChildren(host);
   const loading = element('p', 'model-inspector__gesture-help', 'Loading material inspector…');
   loading.setAttribute('role', 'status');
   host.append(loading);
@@ -1252,11 +997,13 @@ function currentRoute() {
 }
 
 function render() {
-  previewObserver.disconnect();
   activeAudio?.pause();
   activeAudio = undefined;
   cleanup?.();
   cleanup = undefined;
+  listingRoot.render(null);
+  listingOutlet.hidden = true;
+  viewerOutlet.hidden = false;
   headingDownloads.replaceChildren();
   headingDownloads.hidden = true;
   const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
@@ -1265,16 +1012,8 @@ function render() {
   const activeFolderPath = files.has(current)
     ? current.split('/').slice(0, -1).join('/')
     : current;
-  const rootLink = link(root.name, '', 'folder-tree__root-link', current);
-  if (activeFolderPath === '') rootLink.dataset.activeFolder = 'true';
-  const brandmark = element('img', 'folder-tree__brandmark');
-  brandmark.src = import.meta.env.BASE_URL + 'strawberry.svg';
-  brandmark.alt = '';
-  brandmark.setAttribute('aria-hidden', 'true');
-  rootLink.append(brandmark);
-  tree.replaceChildren(rootLink, ...root.folders.map(folder => folderBranch(folder, current, activeFolderPath)));
-  panel.replaceChildren();
-  breadcrumbsFor(current);
+  publishNavigationSnapshot({ root, folders, files, assetsByFolder, currentPath: current, activeFolderPath });
+  viewerOutlet.replaceChildren();
   const folderAsset = assetsByFolder.get(current);
   const file = files.get(current) || files.get(folderAsset?.models[0]);
   if (file) {
@@ -1284,7 +1023,7 @@ function render() {
     else if (route.view === 'texture' && textureTypes.has(file.type)) showMaterialInspectorView(file, asset, route);
     else showFile(file, asset, route);
     if (restoreStripFocus) {
-      const selected = panel.querySelector('.asset-strip__link[aria-current]');
+      const selected = viewerOutlet.querySelector('.asset-strip__link[aria-current]');
       if (selected) {
         selected.focus({ preventScroll: true });
         selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -1298,83 +1037,7 @@ function render() {
   }
 }
 
-const header = document.querySelector('.site-header');
-document.querySelector('.site-header__brand').href = import.meta.env.BASE_URL;
-searchTrigger.prepend(createIcon(Search, 'site-header__search-icon'));
-folderTrigger.prepend(createIcon(Menu, 'site-header__folders-icon'));
-document.querySelector('[data-close-folders]').append(createIcon(X, 'workspace__drawer-close-icon'));
-document.querySelector('.spotlight__close').append(createIcon(X, 'spotlight__close-icon'));
-
-let drawerOpener;
-function closeDrawer({ restoreFocus = true } = {}) {
-  if (!sidebar.dataset.open) return;
-  delete sidebar.dataset.open;
-  sidebar.removeAttribute('role');
-  sidebar.removeAttribute('aria-modal');
-  drawerScrim.hidden = true;
-  folderTrigger.setAttribute('aria-expanded', 'false');
-  header.inert = false;
-  document.querySelector('.workspace__content').inert = false;
-  if (restoreFocus && drawerOpener?.isConnected) drawerOpener.focus();
-}
-
-function openDrawer() {
-  drawerOpener = folderTrigger;
-  sidebar.dataset.open = 'true';
-  sidebar.setAttribute('role', 'dialog');
-  sidebar.setAttribute('aria-modal', 'true');
-  drawerScrim.hidden = false;
-  folderTrigger.setAttribute('aria-expanded', 'true');
-  header.inert = true;
-  document.querySelector('.workspace__content').inert = true;
-  sidebar.querySelector('[data-close-folders]').focus();
-}
-
-folderTrigger.addEventListener('click', () => {
-  if (sidebar.dataset.open) closeDrawer();
-  else openDrawer();
-});
-document.querySelector('[data-close-folders]').addEventListener('click', () => closeDrawer());
-drawerScrim.addEventListener('click', () => closeDrawer());
-sidebar.addEventListener('click', event => {
-  if (event.target.closest('a[href^="#"]')) closeDrawer();
-});
-sidebar.addEventListener('keydown', event => {
-  if (event.key === 'Escape') {
-    event.preventDefault();
-    closeDrawer();
-    return;
-  }
-  if (event.key !== 'Tab') return;
-  const focusable = [...sidebar.querySelectorAll('a[href], summary, button:not([disabled])')]
-    .filter(node => node.getClientRects().length);
-  if (!focusable.length) return;
-  const first = focusable[0];
-  const last = focusable.at(-1);
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
-});
-window.matchMedia('(min-width: 761px)').addEventListener('change', event => {
-  if (event.matches) closeDrawer({ restoreFocus: false });
-});
-
-mountSpotlight({
-  dialog: document.querySelector('#asset-search'),
-  trigger: searchTrigger,
-  folders,
-  files,
-  isHidden: item => item.path.split('/').some((_, index, parts) =>
-    folders.get(parts.slice(0, index + 1).join('/'))?.metadata?.hidden),
-  href,
-  beforeOpen: () => closeDrawer(),
-});
 window.addEventListener('hashchange', () => {
-  closeDrawer();
   render();
 });
 render();

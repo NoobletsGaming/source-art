@@ -16,56 +16,7 @@
   <link rel="icon" href="./strawberry.svg" type="image/svg+xml">
 </head>
 <body>
-  <header class="site-header">
-    <a class="site-header__brand" href="./" aria-label="Strawberry Hollow home">
-      <img class="site-header__wordmark site-header__wordmark--dark" src="./branding/strawberry-hollow-wordmark-dark.svg" alt="">
-      <img class="site-header__wordmark site-header__wordmark--light" src="./branding/strawberry-hollow-wordmark-light.svg" alt="">
-    </a>
-    <button class="site-header__search" type="button" data-open-search aria-label="Find an asset" aria-haspopup="dialog" aria-controls="asset-search" aria-keyshortcuts="/">
-      <span>Search</span>
-      <kbd>/</kbd>
-    </button>
-    <button class="site-header__folders" type="button" data-open-folders aria-label="Folders" aria-controls="folder-drawer" aria-expanded="false">
-      <span>Folders</span>
-    </button>
-    <button class="site-header__theme" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme"></button>
-  </header>
-  <div class="sh-trim" aria-hidden="true"></div>
-
-  <main class="workspace">
-    <button class="workspace__scrim" id="drawer-scrim" type="button" aria-label="Close folders" hidden></button>
-    <aside class="workspace__sidebar" id="folder-drawer" aria-label="Asset folders" aria-labelledby="folder-drawer-title">
-      <div class="workspace__sidebar-heading">
-        <h2 id="folder-drawer-title">Folders</h2>
-        <button class="workspace__drawer-close" type="button" data-close-folders aria-label="Close folders"></button>
-      </div>
-      <nav id="tree" class="folder-tree" aria-label="Source folders"></nav>
-    </aside>
-    <section class="workspace__content" aria-labelledby="title">
-      <nav id="breadcrumbs" class="breadcrumbs" aria-label="Current location"></nav>
-      <div class="content-heading">
-        <h1 id="title" class="asset-title">Source art</h1>
-        <div class="content-heading__downloads" data-heading-downloads hidden></div>
-        <div class="folder-controls" data-folder-controls hidden>
-          <div class="folder-controls__react" data-folder-controls-react></div>
-        </div>
-      </div>
-      <p id="details" class="asset-details"></p>
-      <p class="folder-controls__status" data-filter-status role="status"></p>
-      <div id="panel"></div>
-    </section>
-  </main>
-
-  <dialog class="spotlight" id="asset-search" aria-labelledby="asset-search-title">
-    <div class="spotlight__heading">
-      <h2 id="asset-search-title">Find an asset</h2>
-      <button class="spotlight__close" type="button" data-close aria-label="Close search"></button>
-    </div>
-    <label class="spotlight__label" for="asset-query">Search by name, path or asset ID</label>
-    <input class="spotlight__input" id="asset-query" type="search" autocomplete="off" placeholder="Try woodland, mushrooms or an asset ID">
-    <p class="spotlight__status" role="status"></p>
-    <ul class="spotlight__results" aria-label="Matching assets"></ul>
-  </dialog>
+  <div id="app"></div>
   <script type="module" src="/src/js/main.js"></script>
 </body>
 </html>

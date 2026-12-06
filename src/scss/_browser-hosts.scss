@@ -1,0 +1,9 @@
+.workspace__viewer,
+.workspace__listing {
+  display: contents;
+}
+
+.workspace__viewer[hidden],
+.workspace__listing[hidden] {
+  display: none;
+}
