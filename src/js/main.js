@@ -5,23 +5,21 @@ import { createRoot } from 'react-dom/client';
 import { createAssetDownload } from './asset-download.js';
 import { parseAssetRouteHash, replaceAssetRouteParam, serializeAssetRouteHash } from './asset-route';
 import { assetURL } from './asset-url.js';
-import { formatAudioDuration } from './audio-duration.js';
+import { stopActiveAudio } from './audio-playback';
+import { soundTagKind } from './audio-tags';
 import {
   Box,
   createIcon,
   ChevronRight,
   Download,
-  EighthNote,
   FileText,
   Image,
   Maximize2,
-  Pause,
-  Play,
   X,
 } from './icons.js';
 import { mountTheme } from './theme.js';
 import { resolveWardrobePath } from './wardrobe-paths.js';
-import { createTag, createTagFilter } from './tags.js';
+import { createTagFilter } from './tags.js';
 import { FolderControls } from './components/FolderControls';
 import { FolderListings } from './components/listings/FolderListings';
 import { audioTypes, imageTypes } from './components/listings/folder-listing-models';
@@ -145,198 +143,8 @@ function renderFolderControls() {
   }));
 }
 
-const moodTags = new Set(['Curious', 'Effort', 'Excited', 'Playful']);
-const soundTagKind = tag => moodTags.has(tag) ? 'mood' : 'category';
-
-let activeAudio;
-const waveformCache = new Map();
-
-function loadWaveform(url) {
-  if (!waveformCache.has(url)) {
-    const promise = fetch(url)
-      .then(response => {
-        if (!response.ok) throw new Error('Unable to load audio');
-        return response.arrayBuffer();
-      })
-      .then(async data => {
-        const context = new AudioContext();
-        try {
-          const buffer = await context.decodeAudioData(data);
-          const peaks = new Float32Array(200);
-          for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
-            const samples = buffer.getChannelData(channel);
-            for (let i = 0; i < peaks.length; i += 1) {
-              const start = Math.floor(i * samples.length / peaks.length);
-              const end = Math.floor((i + 1) * samples.length / peaks.length);
-              for (let j = start; j < end; j += 1) {
-                peaks[i] = Math.max(peaks[i], Math.abs(samples[j]));
-              }
-            }
-          }
-          return peaks;
-        } finally {
-          await context.close();
-        }
-      })
-      .catch(error => {
-        waveformCache.delete(url);
-        throw error;
-      });
-    waveformCache.set(url, promise);
-  }
-  return waveformCache.get(url);
-}
-
-function audioPlayer(file, display = 'row') {
-  const isCard = display === 'card';
-  const isSoundEffect = file.path.startsWith('audio/sfx/');
-  const classPrefix = isCard ? 'audio-card' : 'file-row';
-  const rowClass = isCard
-    ? `audio-card${isSoundEffect ? ' audio-card--sfx' : ''}`
-    : `file-row file-row--audio${isSoundEffect ? ' file-row--sfx' : ''}`;
-  const row = element(isCard ? 'article' : 'div', rowClass);
-  const audio = new Audio(assetURL(file.path));
-  audio.preload = 'metadata';
-  const button = element('button', `${classPrefix}__play`);
-  button.type = 'button';
-  const updateButton = () => {
-    const playing = !audio.paused && !audio.ended;
-    button.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${file.name}`);
-    if (isCard) {
-      button.replaceChildren(...(playing
-        ? [createIcon(Pause, 'audio-card__pause-icon')]
-        : [createIcon(EighthNote, 'audio-card__note'), createIcon(Play, 'audio-card__play-icon')]));
-    } else {
-      button.replaceChildren(createIcon(playing ? Pause : EighthNote, 'file-row__note'), createIcon(playing ? Pause : Play, 'file-row__play-icon'));
-    }
-    row.classList.toggle(isCard ? 'audio-card--playing' : 'file-row--playing', playing);
-  };
-  const startPlayback = () => {
-    if (activeAudio && activeAudio !== audio) activeAudio.pause();
-    activeAudio = audio;
-    if (audio.paused) audio.play().catch(() => updateButton());
-  };
-  button.addEventListener('click', () => {
-    if (!audio.paused) audio.pause();
-    else {
-      if (audio.ended) audio.currentTime = 0;
-      startPlayback();
-    }
-  });
-  const text = element('span', `${classPrefix}__text`);
-  const heading = element('span', isCard ? 'audio-card__heading' : 'file-row__heading');
-  heading.append(element(isCard ? 'h2' : 'strong', `${classPrefix}__name`, file.name));
-  for (const tag of file.tags || []) {
-    heading.append(createTag(tag, file.path.startsWith('audio/sfx/') ? soundTagKind(tag) : undefined));
-  }
-  text.append(heading);
-  if (file.name !== file.filename) text.append(element('small', `${classPrefix}__filename`, file.filename));
-  const duration = element('time', `${classPrefix}__duration`);
-  const download = element('a', `${classPrefix}__download`);
-  download.href = assetURL(file.path);
-  download.download = file.filename;
-  download.setAttribute('aria-label', `Download ${file.name}`);
-  download.title = `Download ${file.filename}`;
-  download.append(createIcon(Download));
-  const timeline = element('span', `${classPrefix}__timeline`);
-  const waveform = element('canvas', `${classPrefix}__waveform`);
-  waveform.width = 400;
-  waveform.height = isCard ? 64 : 28;
-  waveform.setAttribute('aria-hidden', 'true');
-  let waveformLoaded = false;
-  let waveformPeaks;
-  const drawWaveform = () => {
-    if (!waveformPeaks) return;
-    const context = waveform.getContext('2d');
-    if (!context) return;
-    const progress = Number.isFinite(audio.duration) && audio.duration > 0
-      ? Math.min(1, Math.max(0, audio.currentTime / audio.duration)) : 0;
-    const loudestPeak = Math.max(...waveformPeaks);
-    context.clearRect(0, 0, waveform.width, waveform.height);
-    context.fillStyle = getComputedStyle(waveform).color;
-    waveformPeaks.forEach((peak, index) => {
-      const relativePeak = loudestPeak > 0 ? peak / loudestPeak : 0;
-      const height = Math.max(1, Math.sqrt(relativePeak) * waveform.height);
-      context.globalAlpha = index / waveformPeaks.length < progress ? 1 : 0.25;
-      context.fillRect(index * 2, (waveform.height - height) / 2, 1, height);
-    });
-    context.globalAlpha = 1;
-  };
-  const showWaveform = () => {
-    if (waveformLoaded) return;
-    waveformLoaded = true;
-    loadWaveform(assetURL(file.path)).then(peaks => {
-      waveformPeaks = peaks;
-      drawWaveform();
-    }).catch(() => { waveformLoaded = false; });
-  };
-  if (isCard) showWaveform();
-  else {
-    row.addEventListener('pointerenter', showWaveform);
-    row.addEventListener('focusin', showWaveform);
-    row.addEventListener('pointerdown', showWaveform);
-  }
-  const seek = element('input', `${classPrefix}__seek`);
-  seek.type = 'range';
-  seek.min = '0';
-  seek.max = '0';
-  seek.step = 'any';
-  seek.value = '0';
-  seek.disabled = true;
-  seek.setAttribute('aria-label', `Seek within ${file.name}`);
-  audio.addEventListener('loadedmetadata', () => {
-    if (!Number.isFinite(audio.duration)) return;
-    const milliseconds = Math.round(audio.duration * 1000);
-    duration.textContent = formatAudioDuration(milliseconds);
-    duration.dateTime = `PT${milliseconds / 1000}S`;
-    seek.max = String(audio.duration);
-    seek.disabled = audio.duration <= 0;
-  });
-  const updateProgress = () => {
-    seek.value = String(audio.currentTime);
-    drawWaveform();
-  };
-  let progressFrame;
-  const animateProgress = () => {
-    updateProgress();
-    if (!audio.paused && !audio.ended) progressFrame = requestAnimationFrame(animateProgress);
-  };
-  audio.addEventListener('play', () => {
-    cancelAnimationFrame(progressFrame);
-    animateProgress();
-  });
-  for (const event of ['pause', 'ended']) {
-    audio.addEventListener(event, () => {
-      cancelAnimationFrame(progressFrame);
-      updateProgress();
-    });
-  }
-  audio.addEventListener('timeupdate', updateProgress);
-  seek.addEventListener('pointerdown', () => audio.pause());
-  seek.addEventListener('input', () => {
-    audio.currentTime = Number(seek.value);
-    drawWaveform();
-  });
-  seek.addEventListener('change', startPlayback);
-  seek.addEventListener('pointerup', startPlayback);
-  for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, updateButton);
-  updateButton();
-  timeline.append(waveform, seek);
-  if (isCard) {
-    const top = element('div', 'audio-card__top');
-    top.append(button, text);
-    const footer = element('div', 'audio-card__footer');
-    footer.append(duration, download);
-    row.append(top, timeline, footer);
-  } else {
-    row.append(button, text, duration, download, timeline);
-  }
-  return row;
-}
-
 function renderFolderContents() {
-  activeAudio?.pause();
-  activeAudio = undefined;
+  stopActiveAudio();
   viewerOutlet.hidden = true;
   listingOutlet.hidden = false;
   listingRoot.render(createReactElement(FolderListings, {
@@ -348,7 +156,6 @@ function renderFolderContents() {
     href,
     assetURL,
     onVisibleCountChange,
-    renderAudioPlayer: audioPlayer,
   }));
 }
 
@@ -552,7 +359,6 @@ function showConceptGallery(folder, initialFile, host, lifecycle) {
       href,
       assetURL,
       onVisibleCountChange,
-      renderAudioPlayer: audioPlayer,
     }));
   }
   select(selected);
@@ -1011,8 +817,7 @@ function render() {
   activeViewerRouteController?.abort();
   const routeController = new AbortController();
   activeViewerRouteController = routeController;
-  activeAudio?.pause();
-  activeAudio = undefined;
+  stopActiveAudio();
   listingRoot.render(null);
   listingOutlet.hidden = true;
   viewerOutlet.hidden = false;

@@ -149,7 +149,6 @@ const publicArtwork = new Map<string, string>([
 
 const defaultRoute: FixtureRoute = { folderPath: 'concepts/meadow-studies' };
 const emptyTags = new Set<string>();
-const noAudioPlayer = () => document.createElement('div');
 
 function fixtureRouteForPath(path: string): FixtureRoute {
   if (fixtureFolders.has(path)) return { folderPath: path };
@@ -284,7 +283,6 @@ function ComponentStyleguide() {
             href={guideHref}
             assetURL={fixtureAssetURL}
             onVisibleCountChange={reportVisibleCount}
-            renderAudioPlayer={noAudioPlayer}
           />
         </div>
       </div>

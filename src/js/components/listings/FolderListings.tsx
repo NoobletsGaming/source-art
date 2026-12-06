@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { countValidChildren, isWavFile } from '../../folder-count.js';
 import { getFolderIcon } from '../folder-icons';
+import { AudioPlayer } from '../audio/AudioPlayer';
 import { LucideIcon } from '../LucideIcon';
 import {
   FileText,
@@ -24,27 +25,6 @@ export interface FolderListingsProps {
   href: (path: string) => string;
   assetURL: (path: string) => string;
   onVisibleCountChange: (count: number, hasFilter: boolean) => void;
-  renderAudioPlayer: (file: BrowserFile, display: 'row' | 'card') => HTMLElement;
-}
-
-function AudioPlayerHost({
-  file,
-  display,
-  renderAudioPlayer,
-}: {
-  file: BrowserFile;
-  display: 'row' | 'card';
-  renderAudioPlayer: FolderListingsProps['renderAudioPlayer'];
-}) {
-  const host = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const player = renderAudioPlayer(file, display);
-    host.current?.append(player);
-    return () => player.remove();
-  }, [display, file, renderAudioPlayer]);
-
-  return <div ref={host} className="listing-audio-host" />;
 }
 
 function getFolderFileCount(folder: BrowserFolder) {
@@ -262,15 +242,13 @@ function FileRow({
   file,
   href,
   assetURL,
-  renderAudioPlayer,
 }: {
   file: BrowserFile;
   href: (path: string) => string;
   assetURL: (path: string) => string;
-  renderAudioPlayer: FolderListingsProps['renderAudioPlayer'];
 }) {
   if (audioTypes.has(file.type)) {
-    return <AudioPlayerHost file={file} display="row" renderAudioPlayer={renderAudioPlayer} />;
+    return <AudioPlayer key={file.path} file={file} display="row" assetURL={assetURL} />;
   }
 
   return (
@@ -317,7 +295,6 @@ export function FolderListings({
   href,
   assetURL,
   onVisibleCountChange,
-  renderAudioPlayer,
 }: FolderListingsProps) {
   const { folders, files } = getVisibleFolderItems(folder, filter, selectedTags);
   const count = folders.length + files.length;
@@ -340,7 +317,7 @@ export function FolderListings({
           <FolderRow key={child.path} folder={child} href={href} assetURL={assetURL} />
         ))}
         {files.map(file => (
-          <FileRow key={file.path} file={file} href={href} assetURL={assetURL} renderAudioPlayer={renderAudioPlayer} />
+          <FileRow key={file.path} file={file} href={href} assetURL={assetURL} />
         ))}
       </div>
     );
@@ -354,14 +331,14 @@ export function FolderListings({
         {audioFiles.length > 0 && (
           <div className="audio-grid">
             {audioFiles.map(file => (
-              <AudioPlayerHost key={file.path} file={file} display="card" renderAudioPlayer={renderAudioPlayer} />
+              <AudioPlayer key={file.path} file={file} display="card" assetURL={assetURL} />
             ))}
           </div>
         )}
         {otherFiles.length > 0 && (
           <div className="file-list file-list--sfx">
             {otherFiles.map(file => (
-              <FileRow key={file.path} file={file} href={href} assetURL={assetURL} renderAudioPlayer={renderAudioPlayer} />
+              <FileRow key={file.path} file={file} href={href} assetURL={assetURL} />
             ))}
           </div>
         )}
@@ -391,7 +368,7 @@ export function FolderListings({
       {otherFiles.length > 0 && (
         <div className="file-list">
           {otherFiles.map(file => (
-            <FileRow key={file.path} file={file} href={href} assetURL={assetURL} renderAudioPlayer={renderAudioPlayer} />
+            <FileRow key={file.path} file={file} href={href} assetURL={assetURL} />
           ))}
         </div>
       )}

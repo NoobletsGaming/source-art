@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from 'react';
+import { formatAudioDuration } from '../../audio-duration.js';
+import { playExclusive, releaseAudio } from '../../audio-playback';
+import { soundTagKind } from '../../audio-tags';
+import type { BrowserFile } from '../listings/folder-listing-models';
+import { LucideIcon } from '../LucideIcon';
+import {
+  Download,
+  EighthNote,
+  Pause,
+  Play,
+  Smile,
+  Tag,
+} from '../../icons.js';
+import type { IconNode } from 'lucide';
+import { loadWaveform } from '../../audio-waveforms.js';
+
+type AudioDisplay = 'row' | 'card';
+
+export interface AudioPlayerProps {
+  file: BrowserFile;
+  display: AudioDisplay;
+  assetURL: (path: string) => string;
+}
+
+function AudioTag({ label, isSoundEffect }: { label: string; isSoundEffect: boolean }) {
+  const color = [...label].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4;
+  const kind = isSoundEffect ? soundTagKind(label) : undefined;
+  const icon = kind === 'mood' ? Smile : Tag;
+
+  return (
+    <span className={`tag tag--${color}`}>
+      <LucideIcon definition={icon} className="tag__icon" />
+      {label}
+    </span>
+  );
+}
+
+export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
+  const isCard = display === 'card';
+  const isSoundEffect = file.path.startsWith('audio/sfx/');
+  const classPrefix = isCard ? 'audio-card' : 'file-row';
+  const rowClass = isCard
+    ? `audio-card${isSoundEffect ? ' audio-card--sfx' : ''}`
+    : `file-row file-row--audio${isSoundEffect ? ' file-row--sfx' : ''}`;
+  const [playing, setPlaying] = useState(false);
+  const root = useRef<HTMLElement>(null);
+  const togglePlayback = useRef<(() => void) | null>(null);
+  const seek = useRef<HTMLInputElement>(null);
+  const waveform = useRef<HTMLCanvasElement>(null);
+  const duration = useRef<HTMLTimeElement>(null);
+
+  useEffect(() => {
+    const row = root.current;
+    const seekInput = seek.current;
+    const canvas = waveform.current;
+    const durationElement = duration.current;
+    if (!row || !seekInput || !canvas || !durationElement) return undefined;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let active = true;
+    let waveformLoaded = false;
+    let waveformPeaks: Float32Array | undefined;
+    let progressFrame: number | undefined;
+    const audio = new Audio(assetURL(file.path));
+    audio.preload = 'metadata';
+
+    const drawWaveform = () => {
+      const peaks = waveformPeaks;
+      if (!peaks) return;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      const progress = Number.isFinite(audio.duration) && audio.duration > 0
+        ? Math.min(1, Math.max(0, audio.currentTime / audio.duration))
+        : 0;
+      let loudestPeak = 0;
+      for (const peak of peaks) loudestPeak = Math.max(loudestPeak, peak);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = getComputedStyle(canvas).color;
+      peaks.forEach((peak, index) => {
+        const relativePeak = loudestPeak > 0 ? peak / loudestPeak : 0;
+        const height = Math.max(1, Math.sqrt(relativePeak) * canvas.height);
+        context.globalAlpha = index / peaks.length < progress ? 1 : 0.25;
+        context.fillRect(index * 2, (canvas.height - height) / 2, 1, height);
+      });
+      context.globalAlpha = 1;
+    };
+
+    const showWaveform = () => {
+      if (waveformLoaded) return;
+      waveformLoaded = true;
+      loadWaveform(assetURL(file.path), { signal }).then(peaks => {
+        if (!active) return;
+        waveformPeaks = peaks;
+        drawWaveform();
+      }).catch(() => {
+        if (active) waveformLoaded = false;
+      });
+    };
+
+    const updateProgress = () => {
+      seekInput.value = String(audio.currentTime);
+      drawWaveform();
+    };
+    const stopAnimation = () => {
+      if (progressFrame !== undefined) cancelAnimationFrame(progressFrame);
+      progressFrame = undefined;
+    };
+    const animateProgress = () => {
+      updateProgress();
+      if (!audio.paused && !audio.ended) progressFrame = requestAnimationFrame(animateProgress);
+    };
+    const startPlayback = () => {
+      playExclusive(audio);
+      if (audio.paused) void audio.play().catch(() => {
+        if (active) setPlaying(!audio.paused && !audio.ended);
+      });
+    };
+    const onTogglePlayback = () => {
+      if (!audio.paused) audio.pause();
+      else {
+        if (audio.ended) audio.currentTime = 0;
+        startPlayback();
+      }
+    };
+    const updatePlaying = () => {
+      if (active) setPlaying(!audio.paused && !audio.ended);
+    };
+    const onLoadedMetadata = () => {
+      if (!Number.isFinite(audio.duration)) return;
+      const milliseconds = Math.round(audio.duration * 1000);
+      durationElement.textContent = formatAudioDuration(milliseconds);
+      durationElement.dateTime = `PT${milliseconds / 1000}S`;
+      seekInput.max = String(audio.duration);
+      seekInput.disabled = audio.duration <= 0;
+    };
+    const onPlay = () => {
+      updatePlaying();
+      stopAnimation();
+      animateProgress();
+    };
+    const onPauseOrEnd = () => {
+      updatePlaying();
+      stopAnimation();
+      updateProgress();
+    };
+    const onSeekInput = () => {
+      audio.currentTime = Number(seekInput.value);
+      drawWaveform();
+    };
+
+    audio.addEventListener('loadedmetadata', onLoadedMetadata, { signal });
+    audio.addEventListener('play', onPlay, { signal });
+    audio.addEventListener('pause', onPauseOrEnd, { signal });
+    audio.addEventListener('ended', onPauseOrEnd, { signal });
+    audio.addEventListener('timeupdate', updateProgress, { signal });
+    togglePlayback.current = onTogglePlayback;
+    seekInput.addEventListener('pointerdown', () => audio.pause(), { signal });
+    seekInput.addEventListener('input', onSeekInput, { signal });
+    seekInput.addEventListener('change', startPlayback, { signal });
+    seekInput.addEventListener('pointerup', startPlayback, { signal });
+
+    if (isCard) showWaveform();
+    else {
+      row.addEventListener('pointerenter', showWaveform, { signal });
+      row.addEventListener('focusin', showWaveform, { signal });
+      row.addEventListener('pointerdown', showWaveform, { signal });
+    }
+
+    return () => {
+      active = false;
+      controller.abort();
+      stopAnimation();
+      if (togglePlayback.current === onTogglePlayback) togglePlayback.current = null;
+      releaseAudio(audio);
+    };
+  }, [assetURL, file, isCard]);
+
+  const buttonIcon = (definition: IconNode, className: string) => (
+    <LucideIcon definition={definition} className={className} />
+  );
+  const soundTags = (file.tags || []).map(tag => (
+    <AudioTag key={tag} label={tag} isSoundEffect={isSoundEffect} />
+  ));
+  const button = (
+    <button
+      className={`${classPrefix}__play`}
+      type="button"
+      aria-label={`${playing ? 'Pause' : 'Play'} ${file.name}`}
+      onClick={() => togglePlayback.current?.()}
+    >
+      {isCard
+        ? playing
+          ? buttonIcon(Pause, 'audio-card__pause-icon')
+          : <>{buttonIcon(EighthNote, 'audio-card__note')}{buttonIcon(Play, 'audio-card__play-icon')}</>
+        : <>{buttonIcon(playing ? Pause : EighthNote, 'file-row__note')}{buttonIcon(playing ? Pause : Play, 'file-row__play-icon')}</>}
+    </button>
+  );
+
+  return (
+    <>
+      {isCard
+        ? <article ref={node => { root.current = node; }} className={`${rowClass}${playing ? ' audio-card--playing' : ''}`}>
+          <div className="audio-card__top">
+            {button}
+            <span className="audio-card__text">
+              <span className="audio-card__heading"><h2 className="audio-card__name">{file.name}</h2>{soundTags}</span>
+              {file.name !== file.filename && <small className="audio-card__filename">{file.filename}</small>}
+            </span>
+          </div>
+          <span className="audio-card__timeline">
+            <canvas ref={waveform} className="audio-card__waveform" width="400" height="64" aria-hidden="true" />
+            <input ref={seek} className="audio-card__seek" type="range" min="0" max="0" step="any" defaultValue="0" disabled aria-label={`Seek within ${file.name}`} />
+          </span>
+          <div className="audio-card__footer">
+            <time ref={duration} className="audio-card__duration" />
+            <a className="audio-card__download" href={assetURL(file.path)} download={file.filename} aria-label={`Download ${file.name}`} title={`Download ${file.filename}`}>
+              {buttonIcon(Download, '')}
+            </a>
+          </div>
+        </article>
+        : <div ref={node => { root.current = node; }} className={`${rowClass}${playing ? ' file-row--playing' : ''}`}>
+          {button}
+          <span className="file-row__text">
+            <span className="file-row__heading"><strong className="file-row__name">{file.name}</strong>{soundTags}</span>
+            {file.name !== file.filename && <small className="file-row__filename">{file.filename}</small>}
+          </span>
+          <time ref={duration} className="file-row__duration" />
+          <a className="file-row__download" href={assetURL(file.path)} download={file.filename} aria-label={`Download ${file.name}`} title={`Download ${file.filename}`}>
+            {buttonIcon(Download, '')}
+          </a>
+          <span className="file-row__timeline">
+            <canvas ref={waveform} className="file-row__waveform" width="400" height="28" aria-hidden="true" />
+            <input ref={seek} className="file-row__seek" type="range" min="0" max="0" step="any" defaultValue="0" disabled aria-label={`Seek within ${file.name}`} />
+          </span>
+        </div>}
+    </>
+  );
+}
