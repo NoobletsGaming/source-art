@@ -1,0 +1,16 @@
+{
+  "id": "woodland.autumn_leaf_bridge",
+  "display_name": "Autumn Leaf Bridge",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "autumn_leaf_bridge.glb",
+    "fbx": "SM_Forest_AutumnLeafBridge.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../autumn_leaf_bridge/AutumnLeafBridge.blend"
+    ]
+  },
+  "game_model": "forest/autumn_leaf_bridge.glb"
+}

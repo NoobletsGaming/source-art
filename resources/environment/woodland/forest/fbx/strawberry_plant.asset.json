@@ -1,0 +1,16 @@
+{
+  "id": "woodland.strawberry_plant",
+  "display_name": "Strawberry Plant",
+  "family": "forest",
+  "provenance": "Chibi",
+  "models": {
+    "glb": "strawberry_plant.glb",
+    "fbx": "SM_Forest_StrawberryPlant.fbx"
+  },
+  "contents": {
+    "sources": [
+      "../../forest_strawberry_plants/ForestStrawberryPlant.blend"
+    ]
+  },
+  "game_model": "forest/strawberry_plant.glb"
+}
