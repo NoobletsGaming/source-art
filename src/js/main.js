@@ -31,6 +31,7 @@ import {
 } from './icons.js';
 import { mountSpotlight } from './spotlight.js';
 import { mountTheme } from './theme.js';
+import { resolveWardrobePath } from './wardrobe-paths.js';
 import { createTag, createTagFilter } from './tags.js';
 import '../scss/style.scss';
 
