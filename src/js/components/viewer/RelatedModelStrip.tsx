@@ -10,27 +10,28 @@ import type { StructuredAsset } from '../../inventory-types';
 
 interface InspectorEntry {
   asset?: StructuredAsset;
-  path: string;
+  file: BrowserFile;
   paths?: string[];
   name: string;
 }
 
-function preferredModelPath(paths: string[], files: AssetDetailIndex['files']): string | undefined {
-  return paths
-    .filter(path => modelTypes.has(files.get(path)?.type || ''))
-    .sort((first, second) => modelFormatPriority.indexOf(files.get(first)?.type || '')
-      - modelFormatPriority.indexOf(files.get(second)?.type || ''))[0];
+function preferredModelFile(paths: string[], files: AssetDetailIndex['files']): BrowserFile | undefined {
+  const candidates = paths.flatMap(path => {
+    const file = files.get(path);
+    return file && modelTypes.has(file.type) ? [file] : [];
+  });
+  return candidates.sort((first, second) => modelFormatPriority.indexOf(first.type)
+    - modelFormatPriority.indexOf(second.type))[0];
 }
 
 function assetModelEntries(asset: StructuredAsset, files: AssetDetailIndex['files']): InspectorEntry[] {
-  const variants = asset.modelVariants || asset.models.map(path => ({ name: asset.name, paths: [path] }));
-  return variants.flatMap(variant => {
-    const path = preferredModelPath(variant.paths, files);
-    if (!path) return [];
+  return asset.modelVariants.flatMap(variant => {
+    const file = preferredModelFile(variant.paths, files);
+    if (!file) return [];
     return [{
       asset,
       paths: variant.paths,
-      path,
+      file,
       name: variant.name === asset.name
         ? asset.name
         : variant.name.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()),
@@ -46,7 +47,8 @@ function buildInspectorEntries(
 ): { entries: InspectorEntry[]; label: string } | undefined {
   const parentPath = file.path.split('/').slice(0, -1).join('/');
   const parent = index.folders.get(parentPath);
-  const isModelRoute = modelTypes.has(index.files.get(currentPath)?.type || '');
+  const currentFile = index.files.get(currentPath);
+  const isModelRoute = modelTypes.has(currentFile?.type || '');
   const entries: InspectorEntry[] = [];
 
   if (asset) {
@@ -63,7 +65,7 @@ function buildInspectorEntries(
   } else {
     const siblings = parent?.files.filter(candidate => modelTypes.has(candidate.type)) || [];
     if (siblings.length < 2) return undefined;
-    entries.push(...siblings.map(member => ({ path: member.path, name: member.name })));
+    entries.push(...siblings.map(member => ({ file: member, name: member.name })));
   }
 
   if (!entries.length) return undefined;
@@ -87,7 +89,7 @@ export function RelatedModelStrip({ file, asset, currentPath, index, routeSignal
     () => buildInspectorEntries(file, asset, currentPath, index),
     [file, asset, currentPath, index],
   );
-  const visibleEntries = content?.entries.filter(entry => index.files.has(entry.path)) || [];
+  const visibleEntries = content?.entries || [];
 
   useEffect(() => {
     const scope = createViewerLifecycleScope(routeSignal);
@@ -115,22 +117,22 @@ export function RelatedModelStrip({ file, asset, currentPath, index, routeSignal
         <div className="asset-strip__group">
           <ul className="asset-strip__files">
             {visibleEntries.map((entry, entryIndex) => {
-              const member = index.files.get(entry.path);
-              if (!member) return null;
-              const needsAssetQuery = Boolean(entry.asset && index.uniqueAssetByFile.get(entry.path) !== entry.asset);
-              const href = scopedHref(entry.path, { asset: needsAssetQuery ? entry.asset?.id : undefined });
+              const member = entry.file;
+              const path = member.path;
+              const needsAssetQuery = Boolean(entry.asset && index.uniqueAssetByFile.get(path) !== entry.asset);
+              const href = scopedHref(path, { asset: needsAssetQuery ? entry.asset?.id : undefined });
               return (
-                <li key={`${entry.path}:${entryIndex}`}>
+                <li key={`${path}:${entryIndex}`}>
                   <a
                     className="asset-strip__link"
                     data-route-focus="related-model"
                     href={href}
-                    aria-current={entry.path === currentPath ? 'location' : undefined}
+                    aria-current={path === currentPath ? 'location' : undefined}
                     title={entry.name !== member.filename ? member.filename : undefined}
                   >
                     <span
                       className="asset-strip__art"
-                      data-model-preview-path={entry.path}
+                      data-model-preview-path={path}
                       data-model-preview-type={member.type}
                     >
                       <LucideIcon definition={Box} />
