@@ -21,6 +21,7 @@ import {
   Lightbulb,
   List,
   Map as MapIcon,
+  Maximize2,
   Menu,
   Mountain,
   Package,
@@ -629,10 +630,19 @@ function showConceptGallery(folder, initialFile) {
   const captionCopy = element('span', 'concept-gallery__caption-copy');
   const captionTitle = element('strong', 'concept-gallery__caption-title');
   const captionDescription = element('span', 'concept-gallery__caption-description');
-  const captionCount = element('span', 'concept-gallery__caption-count');
   captionCopy.append(captionTitle, captionDescription);
-  caption.append(captionCopy, captionCount);
-  const download = createAssetDownload('', '', 'Download source', 'asset-source-link');
+  caption.append(captionCopy);
+  const controls = element('div', 'concept-gallery__controls');
+  const download = element('a', 'concept-gallery__control');
+  download.setAttribute('aria-label', 'Download source');
+  download.setAttribute('title', 'Download source');
+  download.append(createIcon(Download));
+  const fullscreen = element('button', 'concept-gallery__control');
+  fullscreen.type = 'button';
+  fullscreen.setAttribute('aria-label', 'Enter fullscreen');
+  fullscreen.setAttribute('title', 'Enter fullscreen');
+  fullscreen.append(createIcon(Maximize2));
+  controls.append(download, fullscreen);
   const previous = element('button', 'concept-gallery__arrow concept-gallery__arrow--previous');
   const next = element('button', 'concept-gallery__arrow');
   previous.type = next.type = 'button';
@@ -640,7 +650,7 @@ function showConceptGallery(folder, initialFile) {
   next.setAttribute('aria-label', 'Next image');
   previous.append(createIcon(ChevronRight));
   next.append(createIcon(ChevronRight));
-  stage.append(previous, image, next);
+  stage.append(previous, image, next, caption, controls);
   const strip = element('div', 'concept-gallery__strip');
   strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', 'Choose an image');
@@ -665,7 +675,6 @@ function showConceptGallery(folder, initialFile) {
     captionTitle.textContent = file.name;
     captionDescription.textContent = file.description ? `— ${file.description}` : '';
     captionDescription.hidden = !file.description;
-    captionCount.textContent = `${selected + 1} of ${images.length}`;
     download.href = assetURL(file.path);
     download.download = file.filename;
     if (initialFile) {
@@ -688,16 +697,52 @@ function showConceptGallery(folder, initialFile) {
   previous.addEventListener('click', () => select(selected - 1));
   next.addEventListener('click', () => select(selected + 1));
   const onKeydown = event => {
+    if (event.key === 'Escape' && document.fullscreenElement === stage) {
+      event.preventDefault();
+      document.exitFullscreen().catch(() => {});
+      return;
+    }
     if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
       select(selected + (event.key === 'ArrowRight' ? 1 : -1));
     }
   };
+  let idleTimer;
+  const showControls = () => {
+    stage.classList.remove('is-idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => stage.classList.add('is-idle'), 2500);
+  };
+  const onFullscreenChange = () => {
+    const active = document.fullscreenElement === stage;
+    fullscreen.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+    fullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+    fullscreen.replaceChildren(createIcon(active ? X : Maximize2));
+    showControls();
+  };
+  fullscreen.hidden = !document.fullscreenEnabled;
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement === stage) await document.exitFullscreen();
+      else await stage.requestFullscreen();
+    } catch (error) {
+      console.warn('Unable to change fullscreen mode', error);
+    }
+  });
+  window.addEventListener('pointermove', showControls);
   window.addEventListener('keydown', onKeydown);
-  registerCleanup(() => window.removeEventListener('keydown', onKeydown));
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  showControls();
+  registerCleanup(() => {
+    clearTimeout(idleTimer);
+    window.removeEventListener('pointermove', showControls);
+    window.removeEventListener('keydown', onKeydown);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+  });
   previous.hidden = next.hidden = images.length < 2;
-  gallery.append(stage, caption, strip, download);
+  gallery.append(stage, strip);
   panel.append(gallery);
   const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
   if (otherFiles.length || folder.folders.length) {

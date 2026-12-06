@@ -17,6 +17,7 @@ export {
   List,
   ListFilter,
   Map,
+  Maximize2,
   Menu,
   Moon,
   Mountain,
