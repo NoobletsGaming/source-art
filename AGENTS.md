@@ -36,6 +36,15 @@ consistently.
 | [.agents/skills](.agents/skills) | One directory per repeatable authoring workflow. Its SKILL.md names the task and explains the Blender checks and game handoff. Link new skills from the relevant workflow below. |
 | [src](src), [public](public) | Three.js library code and site artwork, including the strawberry brandmark. Asset folders determine the navigation. |
 
+## Asset browser
+
+- The browser uses Vite, plain JavaScript, and Three.js. Preserve inventory-derived navigation, existing asset paths in URL hashes, and the GitHub Pages base at `/source-art/`.
+- Import [the Sass entry point](src/scss/style.scss) once from `src/main.js`. Follow SMACSS to organize base rules, layout, and components. Use BEM names for component blocks, elements, and modifiers. Use semantic state selectors such as `[aria-current="location"]` where the markup already exposes the state.
+- Reuse Sass tokens for shared design values. Keep static styles in Sass and measured geometry with the code that calculates it. Preserve existing values during structural refactors and discuss intentional visual changes before making them.
+- Use native controls, visible keyboard focus, and accessible names. Use the [shared icon module](src/icons.js) for Lucide icons. Let them inherit `currentColor`, size them in Sass, and hide decorative icons from assistive technology. Keep the Strawberry Hollow brandmark and asset artwork in their own files.
+- Use `npm run lint` to run ESLint and Stylelint together, or run `npm run lint:js` and `npm run lint:scss` individually. Use `npm run dev` for local checks, `npm run build` for the production bundle, and `npm run preview` to inspect that bundle.
+- For appearance-preserving changes, compare affected views at fixed desktop and mobile sizes, including adjacent widths when a breakpoint is involved. Check computed styles when selectors or shared values move. Verify affected interactions with the keyboard, and check behavior changes separately from stylesheet cleanup.
+
 ## Create a model
 
 1. Choose the closest family and open its master alongside a gameplay reference from the [art-direction guide](docs/art-direction.md). Record the reference model’s dimensions, contact point, material slots and viewing distance. Use the family’s naming convention.
