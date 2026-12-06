@@ -8,6 +8,7 @@ import {
   Box,
   createIcon,
   ChevronRight,
+  EighthNote,
   FileText,
   Folder,
   Flower2,
@@ -228,13 +229,14 @@ function folderCountBadge(folder, anchor, className) {
 
 function fileRow(file) {
   const row = link('', file.path, 'file-row');
-  row.append(createIcon(FileText, 'file-row__icon'));
+  const isAudio = audioTypes.has(file.type);
+  row.append(createIcon(isAudio ? EighthNote : FileText, 'file-row__icon'));
   const text = element('span', 'file-row__text');
   text.append(element('strong', 'file-row__name', file.name));
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
   const format = element('span', 'file-row__format', file.type.toUpperCase());
   row.append(text, format);
-  if (audioTypes.has(file.type)) {
+  if (isAudio) {
     readAudioDuration(assetURL(file.path)).then(milliseconds => {
       if (milliseconds === null || !format.isConnected) return;
       const duration = element('time', 'file-row__duration', formatAudioDuration(milliseconds));

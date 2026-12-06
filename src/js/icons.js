@@ -4,6 +4,7 @@ export {
   Box,
   BriefcaseBusiness,
   ChevronRight,
+  EighthNote,
   FileText,
   Folder,
   Flower2,
