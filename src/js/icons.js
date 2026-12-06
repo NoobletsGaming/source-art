@@ -14,6 +14,7 @@ export {
   Leaf,
   Lightbulb,
   List,
+  ListFilter,
   Menu,
   Moon,
   Mountain,
