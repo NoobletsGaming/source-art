@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import manifest from './woodland-materials.json';
 import inventory from 'virtual:asset-inventory';
-import { assetURL } from './asset-url.js';
+import { assetURL } from '../asset-url.js';
 
 const paths = new Map(inventory.map(file => [file.path, file]));
 const textures = new Map();

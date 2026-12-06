@@ -15,7 +15,7 @@ import {
   X,
 } from './icons.js';
 import { mountSpotlight } from './spotlight.js';
-import './scss/style.scss';
+import '../scss/style.scss';
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -171,7 +171,7 @@ async function showFile(file) {
   const preview = element('div', 'asset-preview');
   panel.append(preview);
   if (modelTypes.has(file.type)) {
-    const { showModel } = await import('./viewer.js');
+    const { showModel } = await import('./threejs/viewer.js');
     if (preview.isConnected) cleanup = showModel(preview, url, file.type, file.path);
   } else if (imageTypes.has(file.type)) {
     const image = element('img');
