@@ -33,7 +33,7 @@
 
   &__product {
     padding-inline-start: 18px;
-    border-inline-start: 1px solid #ada893;
+    border-inline-start: 1px solid #bea9c7;
     color: $color-header-text;
     font: 21px/1.2 $font-display;
     white-space: nowrap;
@@ -47,14 +47,14 @@
     justify-content: center;
     gap: 8px;
     padding: 7px 13px;
-    border: 1px solid #827f72;
+    border: 1px solid #bba6c2;
     border-radius: 7px;
-    background: #30312d;
+    background: #f5edf7;
     color: $color-header-text;
     cursor: pointer;
 
     &:hover {
-      background: #3b3d36;
+      background: #ead9ed;
     }
   }
 
@@ -80,7 +80,7 @@
     min-width: 24px;
     margin-inline-start: auto;
     padding: 2px 6px;
-    border: 1px solid #77766e;
+    border: 1px solid #b9a4c1;
     border-radius: 4px;
     color: $color-header-muted;
     font: 12px $font-body;
@@ -93,8 +93,8 @@
   margin-inline-start: $sidebar-width;
   background-color: $color-parchment;
   background-image:
-    repeating-linear-gradient(0deg, transparent 0 4px, #a9364599 4px 8px),
-    repeating-linear-gradient(90deg, transparent 0 4px, #a9364599 4px 8px);
+    repeating-linear-gradient(0deg, transparent 0 4px, #d69aae99 4px 8px),
+    repeating-linear-gradient(90deg, transparent 0 4px, #d69aae99 4px 8px);
 }
 
 .workspace {
@@ -112,7 +112,7 @@
     overflow: hidden;
     background: $color-sidebar;
     border-inline-end: 1px solid $color-sidebar-border;
-    color: $color-cream;
+    color: $color-text;
   }
 
   &__sidebar-heading {
@@ -125,10 +125,10 @@
     height: 44px;
     flex: none;
     place-items: center;
-    border: 1px solid #71846a;
+    border: 1px solid #a6c7bd;
     border-radius: 7px;
     background: transparent;
-    color: $color-cream;
+    color: $color-text;
     cursor: pointer;
   }
 

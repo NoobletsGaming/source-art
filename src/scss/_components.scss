@@ -7,7 +7,7 @@
   flex-direction: column;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #74886e transparent;
+  scrollbar-color: #9dbfb5 transparent;
   font-size: 15px;
 
   &__branch {
@@ -47,7 +47,7 @@
     text-decoration: none;
 
     &:hover {
-      background: #344d3b;
+      background: #cde5dc;
     }
 
     &:focus-visible {
@@ -60,8 +60,8 @@
     &[aria-current='location'],
     &[data-active-folder='true'] {
       background: $color-current;
-      box-shadow: inset 3px 0 $color-cream;
-      color: $color-cream;
+      box-shadow: inset 3px 0 #e9c5d8;
+      color: #fffafc;
     }
   }
 
@@ -76,7 +76,7 @@
     font: 700 19px/1.2 $font-display;
 
     &:hover {
-      background: #ead9b9;
+      background: #f1d9e1;
     }
 
     &[data-active-folder='true'] {
@@ -100,7 +100,7 @@
     width: 15px;
     height: 15px;
     flex: none;
-    color: #b6c49e;
+    color: #648f83;
     transition: transform 120ms ease;
   }
 
@@ -125,7 +125,7 @@
   overflow-wrap: anywhere;
 
   &__separator {
-    color: #bac7b9;
+    color: #9bb7af;
   }
 }
 
@@ -138,7 +138,7 @@
   margin: auto;
   padding: 18px;
   overflow: auto;
-  border: 1px solid #95856d;
+  border: 1px solid #c7aeba;
   border-radius: 10px;
   background: $color-parchment;
   box-shadow: 0 12px 45px #0006;
@@ -190,14 +190,14 @@
     height: 44px;
     flex: none;
     place-items: center;
-    border: 1px solid #9e8d71;
+    border: 1px solid #b99eac;
     border-radius: 6px;
     background: transparent;
     color: $color-ink;
     cursor: pointer;
 
     &:hover {
-      background: #e7d7b9;
+      background: #efd9e3;
     }
   }
 
@@ -217,12 +217,12 @@
     margin: 0;
     padding: 0;
     overflow: auto;
-    border-top: 1px solid #d0bd99;
+    border-top: 1px solid #dcc4ce;
     list-style: none;
     overscroll-behavior: contain;
 
     li + li {
-      border-top: 1px solid #e0cfad;
+      border-top: 1px solid #ead7df;
     }
 
     a {
@@ -235,12 +235,12 @@
 
       &:hover,
       &:focus-visible {
-        background: #e5d7bb;
+        background: #f1dce6;
       }
     }
 
     small {
-      color: #655a49;
+      color: #665967;
       font-size: 12px;
     }
   }
