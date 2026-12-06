@@ -4,9 +4,7 @@ import { StandardAssetDetail } from '../viewer/StandardAssetDetail';
 import type { StandardAssetDetailProps } from '../viewer/asset-detail-types';
 import { AssetRouteLayout, fileDetails } from './AssetRouteLayout';
 
-export type FileRouteProps = StandardAssetDetailProps;
-
-export function FileRoute({ file, asset, route, index, routeSignal, onSelectSlot }: FileRouteProps) {
+export function FileRoute({ file, asset, slot, index, routeSignal, onSelectSlot }: StandardAssetDetailProps) {
   const downloads = modelTypes.has(file.type) || file.type === 'blend'
     ? <AssetHeadingDownloads file={file} asset={asset} files={index.files} />
     : null;
@@ -14,7 +12,7 @@ export function FileRoute({ file, asset, route, index, routeSignal, onSelectSlot
     <StandardAssetDetail
       file={file}
       asset={asset}
-      route={route}
+      slot={slot}
       index={index}
       routeSignal={routeSignal}
       onSelectSlot={onSelectSlot}

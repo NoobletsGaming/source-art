@@ -116,7 +116,7 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
           key={revision}
           file={targets.detailFile}
           asset={routeAsset}
-          route={route}
+          slot={route.slot}
           index={assetIndex}
           routeSignal={signal}
           onSelectSlot={onSelectSlot}
@@ -135,7 +135,8 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
           key={revision}
           file={targets.detailFile}
           asset={routeAsset}
-          route={route}
+          owner={route.owner}
+          slot={route.slot}
           inspectorMode={targets.inspectorMode}
           index={assetIndex}
           routeSignal={signal}

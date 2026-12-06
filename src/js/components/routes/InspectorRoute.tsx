@@ -14,21 +14,22 @@ interface HeadingDownloadOwner {
 }
 
 interface InspectorRouteContentProps extends InspectorRouteProps {
-  owner?: HeadingDownloadOwner;
+  headingOwner?: HeadingDownloadOwner;
   onHeadingDownloadOwnerChange?: (owner?: BrowserFile, asset?: StructuredAsset) => void;
 }
 
 function InspectorRouteContent({
   file,
   asset,
-  route,
+  owner,
+  slot,
   inspectorMode,
   index,
   routeSignal,
-  owner,
+  headingOwner,
   onHeadingDownloadOwnerChange,
 }: InspectorRouteContentProps) {
-  const effectiveHeadingOwner = inspectorMode === 'material' ? { file, asset } : owner;
+  const effectiveHeadingOwner = inspectorMode === 'material' ? { file, asset } : headingOwner;
   const downloads = effectiveHeadingOwner
     ? <AssetHeadingDownloads file={effectiveHeadingOwner.file} asset={effectiveHeadingOwner.asset} files={index.files} />
     : null;
@@ -39,7 +40,8 @@ function InspectorRouteContent({
     <MaterialInspectorDetail
       file={file}
       asset={asset}
-      route={route}
+      owner={owner}
+      slot={slot}
       inspectorMode={inspectorMode}
       index={index}
       routeSignal={routeSignal}
@@ -51,13 +53,19 @@ function InspectorRouteContent({
 }
 
 function TextureInspectorRoute(props: InspectorRouteProps) {
-  const [owner, setOwner] = useState<HeadingDownloadOwner>();
+  const [headingOwner, setHeadingOwner] = useState<HeadingDownloadOwner>();
   const onHeadingDownloadOwnerChange = useCallback((file?: BrowserFile, asset?: StructuredAsset) => {
     if (props.routeSignal.aborted) return;
-    setOwner(file ? { file, asset } : undefined);
+    setHeadingOwner(file ? { file, asset } : undefined);
   }, [props.routeSignal]);
 
-  return <InspectorRouteContent {...props} owner={owner} onHeadingDownloadOwnerChange={onHeadingDownloadOwnerChange} />;
+  return (
+    <InspectorRouteContent
+      {...props}
+      headingOwner={headingOwner}
+      onHeadingDownloadOwnerChange={onHeadingDownloadOwnerChange}
+    />
+  );
 }
 
 export function InspectorRoute(props: InspectorRouteProps) {

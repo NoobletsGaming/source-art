@@ -75,14 +75,14 @@ function FileFacts({ file, dimensions }: { file: BrowserFile; dimensions: string
 export function StandardAssetDetail({
   file,
   asset,
-  route,
+  slot,
   index,
   routeSignal,
   onSelectSlot,
 }: StandardAssetDetailProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const railDetailsRef = useRef<HTMLDivElement>(null);
-  const initialSlot = useRef(route.slot);
+  const initialSlot = useRef(slot);
   const [dimensions, setDimensions] = useState('');
   const [viewerMountLoading, setViewerMountLoading] = useState(true);
   const [viewerMountError, setViewerMountError] = useState('');

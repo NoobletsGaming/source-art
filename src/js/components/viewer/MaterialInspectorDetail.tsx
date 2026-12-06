@@ -27,7 +27,8 @@ function fallbackModelHref(
 export function MaterialInspectorDetail({
   file,
   asset,
-  route,
+  owner,
+  slot,
   inspectorMode,
   index,
   routeSignal,
@@ -36,7 +37,7 @@ export function MaterialInspectorDetail({
   const engineHostRef = useRef<HTMLDivElement>(null);
   const [ownerPathForStrip, setOwnerPathForStrip] = useState('');
   const [stripAssetForRoute, setStripAssetForRoute] = useState<StructuredAsset | undefined>();
-  const [selectedSlotForFallback, setSelectedSlotForFallback] = useState<string | undefined>(route.slot);
+  const [selectedSlotForFallback, setSelectedSlotForFallback] = useState<string | undefined>(slot);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const mode = inspectorMode;
@@ -53,7 +54,7 @@ export function MaterialInspectorDetail({
     let disposeModel: ((value: LoadedModel) => void) | undefined;
     let inspectorCleanup: (() => void) | undefined;
     let selectedOwnerPath = mode === 'material' ? file.path : undefined;
-    let selectedSlot = route.slot;
+    let selectedSlot = slot;
     let textureOwners: readonly WoodlandTextureOwner[] = [];
     let ownerFallbackStatus: string | undefined;
     let verifyOwnerAgainstLoadedModel = false;
@@ -119,11 +120,11 @@ export function MaterialInspectorDetail({
             const ownerFile = index.files.get(owner.path);
             return Boolean(ownerFile && modelTypes.has(ownerFile.type));
           });
-          if (route.owner) {
+          if (owner) {
             manifestOwner = textureOwners.find(candidate =>
-              candidate.path === route.owner && (!route.slot || candidate.slot === route.slot)
+              candidate.path === owner && (!slot || candidate.slot === slot)
             );
-            const candidate = index.files.get(route.owner);
+            const candidate = index.files.get(owner);
             if (candidate && modelTypes.has(candidate.type)) {
               ownerFile = candidate;
               if (manifestOwner) {
@@ -132,7 +133,7 @@ export function MaterialInspectorDetail({
               }
               else {
                 verifyOwnerAgainstLoadedModel = true;
-                selectedSlot = route.slot;
+                selectedSlot = slot;
               }
             } else {
               ownerFallbackStatus = 'The requested owner is unavailable; showing the texture by itself.';
@@ -151,9 +152,9 @@ export function MaterialInspectorDetail({
             woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path, { signal: scope.signal });
             if (mode === 'texture' && verifyOwnerAgainstLoadedModel) {
               const loadedSlots = woodlandMaterials.getMaterialSlots(model, ownerFile.path);
-              const verifiedSlot = loadedSlots.find(slot =>
-                (!route.slot || slot.id === route.slot)
-                && slot.maps.some(map => map.path === file.path && (map.state === 'bound' || map.state === 'source-only'))
+              const verifiedSlot = loadedSlots.find(candidateSlot =>
+                (!slot || candidateSlot.id === slot)
+                && candidateSlot.maps.some(map => map.path === file.path && (map.state === 'bound' || map.state === 'source-only'))
               );
               if (verifiedSlot) {
                 selectedSlot = verifiedSlot.id;
@@ -250,7 +251,7 @@ export function MaterialInspectorDetail({
     })();
 
     return scope.dispose;
-  }, [asset, file, index, mode, onHeadingDownloadOwnerChange, route.owner, route.slot, routeSignal]);
+  }, [asset, file, index, mode, onHeadingDownloadOwnerChange, owner, slot, routeSignal]);
 
   const stripPath = ownerPathForStrip || file.path;
   const stripAsset = stripAssetForRoute || (modelTypes.has(index.files.get(stripPath)?.type || '')
