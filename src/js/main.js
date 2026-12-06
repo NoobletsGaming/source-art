@@ -10,17 +10,14 @@ import { soundTagKind } from './audio-tags';
 import {
   Box,
   createIcon,
-  ChevronRight,
-  Download,
   FileText,
   Image,
-  Maximize2,
-  X,
 } from './icons.js';
 import { mountTheme } from './theme.js';
 import { resolveWardrobePath } from './wardrobe-paths.js';
 import { createTagFilter } from './tags.js';
 import { FolderControls } from './components/FolderControls';
+import { ConceptGallery } from './components/gallery/ConceptGallery';
 import { FolderListings } from './components/listings/FolderListings';
 import { audioTypes, imageTypes } from './components/listings/folder-listing-models';
 import { AssetBrowserShell } from './components/navigation/AssetBrowserShell';
@@ -165,7 +162,7 @@ function onVisibleCountChange(count, hasFilter) {
     : '';
 }
 
-function showFolder(folder, host, lifecycle) {
+function prepareFolderHeader(folder) {
   currentFolder = folder;
   folderControls.hidden = false;
   folderFilterValue = '';
@@ -189,12 +186,39 @@ function showFolder(folder, host, lifecycle) {
     demoLink.href = import.meta.env.BASE_URL + 'wardrobe-demo.html';
     details.append(document.createTextNode(' · '), demoLink);
   }
-  if (folder.path.startsWith('concepts/') && folder.files.some(file => imageTypes.has(file.type))) {
-    folderControls.hidden = true;
-    showConceptGallery(folder, undefined, host, lifecycle);
-  } else {
-    renderFolderContents();
-  }
+}
+
+function showFolder(folder) {
+  prepareFolderHeader(folder);
+  renderFolderContents();
+}
+
+function prepareFileHeader(file, asset) {
+  currentFolder = undefined;
+  folderControls.hidden = true;
+  filterStatus.textContent = '';
+  title.textContent = asset?.name || file.name;
+  details.textContent = [
+    file.type.toUpperCase(),
+    asset?.id || file.id,
+    title.textContent !== file.filename ? file.filename : '',
+  ].filter(Boolean).join(' · ');
+}
+
+function renderConceptGalleryListings(folder) {
+  const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
+  if (!otherFiles.length && !folder.folders.length) return;
+  listingOutlet.hidden = false;
+  listingRoot.render(createReactElement(FolderListings, {
+    key: ++listingRenderKey,
+    folder: { ...folder, files: otherFiles },
+    view: 'list',
+    filter: '',
+    selectedTags: new Set(),
+    href,
+    assetURL,
+    onVisibleCountChange,
+  }));
 }
 
 const tagFilter = createTagFilter({ onChange: tags => {
@@ -202,167 +226,6 @@ const tagFilter = createTagFilter({ onChange: tags => {
   renderFolderContents();
 } });
 tagFilterHost.append(tagFilter.element);
-
-function showConceptGallery(folder, initialFile, host, lifecycle) {
-  const images = folder.files.filter(file => imageTypes.has(file.type));
-  let selected = Math.max(0, images.indexOf(initialFile));
-  const gallery = element('section', 'concept-gallery');
-  gallery.setAttribute('aria-label', `${folder.name} image collection`);
-  const stage = element('div', 'concept-gallery__stage');
-  const image = element('img', 'concept-gallery__image');
-  const caption = element('div', 'concept-gallery__caption');
-  const captionCopy = element('span', 'concept-gallery__caption-copy');
-  captionCopy.setAttribute('aria-live', 'polite');
-  const captionTitle = element('strong', 'concept-gallery__caption-title');
-  const captionDescription = element('span', 'concept-gallery__caption-description');
-  captionCopy.append(captionTitle, captionDescription);
-  caption.append(captionCopy);
-  const controls = element('div', 'concept-gallery__controls');
-  const download = element('a', 'concept-gallery__control');
-  download.setAttribute('aria-label', 'Download source');
-  download.setAttribute('title', 'Download source');
-  download.append(createIcon(Download));
-  const fullscreen = element('button', 'concept-gallery__control');
-  fullscreen.type = 'button';
-  fullscreen.setAttribute('aria-label', 'Enter fullscreen');
-  fullscreen.setAttribute('title', 'Enter fullscreen');
-  fullscreen.append(createIcon(Maximize2));
-  caption.append(download);
-  controls.append(fullscreen);
-  const previous = element('button', 'concept-gallery__arrow concept-gallery__arrow--previous');
-  const next = element('button', 'concept-gallery__arrow');
-  previous.type = next.type = 'button';
-  previous.setAttribute('aria-label', 'Previous image');
-  next.setAttribute('aria-label', 'Next image');
-  previous.append(createIcon(ChevronRight));
-  next.append(createIcon(ChevronRight));
-  stage.append(previous, image, next, caption, controls);
-  const stripFrame = element('div', 'concept-gallery__strip-frame');
-  const strip = element('div', 'concept-gallery__strip');
-  stripFrame.append(strip);
-  strip.setAttribute('role', 'group');
-  strip.setAttribute('aria-label', 'Choose an image');
-  const thumbnails = images.map((file, index) => {
-    const button = element('button', 'concept-gallery__thumbnail');
-    button.type = 'button';
-    const preview = element('img', 'concept-gallery__thumbnail-image');
-    preview.src = assetURL(file.path);
-    preview.alt = '';
-    preview.loading = 'lazy';
-    button.setAttribute('aria-label', `Show ${file.name}`);
-    button.append(preview, element('span', 'concept-gallery__thumbnail-title', file.filename));
-    button.addEventListener('click', () => select(index));
-    strip.append(button);
-    return button;
-  });
-  const updateStripShadows = () => {
-    const horizontal = getComputedStyle(strip).flexDirection === 'row';
-    const position = horizontal ? strip.scrollLeft : strip.scrollTop;
-    const remaining = horizontal
-      ? strip.scrollWidth - strip.clientWidth - position
-      : strip.scrollHeight - strip.clientHeight - position;
-    stripFrame.classList.toggle('has-scroll-start', position > 1);
-    stripFrame.classList.toggle('has-scroll-end', remaining > 1);
-  };
-  strip.addEventListener('scroll', updateStripShadows, { passive: true });
-  const stripObserver = new ResizeObserver(updateStripShadows);
-  stripObserver.observe(strip);
-  thumbnails.forEach(thumbnail => stripObserver.observe(thumbnail));
-  function select(index) {
-    selected = (index + images.length) % images.length;
-    showControls();
-    const file = images[selected];
-    image.src = assetURL(file.path);
-    image.alt = file.name;
-    captionTitle.textContent = file.name;
-    captionDescription.textContent = file.description || '';
-    captionDescription.hidden = !file.description;
-    download.href = assetURL(file.path);
-    download.download = file.filename;
-    if (initialFile) {
-      title.textContent = file.name;
-      details.textContent = [file.type.toUpperCase(), file.id, file.name !== file.filename ? file.filename : ''].filter(Boolean).join(' · ');
-    }
-    thumbnails.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
-    const thumbnail = thumbnails[selected];
-    const stripRect = strip.getBoundingClientRect();
-    const thumbnailRect = thumbnail.getBoundingClientRect();
-    if (strip.scrollHeight > strip.clientHeight) {
-      if (thumbnailRect.top < stripRect.top) strip.scrollTop += thumbnailRect.top - stripRect.top;
-      else if (thumbnailRect.bottom > stripRect.bottom) strip.scrollTop += thumbnailRect.bottom - stripRect.bottom;
-    } else if (thumbnailRect.left < stripRect.left) {
-      strip.scrollLeft += thumbnailRect.left - stripRect.left;
-    } else if (thumbnailRect.right > stripRect.right) {
-      strip.scrollLeft += thumbnailRect.right - stripRect.right;
-    }
-  }
-  previous.addEventListener('click', () => select(selected - 1));
-  next.addEventListener('click', () => select(selected + 1));
-  const onKeydown = event => {
-    if (event.key === 'Escape' && document.fullscreenElement === stage) {
-      event.preventDefault();
-      document.exitFullscreen().catch(() => {});
-      return;
-    }
-    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      select(selected + (event.key === 'ArrowRight' ? 1 : -1));
-    }
-  };
-  let idleTimer;
-  const showControls = () => {
-    stage.classList.remove('is-idle');
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => stage.classList.add('is-idle'), 2500);
-  };
-  const onFullscreenChange = () => {
-    const active = document.fullscreenElement === stage;
-    fullscreen.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
-    fullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
-    fullscreen.replaceChildren(createIcon(active ? X : Maximize2));
-    showControls();
-  };
-  fullscreen.hidden = !document.fullscreenEnabled;
-  fullscreen.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement === stage) await document.exitFullscreen();
-      else await stage.requestFullscreen();
-    } catch (error) {
-      console.warn('Unable to change fullscreen mode', error);
-    }
-  });
-  window.addEventListener('pointermove', showControls);
-  window.addEventListener('keydown', onKeydown);
-  document.addEventListener('fullscreenchange', onFullscreenChange);
-  showControls();
-  lifecycle.registerCleanup(() => {
-    clearTimeout(idleTimer);
-    stripObserver.disconnect();
-    window.removeEventListener('pointermove', showControls);
-    window.removeEventListener('keydown', onKeydown);
-    document.removeEventListener('fullscreenchange', onFullscreenChange);
-    if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
-  });
-  previous.hidden = next.hidden = images.length < 2;
-  gallery.append(stage, stripFrame);
-  host.append(gallery);
-  const otherFiles = folder.files.filter(file => !imageTypes.has(file.type));
-  if (otherFiles.length || folder.folders.length) {
-    listingOutlet.hidden = false;
-    listingRoot.render(createReactElement(FolderListings, {
-      key: ++listingRenderKey,
-      folder: { ...folder, files: otherFiles },
-      view: 'list',
-      filter: '',
-      selectedTags: new Set(),
-      href,
-      assetURL,
-      onVisibleCountChange,
-    }));
-  }
-  select(selected);
-}
 
 function initializeStripPreviews(strip, lifecycle) {
   if (!strip) return;
@@ -510,20 +373,7 @@ function showHeadingDownloads(file, asset) {
 }
 
 function showFile(file, asset, route, host, lifecycle) {
-  currentFolder = undefined;
-  folderControls.hidden = true;
-  filterStatus.textContent = '';
-  title.textContent = asset?.name || file.name;
-  details.textContent = [
-    file.type.toUpperCase(),
-    asset?.id || file.id,
-    title.textContent !== file.filename ? file.filename : '',
-  ].filter(Boolean).join(' · ');
-  const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
-  if (parent?.path.startsWith('concepts/') && imageTypes.has(file.type)) {
-    showConceptGallery(parent, file, host, lifecycle);
-    return;
-  }
+  prepareFileHeader(file, asset);
   const url = assetURL(file.path);
   const isModel = modelTypes.has(file.type);
   const hasHeadingDownload = isModel || file.type === 'blend';
@@ -830,7 +680,59 @@ function render() {
     : current;
   publishNavigationSnapshot({ root, folders, files, assetsByFolder, currentPath: current, activeFolderPath });
   const folderAsset = assetsByFolder.get(current);
-  const file = files.get(current) || files.get(folderAsset?.models[0]);
+  const requestedFile = files.get(current);
+  const file = requestedFile || files.get(folderAsset?.models[0]);
+  const isInspectorRoute = (route.view === 'material' && modelTypes.has(file?.type))
+    || (route.view === 'texture' && textureTypes.has(file?.type));
+  const requestedParentFolder = requestedFile ? folders.get(activeFolderPath) : undefined;
+  const directGalleryFile = requestedFile
+    && !isInspectorRoute
+    && requestedParentFolder?.path.startsWith('concepts/')
+    && imageTypes.has(requestedFile.type)
+    ? requestedFile
+    : undefined;
+  const currentFolderRoute = !requestedFile ? folders.get(current) : undefined;
+  const galleryFolder = directGalleryFile
+    ? requestedParentFolder
+    : !file && currentFolderRoute?.path.startsWith('concepts/')
+      && currentFolderRoute.files.some(candidate => imageTypes.has(candidate.type))
+      ? currentFolderRoute
+      : undefined;
+
+  if (galleryFolder) {
+    if (directGalleryFile) {
+      prepareFileHeader(directGalleryFile, scopedAsset || folderAsset);
+    } else {
+      prepareFolderHeader(galleryFolder);
+      folderControls.hidden = true;
+    }
+    renderConceptGalleryListings(galleryFolder);
+    if (restoreStripFocus) {
+      title.setAttribute('tabindex', '-1');
+      title.focus({ preventScroll: true });
+    }
+    const onSelectionChange = directGalleryFile ? selectedFile => {
+      title.textContent = selectedFile.name;
+      details.textContent = [
+        selectedFile.type.toUpperCase(),
+        selectedFile.id,
+        selectedFile.name !== selectedFile.filename ? selectedFile.filename : '',
+      ].filter(Boolean).join(' · ');
+    } : undefined;
+    viewerRoot.render(createReactElement(
+      'div',
+      { className: 'workspace__viewer-content', key: location.hash },
+      createReactElement(ConceptGallery, {
+        folder: galleryFolder,
+        initialFile: directGalleryFile,
+        assetURL,
+        routeSignal: routeController.signal,
+        onSelectionChange,
+      }),
+    ));
+    return;
+  }
+
   const mount = (host, lifecycle) => {
     if (!lifecycle.isActive()) return;
     if (file) {
@@ -854,7 +756,7 @@ function render() {
         }
       }
     } else {
-      showFolder(folders.get(current), host, lifecycle);
+      showFolder(folders.get(current));
     }
   };
   viewerRoot.render(createReactElement(ViewerLifecycleHost, {
