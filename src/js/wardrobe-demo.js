@@ -519,6 +519,9 @@ async function renderPoseReview() {
       { label: 'Idle', clip: 'Anim_Chibi_Idle', fraction: 0 },
       { label: 'Sprint', clip: 'Anim_Chibi_Sprint', fraction: 0.25 },
       { label: 'Ledge hang', clip: 'Anim_Chibi_LedgeHang', fraction: 0.5 },
+      { label: 'Jump', clip: 'Anim_Chibi_JumpStart', fraction: 0.5 },
+      { label: 'Swim', clip: 'Anim_Chibi_Swim', fraction: 0.35 },
+      { label: 'Zipline glide', clip: 'Anim_Chibi_ZipGlide', fraction: 0.5 },
     ];
     const clips = poses.map(pose => {
       const clip = runnerAnimations.find(candidate => candidate.name === pose.clip);
@@ -553,7 +556,7 @@ async function renderPoseReview() {
     }
     const sheet = document.createElement('canvas');
     sheet.width = 1440;
-    sheet.height = 530;
+    sheet.height = 1060;
     const context = sheet.getContext('2d');
     context.fillStyle = '#f5ede5';
     context.fillRect(0, 0, sheet.width, sheet.height);
@@ -567,12 +570,14 @@ async function renderPoseReview() {
       image.setAttribute('role', 'img');
       figure.append(image, createElement('figcaption', '', label));
       poseGrid.append(figure);
-      context.drawImage(image, index * 480, 0);
-      context.fillText(label, index * 480 + 240, 512);
+      const x = (index % 3) * 480;
+      const y = Math.floor(index / 3) * 530;
+      context.drawImage(image, x, y);
+      context.fillText(label, x + 240, y + 512);
     });
     poseDownload.href = sheet.toDataURL('image/png');
     poseDownload.hidden = false;
-    poseStatus.textContent = 'Showing the current look in three Runner poses.';
+    poseStatus.textContent = 'Showing the current look in six Runner poses.';
   } catch (error) {
     poseStatus.textContent = `Could not render poses: ${error.message}`;
   } finally {
