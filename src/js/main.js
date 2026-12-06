@@ -364,8 +364,12 @@ function loadWaveform(url) {
 
 function audioPlayer(file, display = 'row') {
   const isCard = display === 'card';
+  const isSoundEffect = file.path.startsWith('audio/sfx/');
   const classPrefix = isCard ? 'audio-card' : 'file-row';
-  const row = element(isCard ? 'article' : 'div', isCard ? classPrefix : 'file-row file-row--audio');
+  const rowClass = isCard
+    ? `audio-card${isSoundEffect ? ' audio-card--sfx' : ''}`
+    : `file-row file-row--audio${isSoundEffect ? ' file-row--sfx' : ''}`;
+  const row = element(isCard ? 'article' : 'div', rowClass);
   const audio = new Audio(assetURL(file.path));
   audio.preload = 'metadata';
   const button = element('button', `${classPrefix}__play`);
@@ -563,7 +567,7 @@ function renderFolderContents() {
     return;
   }
   if (folderView === 'list') {
-    const list = element('div', 'file-list');
+    const list = element('div', currentFolder.path === 'audio/sfx' ? 'file-list file-list--sfx' : 'file-list');
     for (const folder of matchingFolders) list.append(folderRow(folder));
     for (const file of matchingFiles) list.append(fileRow(file));
     if (count) panel.append(list);
@@ -578,7 +582,7 @@ function renderFolderContents() {
     }
     const otherFiles = matchingFiles.filter(file => !audioTypes.has(file.type));
     if (otherFiles.length) {
-      const list = element('div', 'file-list');
+      const list = element('div', 'file-list file-list--sfx');
       for (const file of otherFiles) list.append(fileRow(file));
       panel.append(list);
     }

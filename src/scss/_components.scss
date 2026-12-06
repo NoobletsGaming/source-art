@@ -1178,6 +1178,12 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
 }
 
+.audio-card.audio-card--sfx,
+.file-row.file-row--sfx,
+.file-list--sfx .file-row {
+  border: 2px dashed $color-trim;
+}
+
 .audio-card {
   display: grid;
   min-width: 0;
@@ -1706,6 +1712,10 @@
       opacity: 1;
     }
   }
+}
+
+.audio-card.audio-card--sfx.audio-card--playing {
+  border-color: $color-folder-marker;
 }
 
 .folder-empty {
