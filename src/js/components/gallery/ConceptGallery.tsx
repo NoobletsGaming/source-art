@@ -10,7 +10,7 @@ export interface ConceptGalleryProps {
   initialFile?: BrowserFile;
   assetURL: (path: string) => string;
   routeSignal: AbortSignal;
-  onSelectionChange?: (file: BrowserFile) => void;
+  onUserSelectionChange?: (file: BrowserFile) => void;
 }
 
 export function ConceptGallery({
@@ -18,7 +18,7 @@ export function ConceptGallery({
   initialFile,
   assetURL,
   routeSignal,
-  onSelectionChange,
+  onUserSelectionChange,
 }: ConceptGalleryProps) {
   const images = folder.files.filter(file => imageTypes.has(file.type));
   const [selectedIndex, setSelectedIndex] = useState(() => {
@@ -30,12 +30,14 @@ export function ConceptGallery({
   const stripFrame = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const thumbnails = useRef<Array<HTMLButtonElement | null>>([]);
+  const userSelection = useRef(false);
   const showControls = useRef<() => void>(() => {});
   const updateShadows = useRef<() => void>(() => {});
   const selectedFile = images[selectedIndex];
 
   const select = (index: number) => {
     if (!images.length) return;
+    userSelection.current = true;
     setSelectedIndex((index + images.length) % images.length);
     showControls.current();
   };
@@ -106,6 +108,7 @@ export function ConceptGallery({
 
     function selectSelected(offset: number) {
       if (!images.length) return;
+      userSelection.current = true;
       setSelectedIndex(current => (current + offset + images.length) % images.length);
       showStageControls();
     }
@@ -151,8 +154,10 @@ export function ConceptGallery({
   }, [selectedIndex]);
 
   useLayoutEffect(() => {
-    if (selectedFile) onSelectionChange?.(selectedFile);
-  }, [onSelectionChange, selectedFile]);
+    if (!userSelection.current) return;
+    userSelection.current = false;
+    if (selectedFile) onUserSelectionChange?.(selectedFile);
+  }, [onUserSelectionChange, selectedFile]);
 
   const requestFullscreen = async () => {
     const stageElement = stage.current;

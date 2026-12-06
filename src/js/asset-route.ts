@@ -29,15 +29,17 @@ export interface ResolvedAssetRoute {
   slot?: string;
 }
 
-export interface AssetRouteTargets {
-  requestedFile?: BrowserFile;
-  file?: BrowserFile;
-  folderAsset?: StructuredAsset;
-  isInspectorRoute: boolean;
-  directGalleryFile?: BrowserFile;
-  galleryFolder?: BrowserFolder;
-  currentFolderRoute?: BrowserFolder;
-}
+export type AssetRouteTargets =
+  | { kind: 'folder'; currentFolderRoute: BrowserFolder }
+  | { kind: 'asset'; folderAsset: StructuredAsset; detailFile: BrowserFile; currentFolderRoute: BrowserFolder }
+  | { kind: 'gallery'; galleryFolder: BrowserFolder; initialGalleryFile?: BrowserFile; requestedFile?: BrowserFile }
+  | { kind: 'file'; requestedFile: BrowserFile; detailFile: BrowserFile }
+  | {
+    kind: 'inspector';
+    requestedFile: BrowserFile;
+    detailFile: BrowserFile;
+    inspectorMode: AssetView;
+  };
 
 interface SplitAssetRouteHash {
   rawPath: string;
@@ -144,32 +146,30 @@ export function resolveAssetRouteTargets(
   const { path } = route;
   const folderAsset = index.assetsByFolder.get(path);
   const requestedFile = index.files.get(path);
-  const file = requestedFile || index.files.get(folderAsset?.models[0] || '');
-  const isInspectorRoute = (route.view === 'material' && modelTypes.has(file?.type || ''))
-    || (route.view === 'texture' && textureTypes.has(file?.type || ''));
+  const detailFile = requestedFile || index.files.get(folderAsset?.models[0] || '');
+  const inspectorMode = route.view;
   const parentPath = requestedFile ? requestedFile.path.split('/').slice(0, -1).join('/') : undefined;
   const requestedParentFolder = parentPath === undefined ? undefined : index.folders.get(parentPath);
-  const directGalleryFile = requestedFile
-    && !isInspectorRoute
+  const initialGalleryFile = requestedFile
+    && !inspectorMode
     && requestedParentFolder?.path.startsWith('concepts/')
     && imageTypes.has(requestedFile.type)
     ? requestedFile
     : undefined;
   const currentFolderRoute = !requestedFile ? index.folders.get(path) : undefined;
-  const galleryFolder = directGalleryFile
+  const galleryFolder = initialGalleryFile
     ? requestedParentFolder
-    : !file && currentFolderRoute?.path.startsWith('concepts/')
+    : !detailFile && currentFolderRoute?.path.startsWith('concepts/')
       && currentFolderRoute.files.some(candidate => imageTypes.has(candidate.type))
       ? currentFolderRoute
       : undefined;
-
-  return {
-    requestedFile,
-    file,
-    folderAsset,
-    isInspectorRoute,
-    directGalleryFile,
-    galleryFolder,
-    currentFolderRoute,
-  };
+  if (inspectorMode && requestedFile && detailFile) {
+    return { kind: 'inspector', requestedFile, detailFile, inspectorMode };
+  }
+  if (galleryFolder) return { kind: 'gallery', galleryFolder, initialGalleryFile, requestedFile };
+  if (requestedFile && detailFile) return { kind: 'file', requestedFile, detailFile };
+  if (folderAsset && detailFile && currentFolderRoute) {
+    return { kind: 'asset', folderAsset, detailFile, currentFolderRoute };
+  }
+  return { kind: 'folder', currentFolderRoute: currentFolderRoute || index.root };
 }

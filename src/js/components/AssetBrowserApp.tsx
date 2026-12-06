@@ -1,22 +1,17 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { assetURL } from '../asset-url.js';
+import type { ReactElement } from 'react';
+import { stopActiveAudio } from '../audio-playback';
 import { resolveAssetRoute, resolveAssetRouteTargets, serializeAssetRouteHash } from '../asset-route';
 import type { ResolvedAssetRoute } from '../asset-route';
-import { imageTypes, modelTypes } from '../domain/asset-index';
-import type { AssetIndex, BrowserFile, BrowserFolder } from '../domain/asset-index';
-import { stopActiveAudio } from '../audio-playback';
-import { soundTagKind } from '../audio-tags';
-import type { StructuredAsset } from '../inventory-types';
-import { FolderControls } from './FolderControls';
-import { ConceptGallery } from './gallery/ConceptGallery';
-import { FolderListings } from './listings/FolderListings';
-import { TagFilter } from './shared/TagFilter';
+import { modelTypes } from '../domain/asset-index';
+import type { AssetIndex } from '../domain/asset-index';
+import { resolveWardrobePath } from '../wardrobe-paths.js';
 import { AssetBrowserShell } from './navigation/AssetBrowserShell';
 import type { ShellNavigationSnapshot } from './navigation/AssetBrowserShell';
-import { AssetDetailView } from './viewer/AssetDetailView';
-import { AssetHeadingDownloads } from './viewer/AssetHeadingDownloads';
-import { resolveWardrobePath } from '../wardrobe-paths.js';
+import { FileRoute } from './routes/FileRoute';
+import { FolderRoute } from './routes/FolderRoute';
+import { GalleryRoute } from './routes/GalleryRoute';
+import { InspectorRoute } from './routes/InspectorRoute';
 
 interface RouteState {
   route: ResolvedAssetRoute;
@@ -28,54 +23,8 @@ export interface AssetBrowserAppProps {
   assetIndex: AssetIndex;
 }
 
-interface HeadingDownloadOwner {
-  file: BrowserFile;
-  asset?: StructuredAsset;
-}
-
-interface GallerySelection {
-  revision: number;
-  file: BrowserFile;
-}
-
-function folderHeading(folder: BrowserFolder, assetURL: (path: string) => string): ReactNode {
-  return (
-    <>
-      {folder.metadata?.heading_image && (
-        <img className="asset-title__illustration" src={assetURL(folder.metadata.heading_image)} alt="" />
-      )}
-      {folder.name}
-    </>
-  );
-}
-
-function folderDetails(folder: BrowserFolder): ReactNode {
-  const count = folder.folders.length;
-  return (
-    <>
-      {count} {count === 1 ? 'folder' : 'folders'} · {folder.files.length} files
-      {folder.path === 'characters/wardrobe' && (
-        <>
-          {' · '}
-          <a className="asset-source-link" href={`${import.meta.env.BASE_URL}wardrobe-demo.html`}>
-            Open the interactive 3D wardrobe demo
-          </a>
-        </>
-      )}
-    </>
-  );
-}
-
-function fileDetails(file: BrowserFile, asset: StructuredAsset | undefined): string {
-  const title = asset?.name || file.name;
-  return [file.type.toUpperCase(), asset?.id || file.id, title !== file.filename ? file.filename : '']
-    .filter(Boolean)
-    .join(' · ');
-}
-
 export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
   const routeController = useRef<AbortController | null>(null);
-  const restoreStripFocus = useRef(false);
   const [routeState, setRouteState] = useState<RouteState>(() => {
     const controller = new AbortController();
     routeController.current = controller;
@@ -86,49 +35,29 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
     };
   });
   const [folderView, setFolderView] = useState<'grid' | 'list'>('grid');
-  const [filter, setFilter] = useState('');
-  const [selectedTags, setSelectedTags] = useState<Set<string>>(() => new Set());
-  const [filterStatus, setFilterStatus] = useState('');
-  const [headingOwner, setHeadingOwner] = useState<HeadingDownloadOwner>();
-  const [gallerySelection, setGallerySelection] = useState<GallerySelection>();
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const viewerRef = useRef<HTMLDivElement>(null);
-
   const { route, signal, revision } = routeState;
   const targets = resolveAssetRouteTargets(route, assetIndex);
-  const {
-    path: current,
-    asset: scopedAsset,
-  } = route;
-  const {
-    requestedFile,
-    file,
-    folderAsset,
-    isInspectorRoute,
-    directGalleryFile,
-    galleryFolder,
-    currentFolderRoute,
-  } = targets;
-  const fileAsset = file && modelTypes.has(file.type)
-    ? assetIndex.uniqueAssetByFile.get(file.path) || undefined
+  const requestedFile = 'requestedFile' in targets ? targets.requestedFile : undefined;
+  const detailFile = 'detailFile' in targets
+    ? targets.detailFile
+    : targets.kind === 'gallery' ? targets.initialGalleryFile || targets.requestedFile : undefined;
+  const fileAsset = detailFile && modelTypes.has(detailFile.type)
+    ? assetIndex.uniqueAssetByFile.get(detailFile.path) || undefined
     : undefined;
-  const asset = scopedAsset || folderAsset || fileAsset;
-  const currentFolder = currentFolderRoute || assetIndex.folders.get(current) || assetIndex.root;
-  const activeFolderPath = requestedFile ? current.split('/').slice(0, -1).join('/') : current;
+  const routeAsset = route.asset || (targets.kind === 'asset' ? targets.folderAsset : fileAsset);
+  const activeFolderPath = requestedFile ? route.path.split('/').slice(0, -1).join('/') : route.path;
 
   const snapshot = useMemo<ShellNavigationSnapshot>(() => ({
     root: assetIndex.root,
     folders: assetIndex.folders,
     files: assetIndex.files,
     assetsByFolder: assetIndex.assetsByFolder,
-    currentPath: current,
+    currentPath: route.path,
     activeFolderPath,
-  }), [activeFolderPath, assetIndex, current]);
+  }), [activeFolderPath, assetIndex, route.path]);
 
   useLayoutEffect(() => {
     const onHashChange = () => {
-      restoreStripFocus.current = document.activeElement instanceof HTMLElement
-        && document.activeElement.matches('.asset-strip__link');
       routeController.current?.abort();
       stopActiveAudio();
       const controller = new AbortController();
@@ -139,11 +68,6 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
         signal: controller.signal,
         revision: previous.revision + 1,
       }));
-      setFilter('');
-      setSelectedTags(new Set());
-      setFilterStatus('');
-      setHeadingOwner(undefined);
-      setGallerySelection(undefined);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => {
@@ -152,174 +76,52 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
     };
   }, [assetIndex]);
 
-  useLayoutEffect(() => {
-    if (!restoreStripFocus.current) return;
-    restoreStripFocus.current = false;
-    const title = headingRef.current;
-    if (galleryFolder) {
-      title?.setAttribute('tabindex', '-1');
-      title?.focus({ preventScroll: true });
-      return;
-    }
-    const selected = viewerRef.current?.querySelector<HTMLAnchorElement>('.asset-strip__link[aria-current="location"]');
-    if (selected) {
-      selected.focus({ preventScroll: true });
-      selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    } else {
-      title?.setAttribute('tabindex', '-1');
-      title?.focus({ preventScroll: true });
-    }
-  }, [galleryFolder, routeState.revision]);
-
-  useLayoutEffect(() => {
-    stopActiveAudio();
-  }, [folderView, filter, selectedTags]);
-
   const href = useCallback((path: string) => serializeAssetRouteHash({ path }), []);
-  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
-    setFilterStatus(hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '');
-  }, []);
-  const onHeadingDownloadOwnerChange = useCallback((owner?: BrowserFile, ownerAsset?: StructuredAsset) => {
-    if (signal.aborted) return;
-    setHeadingOwner(owner ? { file: owner, asset: ownerAsset } : undefined);
-  }, [signal]);
-
-  const showFolderControls = !file && !galleryFolder;
-  const controls = showFolderControls ? (
-    <div className="folder-controls" data-folder-controls>
-      <div className="folder-controls__react" data-folder-controls-react>
-        <FolderControls
+  const routePage: ReactElement = (() => {
+    switch (targets.kind) {
+      case 'folder':
+        return <FolderRoute
+          key={revision}
+          folder={targets.currentFolderRoute}
+          href={href}
           view={folderView}
-          filter={filter}
           onViewChange={setFolderView}
-          onFilterChange={setFilter}
-        />
-      </div>
-      <div className="folder-controls__tag-filter" data-tag-filter-host>
-        <TagFilter
-          labels={currentFolder.files.flatMap(candidate => candidate.tags || [])}
-          selectedTags={selectedTags}
-          getKind={currentFolder.path === 'audio/sfx' ? soundTagKind : undefined}
-          onChange={setSelectedTags}
-        />
-      </div>
-    </div>
-  ) : undefined;
-
-  const selectedGalleryFile = gallerySelection?.revision === revision ? gallerySelection.file : undefined;
-  const onGallerySelectionChange = useCallback((selected: BrowserFile) => {
-    if (signal.aborted) return;
-    setGallerySelection(previous => previous?.revision === revision && previous.file.path === selected.path
-      ? previous
-      : { revision, file: selected });
-  }, [revision, signal]);
-  const gallerySelectionChange = directGalleryFile ? onGallerySelectionChange : undefined;
-  const galleryViewer = galleryFolder ? (
-    <ConceptGallery
-      key={`${revision}:${galleryFolder.path}`}
-      folder={galleryFolder}
-      initialFile={directGalleryFile}
-      assetURL={assetURL}
-      routeSignal={signal}
-      onSelectionChange={gallerySelectionChange}
-    />
-  ) : undefined;
-  const galleryOtherFiles = galleryFolder?.files.filter(candidate => !imageTypes.has(candidate.type)) || [];
-  const galleryListingFolder = galleryFolder ? { ...galleryFolder, files: galleryOtherFiles } : undefined;
-  const galleryListing = galleryFolder && (galleryOtherFiles.length || galleryFolder.folders.length) ? (
-    <FolderListings
-      key={`gallery-listing:${revision}`}
-      folder={galleryListingFolder as BrowserFolder}
-      view="list"
-      filter=""
-      selectedTags={new Set()}
-      href={href}
-      assetURL={assetURL}
-      onVisibleCountChange={reportVisibleCount}
-    />
-  ) : undefined;
-  const folderListing = !file && !galleryFolder ? (
-    <FolderListings
-      key={`folder-listing:${current}:${revision}`}
-      folder={currentFolder}
-      view={folderView}
-      filter={filter}
-      selectedTags={selectedTags}
-      href={href}
-      assetURL={assetURL}
-      onVisibleCountChange={reportVisibleCount}
-    />
-  ) : undefined;
-  const detailsMount = file && !galleryFolder ? (
-    <AssetDetailView
-      key={revision}
-      file={file}
-      asset={asset}
-      route={route}
-      index={assetIndex}
-      routeSignal={signal}
-      onHeadingDownloadOwnerChange={onHeadingDownloadOwnerChange}
-    />
-  ) : undefined;
-
-  const inspectorMode = isInspectorRoute ? route.view : undefined;
-  let headingTitle: ReactNode;
-  let details: ReactNode;
-  let effectiveHeadingOwner: HeadingDownloadOwner | undefined;
-  if (galleryFolder) {
-    if (directGalleryFile) {
-      const displayTitle = selectedGalleryFile?.name || asset?.name || directGalleryFile.name;
-      headingTitle = displayTitle;
-      details = selectedGalleryFile
-        ? [
-          selectedGalleryFile.type.toUpperCase(),
-          selectedGalleryFile.id,
-          selectedGalleryFile.name !== selectedGalleryFile.filename ? selectedGalleryFile.filename : '',
-        ].filter(Boolean).join(' · ')
-        : fileDetails(directGalleryFile, scopedAsset || folderAsset);
-    } else {
-      headingTitle = folderHeading(galleryFolder, assetURL);
-      details = folderDetails(galleryFolder);
+        />;
+      case 'asset':
+      case 'file':
+        return <FileRoute
+          key={revision}
+          file={targets.detailFile}
+          asset={routeAsset}
+          route={route}
+          index={assetIndex}
+          routeSignal={signal}
+        />;
+      case 'gallery':
+        return <GalleryRoute
+          key={revision}
+          folder={targets.galleryFolder}
+          initialFile={targets.initialGalleryFile}
+          asset={route.asset}
+          href={href}
+          routeSignal={signal}
+        />;
+      case 'inspector':
+        return <InspectorRoute
+          key={revision}
+          file={targets.detailFile}
+          asset={routeAsset}
+          route={route}
+          inspectorMode={targets.inspectorMode}
+          index={assetIndex}
+          routeSignal={signal}
+        />;
     }
-  } else if (file && inspectorMode) {
-    headingTitle = file.name;
-    details = inspectorMode === 'material'
-      ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
-      : ['Texture', asset?.name, file.filename].filter(Boolean).join(' · ');
-    effectiveHeadingOwner = inspectorMode === 'material'
-      ? { file, asset }
-      : headingOwner;
-  } else if (file) {
-    headingTitle = asset?.name || file.name;
-    details = fileDetails(file, asset);
-    if (modelTypes.has(file.type) || file.type === 'blend') effectiveHeadingOwner = { file, asset };
-  } else {
-    headingTitle = folderHeading(currentFolder, assetURL);
-    details = folderDetails(currentFolder);
-  }
+  })();
 
-  const headingDownloads = effectiveHeadingOwner ? (
-    <AssetHeadingDownloads
-      file={effectiveHeadingOwner.file}
-      asset={effectiveHeadingOwner.asset}
-      files={assetIndex.files}
-    />
-  ) : undefined;
-
-  const viewer = galleryViewer ?? detailsMount ?? null;
-  const listing = galleryListing ?? folderListing ?? null;
   return (
-    <AssetBrowserShell
-      snapshot={snapshot}
-      headingTitle={headingTitle}
-      headingDownloads={headingDownloads}
-      headingControls={controls}
-      headingRef={headingRef}
-      details={details}
-      filterStatus={filterStatus}
-      viewer={viewer}
-      listing={listing}
-      viewerRef={viewerRef}
-    />
+    <AssetBrowserShell snapshot={snapshot} routeRevision={revision}>
+      {routePage}
+    </AssetBrowserShell>
   );
 }

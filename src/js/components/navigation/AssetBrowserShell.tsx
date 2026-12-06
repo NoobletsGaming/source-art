@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactElement, ReactNode, Ref } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { serializeAssetRouteHash } from '../../asset-route';
 import { isHiddenAssetPath } from '../../domain/asset-index';
 import type { AssetIndex } from '../../domain/asset-index';
 import { X } from '../../icons.js';
-import { AssetHeading } from '../shared/AssetHeading';
 import { LucideIcon } from '../LucideIcon';
 import { Breadcrumbs } from './Breadcrumbs';
 import { FolderTree } from './FolderTree';
@@ -18,38 +17,22 @@ export type ShellNavigationSnapshot = Pick<AssetIndex, 'root' | 'folders' | 'fil
 
 export interface AssetBrowserShellProps {
   snapshot: ShellNavigationSnapshot;
-  headingTitle: ReactNode;
-  headingDownloads?: ReactNode;
-  headingControls?: ReactNode;
-  headingRef?: Ref<HTMLHeadingElement>;
-  details?: ReactNode;
-  filterStatus?: string;
-  viewer: ReactElement | null;
-  listing: ReactElement | null;
-  viewerRef?: Ref<HTMLDivElement>;
+  routeRevision: number;
+  children: ReactNode;
 }
 
-export function AssetBrowserShell({
-  snapshot,
-  headingTitle,
-  headingDownloads,
-  headingControls,
-  headingRef,
-  details,
-  filterStatus = '',
-  viewer,
-  listing,
-  viewerRef,
-}: AssetBrowserShellProps) {
+export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBrowserShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
+  const content = useRef<HTMLElement>(null);
   const closeFolders = useRef<HTMLButtonElement>(null);
   const folderTrigger = useRef<HTMLButtonElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const drawerOpener = useRef<HTMLButtonElement | null>(null);
   const searchOpener = useRef<HTMLElement | null>(null);
   const restoreDrawerFocus = useRef(false);
+  const restoreRouteFocus = useRef(false);
   const drawerOpenRef = useRef(false);
   drawerOpenRef.current = drawerOpen;
 
@@ -63,6 +46,23 @@ export function AssetBrowserShell({
     }
     restoreDrawerFocus.current = false;
   }, [drawerOpen]);
+
+  useLayoutEffect(() => {
+    if (!restoreRouteFocus.current) return;
+    restoreRouteFocus.current = false;
+    const selected = content.current?.querySelector<HTMLAnchorElement>(
+      '[data-viewer-root] [data-route-focus="related-model"][aria-current="location"]',
+    );
+    if (selected) {
+      selected.focus({ preventScroll: true });
+      selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
+    const heading = content.current?.querySelector<HTMLHeadingElement>('#title');
+    if (!heading) return;
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }, [routeRevision]);
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 761px)');
@@ -78,6 +78,8 @@ export function AssetBrowserShell({
 
   useEffect(() => {
     const closeOnHashChange = () => {
+      restoreRouteFocus.current = document.activeElement instanceof HTMLElement
+        && document.activeElement.matches('[data-route-focus="related-model"]');
       if (!drawerOpenRef.current) return;
       restoreDrawerFocus.current = false;
       drawerOpenRef.current = false;
@@ -214,7 +216,7 @@ export function AssetBrowserShell({
             href={href}
           />
         </aside>
-        <section className="workspace__content" aria-labelledby="title" inert={drawerOpen || undefined}>
+        <section ref={content} className="workspace__content" aria-labelledby="title" inert={drawerOpen || undefined}>
           <Breadcrumbs
             path={snapshot.currentPath}
             rootName={snapshot.root.name}
@@ -222,18 +224,7 @@ export function AssetBrowserShell({
             files={snapshot.files}
             href={href}
           />
-          <AssetHeading
-            headingRef={headingRef}
-            title={headingTitle}
-            downloads={headingDownloads}
-            controls={headingControls}
-          />
-          <p id="details" className="asset-details">{details}</p>
-          <p className="folder-controls__status" data-filter-status role="status">{filterStatus}</p>
-          <div id="panel">
-            <div ref={viewerRef} className="workspace__viewer" data-viewer-root hidden={viewer === null}>{viewer}</div>
-            <div className="workspace__listing" data-listing-root hidden={listing === null}>{listing}</div>
-          </div>
+          {children}
         </section>
       </main>
       <SpotlightSearch

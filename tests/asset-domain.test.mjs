@@ -106,8 +106,16 @@ test('route resolution preserves direct gallery and inspector precedence', () =>
   const index = makeIndex();
   const directGallery = resolveAssetRoute('#concepts%2Fmood%2Frose.png', index);
   const directGalleryTargets = resolveAssetRouteTargets(directGallery, index);
-  assert.equal(directGalleryTargets.directGalleryFile?.path, 'concepts/mood/rose.png');
+  assert.equal(directGalleryTargets.kind, 'gallery');
+  assert.equal(directGalleryTargets.requestedFile?.path, 'concepts/mood/rose.png');
+  assert.equal(directGalleryTargets.initialGalleryFile?.path, 'concepts/mood/rose.png');
   assert.equal(directGalleryTargets.galleryFolder?.path, 'concepts/mood');
+
+  const scopedGallery = resolveAssetRoute('#concepts%2Fmood%2Frose.png?asset=concept-image', index);
+  const scopedGalleryTargets = resolveAssetRouteTargets(scopedGallery, index);
+  assert.equal(scopedGalleryTargets.kind, 'gallery');
+  assert.equal(scopedGallery.asset?.id, 'concept-image');
+  assert.equal(scopedGalleryTargets.initialGalleryFile?.path, 'concepts/mood/rose.png');
 
   const textureInspector = resolveAssetRoute(
     '#concepts%2Fmood%2Frose.png?asset=concept-image&view=texture',
@@ -115,14 +123,35 @@ test('route resolution preserves direct gallery and inspector precedence', () =>
   );
   const textureInspectorTargets = resolveAssetRouteTargets(textureInspector, index);
   assert.equal(textureInspector.view, 'texture');
-  assert.equal(textureInspectorTargets.isInspectorRoute, true);
-  assert.equal(textureInspectorTargets.directGalleryFile, undefined);
+  assert.equal(textureInspectorTargets.kind, 'inspector');
+  assert.equal(textureInspectorTargets.inspectorMode, 'texture');
+  assert.equal(textureInspectorTargets.detailFile.path, 'concepts/mood/rose.png');
+
+  const materialInspector = resolveAssetRoute('#asset%2Fone.glb?view=material', index);
+  const materialInspectorTargets = resolveAssetRouteTargets(materialInspector, index);
+  assert.equal(materialInspectorTargets.kind, 'inspector');
+  assert.equal(materialInspectorTargets.inspectorMode, 'material');
+
+  const invalidInspectorMode = resolveAssetRoute('#concepts%2Fmood%2Frose.png?view=material', index);
+  assert.equal(resolveAssetRouteTargets(invalidInspectorMode, index).kind, 'gallery');
   assert.equal(textureInspectorTargets.galleryFolder, undefined);
 
   const folderRoute = resolveAssetRoute('#asset', index);
   const folderTargets = resolveAssetRouteTargets(folderRoute, index);
+  assert.equal(folderTargets.kind, 'asset');
   assert.equal(folderTargets.folderAsset?.id, 'asset-a');
-  assert.equal(folderTargets.file?.path, 'asset/one.glb');
+  assert.equal(folderTargets.detailFile.path, 'asset/one.glb');
+
+  const collectionRoute = resolveAssetRoute('#characters', index);
+  const collectionTargets = resolveAssetRouteTargets(collectionRoute, index);
+  assert.equal(collectionTargets.kind, 'folder');
+  assert.equal(collectionTargets.currentFolderRoute.path, 'characters');
+
+  const fileRoute = resolveAssetRoute('#characters%2Fvisible%2Fvisible.glb', index);
+  const fileTargets = resolveAssetRouteTargets(fileRoute, index);
+  assert.equal(fileTargets.kind, 'file');
+  assert.equal(fileTargets.requestedFile.path, 'characters/visible/visible.glb');
+  assert.equal(fileTargets.detailFile.path, 'characters/visible/visible.glb');
 });
 
 test('route resolution keeps query key shape and applies aliases to paths and slots', () => {

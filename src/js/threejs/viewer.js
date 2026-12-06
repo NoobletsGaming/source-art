@@ -10,8 +10,6 @@ import {
   textureDimensions,
 } from './model-facts.js';
 
-export { disposeModel, loadModel };
-
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
   if (className) node.className = className;

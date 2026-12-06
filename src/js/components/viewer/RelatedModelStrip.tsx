@@ -123,6 +123,7 @@ export function RelatedModelStrip({ file, asset, currentPath, index, routeSignal
                 <li key={`${entry.path}:${entryIndex}`}>
                   <a
                     className="asset-strip__link"
+                    data-route-focus="related-model"
                     href={href}
                     aria-current={entry.path === currentPath ? 'location' : undefined}
                     title={entry.name !== member.filename ? member.filename : undefined}

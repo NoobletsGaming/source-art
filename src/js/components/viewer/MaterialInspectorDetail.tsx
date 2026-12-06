@@ -5,14 +5,14 @@ import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { RelatedModelStrip } from './RelatedModelStrip';
 import { assetForModel, scopedHref } from './asset-detail-helpers';
 import { createViewerLifecycleScope } from './viewer-lifecycle';
-import type { AssetDetailViewProps } from './asset-detail-types';
+import type { InspectorAssetDetailProps } from './asset-detail-types';
 import type { BrowserFile } from '../../domain/asset-index';
 import type { StructuredAsset } from '../../inventory-types';
 
 function fallbackModelHref(
   targetPath: string,
   asset: StructuredAsset | undefined,
-  index: AssetDetailViewProps['index'],
+  index: InspectorAssetDetailProps['index'],
   slot?: string,
 ) {
   const ownerAsset = assetForModel(targetPath, asset, index);
@@ -26,24 +26,18 @@ export function MaterialInspectorDetail({
   file,
   asset,
   route,
+  inspectorMode,
   index,
   routeSignal,
   onHeadingDownloadOwnerChange,
-}: AssetDetailViewProps) {
+}: InspectorAssetDetailProps) {
   const engineHostRef = useRef<HTMLDivElement>(null);
   const [ownerPathForStrip, setOwnerPathForStrip] = useState('');
   const [stripAssetForRoute, setStripAssetForRoute] = useState<StructuredAsset | undefined>();
   const [selectedSlotForFallback, setSelectedSlotForFallback] = useState<string | undefined>(route.slot);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
-  const mode = route.view === 'material' ? 'material' : 'texture';
-  const headerOwner = mode === 'material' ? file : undefined;
-  const headerAsset = mode === 'material' ? asset : undefined;
-
-  useEffect(() => {
-    onHeadingDownloadOwnerChange?.(headerOwner, headerAsset);
-    return () => onHeadingDownloadOwnerChange?.();
-  }, [headerAsset, headerOwner, onHeadingDownloadOwnerChange]);
+  const mode = inspectorMode;
 
   useEffect(() => {
     const scope = createViewerLifecycleScope(routeSignal);
@@ -114,13 +108,13 @@ export function MaterialInspectorDetail({
 
     void (async () => {
       try {
-        const [inspectorModule, viewer, woodlandMaterials] = await Promise.all([
+        const [inspectorModule, modelLoading, woodlandMaterials] = await Promise.all([
           import('../../threejs/material-inspector.js'),
-          import('../../threejs/viewer.js'),
+          import('../../threejs/model-loading.js'),
           import('../../threejs/woodland-materials.js'),
         ]);
         if (!scope.isActive() || !inspectorHost.isConnected) return;
-        disposeModel = viewer.disposeModel;
+        disposeModel = modelLoading.disposeModel;
         let ownerFile: BrowserFile | undefined;
         if (mode === 'material') {
           ownerFile = file;
@@ -137,7 +131,7 @@ export function MaterialInspectorDetail({
           }
           setSelectedSlotForFallback(selectedSlot);
           try {
-            model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type, { signal: scope.signal });
+            model = await modelLoading.loadModel(assetURL(ownerFile.path), ownerFile.type, { signal: scope.signal });
             if (!scope.isActive()) {
               releaseModel();
               return;

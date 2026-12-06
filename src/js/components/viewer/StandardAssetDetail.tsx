@@ -6,7 +6,7 @@ import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { RelatedModelStrip } from './RelatedModelStrip';
 import { createViewerLifecycleScope } from './viewer-lifecycle';
 import { scopedHref } from './asset-detail-helpers';
-import type { AssetDetailViewProps } from './asset-detail-types';
+import type { StandardAssetDetailProps } from './asset-detail-types';
 import type { BrowserFile } from '../../domain/asset-index';
 
 function NativeAssetPreview({
@@ -71,24 +71,17 @@ export function StandardAssetDetail({
   route,
   index,
   routeSignal,
-  onHeadingDownloadOwnerChange,
-}: AssetDetailViewProps) {
+}: StandardAssetDetailProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const railDetailsRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState('');
   const [modelLoading, setModelLoading] = useState(true);
   const [modelError, setModelError] = useState('');
   const isModel = modelTypes.has(file.type);
-  const hasHeadingDownload = isModel || file.type === 'blend';
   const hasLayout = isModel || Boolean(asset);
-  const sourceLink = hasHeadingDownload
+  const sourceLink = isModel || file.type === 'blend'
     ? null
     : <AssetDownloadLink href={assetURL(file.path)} filename={file.filename} label="Download source" className="asset-source-link" />;
-
-  useEffect(() => {
-    onHeadingDownloadOwnerChange?.(hasHeadingDownload ? file : undefined, hasHeadingDownload ? asset : undefined);
-    return () => onHeadingDownloadOwnerChange?.();
-  }, [asset, file, hasHeadingDownload, onHeadingDownloadOwnerChange]);
 
   useEffect(() => {
     if (!isModel) return undefined;
