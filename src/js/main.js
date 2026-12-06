@@ -239,7 +239,25 @@ function folderCard(folder) {
   const card = link('', folder.path, 'folder-card');
   const art = element('span', 'folder-card__art');
   const image = folder.metadata?.cover_image;
-  if (image) {
+  const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
+  const previews = conceptFiles.filter(file => imageTypes.has(file.type)).slice(0, 3);
+  if (previews.length) {
+    const grid = element('span', 'folder-card__previews');
+    for (const file of previews) {
+      const thumbnail = element('img', 'folder-card__preview');
+      thumbnail.src = assetURL(file.path);
+      thumbnail.alt = '';
+      thumbnail.loading = 'lazy';
+      grid.append(thumbnail);
+    }
+    const remaining = conceptFiles.length - previews.length;
+    if (remaining) {
+      const more = element('span', 'folder-card__more');
+      more.append(element('span', 'folder-card__more-count', `+${remaining.toLocaleString()}`), element('span', 'folder-card__more-dots', '…'));
+      grid.append(more);
+    }
+    art.append(grid);
+  } else if (image) {
     const thumbnail = element('img', 'folder-card__image');
     thumbnail.src = assetURL(image);
     thumbnail.alt = '';
@@ -248,9 +266,14 @@ function folderCard(folder) {
   } else {
     art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
   }
-  art.append(folderCountBadge(folder, card, 'folder-card__count'));
+  const badge = folderCountBadge(folder, card, 'folder-card__count');
+  if (!previews.length) art.append(badge);
   card.append(art, element('span', 'folder-card__name', folder.name));
   return card;
+}
+
+function collectFolderFiles(folder) {
+  return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];
 }
 
 function folderCountBadge(folder, anchor, className) {
