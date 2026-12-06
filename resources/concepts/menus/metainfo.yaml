@@ -1,3 +1,36 @@
 title: "Menus"
 icon: square-menu
 cover_image: "first-light-at-the-creek.png"
+entries:
+  "Roaming Atlas - Lakeside pan.png":
+    description: "Roaming Atlas menu showing a lakeside area and the First Steps Valley selection."
+  "berry-journal-gear.png":
+    description: "Berry Journal equipment screen with Chibi and the Peach Scarf selected."
+  "berry-journal-map.png":
+    description: "Berry Journal map showing First Steps and the route to Lantern Cottage."
+  "berry-journal-title-options.png":
+    description: "Berry Journal options screen with audio, camera and graphics settings."
+  "berry-journal-v2.png":
+    description: "Berry Journal concept showing strawberry progress and a lantern objective."
+  "berry-journal.png":
+    description: "Berry Journal concept with strawberry progress and a fairy carrying a lantern."
+  "desktop-scarf-ribbons.png":
+    description: "Title screen concept with Chibi gliding and ribbon-style menu buttons."
+  "first-light-at-the-creek.png":
+    description: "Loading screen concept overlooking a creek and woodland cottage."
+  "roaming-atlas-v7.png":
+    description: "Roaming Atlas world selection concept centered on First Steps Valley."
+  "scarf-in-the-sky-v7.png":
+    description: "Title screen concept with Chibi gliding above the valley."
+  "skills-journal-reference.png":
+    description: "Reference for an in-game experience notification and skills journal."
+  "storybook-cover.png":
+    description: "Title menu presented as an open storybook with Chibi in the woodland."
+  "trail-pack-v2.png":
+    description: "Trail Pack equipment menu with Chibi and the Peach Scarf selected."
+  "trail-pack.png":
+    description: "Trail Pack equipment menu concept with a grid of wearable items."
+  "woodland-window-v2.png":
+    description: "Title menu concept looking across a stream toward a woodland cottage."
+  "woodland-window.png":
+    description: "Title menu concept with Chibi looking toward a cottage across the creek."

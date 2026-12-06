@@ -1,3 +1,16 @@
 title: "Moodboard"
 icon: dice-6
 cover_image: "Environment Style.png"
+entries:
+  "Clover Bank Study 01.png":
+    description: "A close study of clover and moss beside a woodland path."
+  "Environment Style.png":
+    description: "Chibi crosses a leaf bridge toward a fairy in a woodland stream."
+  "First Puzzle.png":
+    description: "Chibi approaches mushroom stepping stones leading into a woodland grotto."
+  "Inside the Grotto.png":
+    description: "Chibi looks into a glowing grotto filled with tiny homes and fairies."
+  "Mint Street.png":
+    description: "A pastel city skyline beneath a cloud-filled sky."
+  "Underwater.png":
+    description: "Chibi swims underwater toward a fairy beneath a mossy root."

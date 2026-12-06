@@ -1,3 +1,12 @@
 title: "Maps"
 icon: map
 cover_image: "FirstSteps 3 Angle.png"
+entries:
+  "FirstSteps 3 Angle.png":
+    description: "Three views of First Steps Valley and its traversal features."
+  "FirstSteps Top Down.png":
+    description: "First Steps Valley layout with paths, obstacles and traversal features."
+  "FirstSteps-BalanceLog-reference.png":
+    description: "A fallen birch log spanning a mossy gap, used as a balance-log reference."
+  "FirstSteps.png":
+    description: "Chibi approaches a stream and cottage in First Steps Valley."
