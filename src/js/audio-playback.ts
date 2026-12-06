@@ -1,8 +1,13 @@
 let activeAudio: HTMLAudioElement | undefined;
 
-export function playExclusive(audio: HTMLAudioElement): void {
-  if (activeAudio && activeAudio !== audio) activeAudio.pause();
+export function claimActiveAudio(audio: HTMLAudioElement): void {
+  const previousAudio = activeAudio;
   activeAudio = audio;
+  if (previousAudio && previousAudio !== audio) previousAudio.pause();
+}
+
+export function ownsActiveAudio(audio: HTMLAudioElement): boolean {
+  return activeAudio === audio;
 }
 
 export function stopActiveAudio(): void {

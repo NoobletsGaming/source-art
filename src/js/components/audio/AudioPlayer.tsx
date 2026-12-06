@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatAudioDuration } from '../../audio-duration.js';
-import { playExclusive, releaseAudio } from '../../audio-playback';
+import { claimActiveAudio, ownsActiveAudio, releaseAudio } from '../../audio-playback';
 import { soundTagKind } from '../../audio-tags';
 import type { BrowserFile } from '../listings/folder-listing-models';
 import { LucideIcon } from '../LucideIcon';
@@ -31,6 +31,7 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
     ? `audio-card${isSoundEffect ? ' audio-card--sfx' : ''}`
     : `file-row file-row--audio${isSoundEffect ? ' file-row--sfx' : ''}`;
   const [playing, setPlaying] = useState(false);
+  const [playbackError, setPlaybackError] = useState('');
   const root = useRef<HTMLElement>(null);
   const togglePlayback = useRef<(() => void) | null>(null);
   const seek = useRef<HTMLInputElement>(null);
@@ -38,6 +39,8 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
   const duration = useRef<HTMLTimeElement>(null);
 
   useEffect(() => {
+    setPlaying(false);
+    setPlaybackError('');
     const row = root.current;
     const seekInput = seek.current;
     const canvas = waveform.current;
@@ -47,6 +50,7 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
     const controller = new AbortController();
     const { signal } = controller;
     let active = true;
+    let playbackAttempt = 0;
     let waveformLoaded = false;
     let waveformPeaks: Float32Array | undefined;
     let progressFrame: number | undefined;
@@ -98,14 +102,39 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
       updateProgress();
       if (!audio.paused && !audio.ended) progressFrame = requestAnimationFrame(animateProgress);
     };
+    const reportPlaybackFailure = () => {
+      setPlaying(!audio.paused && !audio.ended);
+      stopAnimation();
+      setPlaybackError('Unable to play this audio. Try again or download the file.');
+    };
+    const handlePlayRejection = (attempt: number) => {
+      if (!active || attempt !== playbackAttempt || !ownsActiveAudio(audio)) return;
+      reportPlaybackFailure();
+    };
     const startPlayback = () => {
-      playExclusive(audio);
-      if (audio.paused) void audio.play().catch(() => {
-        if (active) setPlaying(!audio.paused && !audio.ended);
-      });
+      claimActiveAudio(audio);
+      if (audio.paused) {
+        const attempt = ++playbackAttempt;
+        let playRequest: Promise<void>;
+        try {
+          playRequest = audio.play();
+        } catch {
+          handlePlayRejection(attempt);
+          return;
+        }
+        void playRequest.then(() => {
+          if (active && attempt === playbackAttempt && ownsActiveAudio(audio)) {
+            setPlaybackError('');
+          }
+        }, () => handlePlayRejection(attempt));
+      }
+    };
+    const pausePlayback = () => {
+      playbackAttempt += 1;
+      audio.pause();
     };
     const onTogglePlayback = () => {
-      if (!audio.paused) audio.pause();
+      if (!audio.paused) pausePlayback();
       else {
         if (audio.ended) audio.currentTime = 0;
         startPlayback();
@@ -132,6 +161,11 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
       stopAnimation();
       updateProgress();
     };
+    const onMediaError = () => {
+      if (!active || (playbackAttempt > 0 && !ownsActiveAudio(audio))) return;
+      playbackAttempt += 1;
+      reportPlaybackFailure();
+    };
     const onSeekInput = () => {
       audio.currentTime = Number(seekInput.value);
       drawWaveform();
@@ -141,9 +175,10 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
     audio.addEventListener('play', onPlay, { signal });
     audio.addEventListener('pause', onPauseOrEnd, { signal });
     audio.addEventListener('ended', onPauseOrEnd, { signal });
+    audio.addEventListener('error', onMediaError, { signal });
     audio.addEventListener('timeupdate', updateProgress, { signal });
     togglePlayback.current = onTogglePlayback;
-    seekInput.addEventListener('pointerdown', () => audio.pause(), { signal });
+    seekInput.addEventListener('pointerdown', pausePlayback, { signal });
     seekInput.addEventListener('input', onSeekInput, { signal });
     seekInput.addEventListener('change', startPlayback, { signal });
     seekInput.addEventListener('pointerup', startPlayback, { signal });
@@ -194,6 +229,7 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
             <span className="audio-card__text">
               <span className="audio-card__heading"><h2 className="audio-card__name">{file.name}</h2>{soundTags}</span>
               {file.name !== file.filename && <small className="audio-card__filename">{file.filename}</small>}
+              {playbackError && <small className="audio-card__filename" role="alert">{playbackError}</small>}
             </span>
           </div>
           <span className="audio-card__timeline">
@@ -220,6 +256,7 @@ export function AudioPlayer({ file, display, assetURL }: AudioPlayerProps) {
           <span className="file-row__text">
             <span className="file-row__heading"><strong className="file-row__name">{file.name}</strong>{soundTags}</span>
             {file.name !== file.filename && <small className="file-row__filename">{file.filename}</small>}
+            {playbackError && <small className="file-row__filename" role="alert">{playbackError}</small>}
           </span>
           <time ref={duration} className="file-row__duration" />
           <AssetDownloadLink
