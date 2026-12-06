@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { applyWoodlandMaterials } from './woodland-materials.js';
+import { applyWoodlandMaterials, getMaterialSlots } from './woodland-materials.js';
 import {
   createWireframeControl,
   inspectModel,
@@ -25,14 +25,14 @@ function button(label, className, ariaLabel = label) {
   return control;
 }
 
-async function loadModel(url, type) {
+export async function loadModel(url, type) {
   if (type === 'fbx') return new FBXLoader().loadAsync(url);
   if (type === 'obj') return new OBJLoader().loadAsync(url);
   const gltf = await new GLTFLoader().loadAsync(url);
   return Object.assign(gltf.scene, { animations: gltf.animations });
 }
 
-function disposeModel(model) {
+export function disposeModel(model) {
   const geometries = new Set();
   const materials = new Set();
   const textures = new Set();
@@ -103,11 +103,29 @@ function createSection(title) {
   return section;
 }
 
-function createInspector(inspector, facts, fileType, grid, lights, mixerState, actions, listenerSignal) {
+function createInspector(
+  inspector,
+  facts,
+  materialSlots,
+  fileType,
+  grid,
+  lights,
+  mixerState,
+  actions,
+  listenerSignal,
+  selectedSlotId,
+  materialHref,
+  textureHref,
+  onSelectSlot,
+) {
   if (!inspector) return { sections: [], syncMaterialDimensions: () => {} };
 
   const sections = [];
-  const materials = materialNames(facts.materials);
+  const slotsByMaterial = new Map(materialSlots.map(slot => [slot.material, slot]));
+  const materials = materialNames(facts.materials).map(entry => ({
+    ...entry,
+    slot: slotsByMaterial.get(entry.material),
+  }));
   let pendingMaterialSize;
 
   const materialsSection = createSection('Materials');
@@ -118,17 +136,53 @@ function createInspector(inspector, facts, fileType, grid, lights, mixerState, a
 
   const selectedButtons = new Map();
   let selectedMaterial;
+  let invalidSlot = false;
   const renderSelectedMaterial = () => {
     pendingMaterialSize = undefined;
     materialDetails.replaceChildren();
+    if (invalidSlot) {
+      materialDetails.append(element('p', 'model-inspector__empty', 'That material slot is unavailable.'));
+      return;
+    }
     if (!selectedMaterial) {
       materialDetails.append(element('p', 'model-inspector__empty', 'No material slots found.'));
       return;
     }
     const selected = materials.find(entry => entry.material === selectedMaterial);
     materialDetails.append(element('h3', 'model-inspector__material-name', selected.name));
+    const inspectHref = selected.slot && typeof materialHref === 'function'
+      ? materialHref(selected.slot.id)
+      : undefined;
+    if (typeof inspectHref === 'string' && inspectHref) {
+      const inspectLink = element('a', 'model-inspector__material-link', 'Inspect material');
+      inspectLink.href = inspectHref;
+      materialDetails.append(inspectLink);
+    }
     const factList = element('dl', 'model-inspector__facts');
     const sizeNode = addMaterialFacts(factList, selectedMaterial);
+    const textureLinks = [];
+    if (typeof textureHref === 'function') {
+      for (const map of selected.slot?.maps || []) {
+        if (!map.path) continue;
+        const href = textureHref(map.path);
+        if (typeof href !== 'string' || !href) continue;
+        const link = element('a', 'model-inspector__texture-link', map.label);
+        link.href = href;
+        textureLinks.push(link);
+      }
+    }
+    if (textureLinks.length) {
+      const term = element('dt', '', 'Texture maps');
+      const description = element('dd');
+      const textureList = element('ul', 'model-inspector__texture-list');
+      textureLinks.forEach(link => {
+        const item = element('li');
+        item.append(link);
+        textureList.append(item);
+      });
+      description.append(textureList);
+      factList.append(term, description);
+    }
     materialDetails.append(factList);
     if (sizeNode && !textureDimensions(selectedMaterial.map)) {
       pendingMaterialSize = { material: selectedMaterial, node: sizeNode };
@@ -146,16 +200,22 @@ function createInspector(inspector, facts, fileType, grid, lights, mixerState, a
     select.setAttribute('aria-pressed', 'false');
     select.addEventListener('click', () => {
       selectedMaterial = entry.material;
+      invalidSlot = false;
       for (const [material, control] of selectedButtons) {
         control.setAttribute('aria-pressed', String(material === selectedMaterial));
       }
       renderSelectedMaterial();
+      if (entry.slot && typeof onSelectSlot === 'function') onSelectSlot(entry.slot.id);
     }, { signal: listenerSignal });
     selectedButtons.set(entry.material, select);
     item.append(select);
     materialList.append(item);
   }
-  selectedMaterial = materials[0]?.material;
+  const restoredMaterial = selectedSlotId
+    ? materials.find(entry => entry.slot?.id === selectedSlotId)
+    : materials[0];
+  selectedMaterial = restoredMaterial?.material;
+  invalidSlot = Boolean(selectedSlotId && !restoredMaterial);
   if (selectedMaterial) selectedButtons.get(selectedMaterial).setAttribute('aria-pressed', 'true');
   renderSelectedMaterial();
 
@@ -279,7 +339,13 @@ function createInspector(inspector, facts, fileType, grid, lights, mixerState, a
   };
 }
 
-export function showModel(host, url, type, path, { inspector } = {}) {
+export function showModel(host, url, type, path, {
+  inspector,
+  slot,
+  materialHref,
+  textureHref,
+  onSelectSlot,
+} = {}) {
   const viewport = element('div', 'model-inspector__viewport');
   const toolbar = element('div', 'model-inspector__stage-toolbar');
   const modeGroup = element('div', 'model-inspector__stage-group');
@@ -420,6 +486,7 @@ export function showModel(host, url, type, path, { inspector } = {}) {
     model = loaded;
     applyWoodlandMaterials(model, path);
     const facts = inspectModel(model);
+    const materialSlots = getMaterialSlots(model, path);
     wireframeControl = createWireframeControl(facts.materials);
     wireframeControl.set(false);
 
@@ -500,6 +567,7 @@ export function showModel(host, url, type, path, { inspector } = {}) {
     const inspectorState = createInspector(
       inspector,
       facts,
+      materialSlots,
       type,
       grid,
       { hemisphere, key, originalHemisphere: hemisphere.intensity, originalKey: key.intensity },
@@ -510,6 +578,10 @@ export function showModel(host, url, type, path, { inspector } = {}) {
         pan: (...args) => pan(...args),
       },
       listenerController.signal,
+      slot,
+      materialHref,
+      textureHref,
+      onSelectSlot,
     );
     inspectorSections.push(...inspectorState.sections);
     syncMaterialDimensions = inspectorState.syncMaterialDimensions;

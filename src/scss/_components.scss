@@ -438,6 +438,18 @@
   font-weight: 650;
 }
 
+.asset-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-block-start: 18px;
+
+  .asset-source-link {
+    margin: 0;
+  }
+}
+
 .content-heading {
   display: flex;
   align-items: center;

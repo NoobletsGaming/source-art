@@ -1,0 +1,23 @@
+{
+  "id": "woodland.valley_roots",
+  "display_name": "Roots",
+  "models": {
+    "moss_root_arch": "SM_Valley_MossRootArch.fbx",
+    "root_walk_shell": "SM_Valley_RootWalkShell.fbx"
+  },
+  "contents": {
+    "folder": ".",
+    "textures": [
+      "Textures/T_ValleyVaultBark_BaseColor.png",
+      "Textures/T_ValleyVaultBark_Height.png",
+      "Textures/T_ValleyVaultBark_NormalGL.png",
+      "Textures/T_ValleyGateMoss_BaseColor.png",
+      "Textures/T_ValleyGateMoss_NormalGL.png",
+      "Textures/T_ValleyVaultMoss_BaseColor.png",
+      "Textures/T_ValleyVaultMoss_NormalGL.png"
+    ],
+    "sources": [
+      "ValleyRoot.blend"
+    ]
+  }
+}

@@ -61,9 +61,18 @@ folders.set('', root);
 const extension = path => path.split('.').at(-1).toLowerCase();
 const modelTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
 const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif']);
+const textureTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
 const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
 const videoTypes = new Set(['mp4', 'webm']);
 const href = path => '#' + encodeURIComponent(path);
+const scopedHref = (path, values = {}) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== null && value !== '') params.set(key, value);
+  }
+  const query = params.toString();
+  return href(path) + (query ? '?' + query : '');
+};
 const order = (first, second) => first.name.localeCompare(second.name, undefined, { numeric: true });
 
 for (const record of inventory) {
@@ -334,17 +343,30 @@ function assetGroups(asset) {
   ];
 }
 
-function inspectorStrip(file, asset) {
+function replaceRouteSlot(slotId) {
+  const fragment = location.hash.slice(1);
+  const separator = fragment.indexOf('?');
+  const path = separator === -1 ? fragment : fragment.slice(0, separator);
+  const params = new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1));
+  params.set('slot', slotId);
+  const hash = `#${path}?${params.toString()}`;
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
+}
+
+function inspectorStrip(file, asset, { modelsOnly = false, currentPath = file.path } = {}) {
   const parent = folders.get(file.path.split('/').slice(0, -1).join('/'));
   const siblings = parent.files.filter(candidate => modelTypes.has(candidate.type));
   if (!asset && siblings.length < 2) return;
 
-  const label = asset ? 'Asset contents' : 'Related models';
+  const folderAsset = modelsOnly || asset?.folder === parent.path;
+  const label = folderAsset ? 'Models' : asset ? 'Asset contents' : 'Related models';
   const strip = element('nav', 'asset-strip');
   strip.setAttribute('aria-label', label);
   strip.append(element('h2', 'asset-strip__title', label));
   const groups = element('div', 'asset-strip__groups');
-  const entries = asset ? assetGroups(asset) : [[null, Box, siblings.map(sibling => sibling.path)]];
+  const entries = folderAsset
+    ? [[null, Box, asset.models]]
+    : asset ? assetGroups(asset) : [[null, Box, siblings.map(sibling => sibling.path)]];
   for (const [name, icon, paths] of entries) {
     if (!paths.length) continue;
     const group = element('div', 'asset-strip__group');
@@ -353,7 +375,7 @@ function inspectorStrip(file, asset) {
     for (const path of paths) {
       const member = files.get(path);
       const item = element('li');
-      const card = link('', path, 'asset-strip__link', file.path);
+      const card = link('', path, 'asset-strip__link', currentPath);
       if (asset && assetsByFile.get(path) !== asset) card.href += '?asset=' + encodeURIComponent(asset.id);
       if (member.name !== member.filename) card.title = member.filename;
       const art = element('span', 'asset-strip__art');
@@ -382,7 +404,7 @@ function inspectorStrip(file, asset) {
   return strip;
 }
 
-function showFile(file, asset) {
+function showFile(file, asset, route = {}) {
   currentFolder = undefined;
   folderControls.hidden = true;
   filterStatus.textContent = '';
@@ -405,7 +427,20 @@ function showFile(file, asset) {
     const rail = element('aside', 'model-inspector__rail');
     rail.setAttribute('aria-label', 'Asset inspector');
     railDetails = element('div', 'model-inspector__details');
-    rail.append(railDetails, source);
+    rail.append(railDetails);
+    const editableSource = asset?.folder && isModel
+      ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
+      : null;
+    if (editableSource) {
+      const actions = element('div', 'model-inspector__source-actions');
+      const editable = element('a', 'asset-source-link', `Download ${editableSource.filename}`);
+      editable.href = assetURL(editableSource.path);
+      editable.download = editableSource.filename;
+      actions.append(source, editable);
+      rail.append(actions);
+    } else {
+      rail.append(source);
+    }
     layout.append(stage);
     const strip = inspectorStrip(file, asset);
     if (strip) layout.append(strip);
@@ -419,7 +454,29 @@ function showFile(file, asset) {
     import('./threejs/viewer.js').then(({ showModel }) => {
       if (!stage.isConnected) return;
       loading.remove();
-      cleanup = showModel(stage, url, file.type, file.path, { inspector: railDetails });
+      const materialAsset = asset?.models.includes(file.path) ? asset : undefined;
+      const materialHref = slotId => scopedHref(file.path, {
+        asset: materialAsset?.id,
+        view: 'material',
+        slot: slotId,
+      });
+      let selectedSlot = route.slot;
+      const textureHref = path => scopedHref(path, {
+        asset: materialAsset?.textures.includes(path) ? materialAsset.id : undefined,
+        view: 'texture',
+        owner: file.path,
+        slot: selectedSlot,
+      });
+      cleanup = showModel(stage, url, file.type, file.path, {
+        inspector: railDetails,
+        slot: route.slot,
+        materialHref,
+        textureHref,
+        onSelectSlot: slotId => {
+          selectedSlot = slotId;
+          replaceRouteSlot(slotId);
+        },
+      });
     }).catch(error => {
       if (!stage.isConnected) return;
       loading.textContent = 'Preview failed. ' + error.message;
@@ -457,21 +514,202 @@ function showFile(file, asset) {
       ? 'Open this master in Blender. To preview it here, open a GLB, glTF, FBX, or OBJ export.'
       : 'Open the source file to inspect it.';
   }
-  if (!layout) panel.append(source);
+  if (!layout) {
+    const associatedAsset = assetsByFile.get(file.path);
+    if (textureTypes.has(file.type)) {
+      const actions = element('div', 'asset-preview__actions');
+      const inspect = element('a', 'asset-source-link', 'Inspect texture');
+      inspect.href = scopedHref(file.path, {
+        asset: associatedAsset?.textures.includes(file.path) ? associatedAsset.id : undefined,
+        view: 'texture',
+      });
+      actions.append(inspect, source);
+      panel.append(actions);
+    } else {
+      panel.append(source);
+    }
+  }
+}
+
+function showMaterialInspectorView(file, asset, route) {
+  currentFolder = undefined;
+  folderControls.hidden = true;
+  filterStatus.textContent = '';
+  const mode = route.view;
+  title.textContent = file.name;
+  details.textContent = mode === 'material'
+    ? [asset?.name, file.type.toUpperCase(), file.filename].filter(Boolean).join(' · ')
+    : ['Texture', asset?.name, file.filename].filter(Boolean).join(' · ');
+  const host = element('div', 'material-inspector-host');
+  panel.replaceChildren(host);
+  const loading = element('p', 'model-inspector__gesture-help', 'Loading material inspector…');
+  loading.setAttribute('role', 'status');
+  host.append(loading);
+  let selectedOwnerPath = mode === 'material' ? file.path : undefined;
+  let selectedSlot = route.slot;
+  const assetForModel = ownerModelPath => asset?.models.includes(ownerModelPath)
+    ? asset
+    : assetsByFile.get(ownerModelPath);
+  const materialHref = (slotId, ownerModelPath) => {
+    const targetPath = ownerModelPath || selectedOwnerPath || route.owner || file.path;
+    const ownerAsset = assetForModel(targetPath);
+    return scopedHref(targetPath, {
+      asset: ownerAsset?.models.includes(targetPath) ? ownerAsset.id : undefined,
+      view: 'material',
+      slot: slotId,
+    });
+  };
+  const modelHref = (slotId, ownerModelPath) => {
+    const targetPath = ownerModelPath || selectedOwnerPath || route.owner || file.path;
+    const ownerAsset = assetForModel(targetPath);
+    return scopedHref(targetPath, {
+      asset: ownerAsset?.models.includes(targetPath) ? ownerAsset.id : undefined,
+      slot: slotId,
+    });
+  };
+  const textureHref = path => scopedHref(path, {
+    asset: asset?.textures.includes(path) ? asset.id : assetsByFile.get(path)?.textures.includes(path)
+      ? assetsByFile.get(path).id
+      : undefined,
+    view: 'texture',
+    owner: selectedOwnerPath || route.owner,
+    slot: selectedSlot,
+  });
+  void (async () => {
+    let model;
+    let disposeModel;
+    let ownerLoadError;
+    try {
+      const [inspectorModule, viewer, woodlandMaterials] = await Promise.all([
+        import('./threejs/material-inspector.js'),
+        import('./threejs/viewer.js'),
+        import('./threejs/woodland-materials.js'),
+      ]);
+      if (!host.isConnected) return;
+      disposeModel = viewer.disposeModel;
+      let ownerFile;
+      if (mode === 'material') {
+        ownerFile = file;
+      } else if (route.owner) {
+        const owner = woodlandMaterials.getTextureOwners(file.path).find(candidate =>
+          candidate.path === route.owner && (!route.slot || candidate.slot === route.slot)
+        );
+        ownerFile = owner && files.get(owner.path);
+        if (ownerFile) selectedSlot = owner.slot;
+      }
+      if (ownerFile) {
+        try {
+          model = await viewer.loadModel(assetURL(ownerFile.path), ownerFile.type);
+          woodlandMaterials.applyWoodlandMaterials(model, ownerFile.path);
+          selectedOwnerPath = ownerFile.path;
+        } catch (error) {
+          if (model) disposeModel(model);
+          model = undefined;
+          if (mode === 'material') throw error;
+          ownerLoadError = error;
+          selectedOwnerPath = undefined;
+          selectedSlot = undefined;
+        }
+      }
+      if (!host.isConnected) {
+        if (model) disposeModel(model);
+        return;
+      }
+      const editableSource = mode === 'material' && asset?.folder
+        ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
+        : undefined;
+      const inspectorCleanup = inspectorModule.showMaterialInspector(host, {
+        model,
+        path: selectedOwnerPath,
+        slot: selectedSlot,
+        materialHref,
+        modelHref,
+        textureHref,
+        mode,
+        texturePath: mode === 'texture' ? file.path : undefined,
+        sourceHref: assetURL(file.path),
+        modelSourceHref: mode === 'texture' && ownerFile ? assetURL(ownerFile.path) : undefined,
+        editableSourceHref: editableSource ? assetURL(editableSource.path) : undefined,
+      });
+      const modelStrip = asset?.folder
+        ? inspectorStrip(file, asset, {
+          modelsOnly: true,
+          currentPath: selectedOwnerPath || file.path,
+        })
+        : undefined;
+      if (modelStrip) host.append(modelStrip);
+      if (ownerLoadError) {
+        const status = host.querySelector('.material-inspector__status');
+        if (status) status.textContent = 'Owner model preview failed; showing the texture by itself.';
+      }
+      let cleaned = false;
+      cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        inspectorCleanup?.();
+        modelStrip?.remove();
+        if (model) disposeModel(model);
+      };
+    } catch (error) {
+      if (model) disposeModel?.(model);
+      if (!host.isConnected) return;
+      const message = mode === 'material'
+        ? `Material preview failed. ${error.message}`
+        : `Texture inspector failed. ${error.message}`;
+      const preview = element('div', 'asset-preview asset-preview--message', message);
+      const actions = element('div', 'asset-preview__actions');
+      const download = element('a', 'asset-source-link', mode === 'material' ? 'Download model source' : 'Download source map');
+      download.href = assetURL(file.path);
+      download.download = file.filename;
+      actions.append(download);
+      const targetPath = selectedOwnerPath || route.owner || (mode === 'material' ? file.path : undefined);
+      if (targetPath) {
+        const back = element('a', 'asset-source-link', 'Back to model');
+        back.href = modelHref(selectedSlot, targetPath);
+        actions.append(back);
+      }
+      const editableSource = mode === 'material' && asset?.folder
+        ? asset.sources.map(path => files.get(path)).find(member => member?.type === 'blend')
+        : undefined;
+      if (editableSource) {
+        const editable = element('a', 'asset-source-link', `Download ${editableSource.filename}`);
+        editable.href = assetURL(editableSource.path);
+        editable.download = editableSource.filename;
+        actions.append(editable);
+      }
+      host.replaceChildren(preview, actions);
+      const modelStrip = asset?.folder
+        ? inspectorStrip(file, asset, { modelsOnly: true, currentPath: targetPath })
+        : undefined;
+      if (modelStrip) host.append(modelStrip);
+    }
+  })();
 }
 
 function currentRoute() {
   const fragment = location.hash.slice(1);
   try {
-    const existingPath = decodeURIComponent(fragment);
-    if (folders.has(existingPath) || files.has(existingPath)) return { path: existingPath };
     const separator = fragment.indexOf('?');
+    const path = decodeURIComponent(separator === -1 ? fragment : fragment.slice(0, separator));
+    if (!folders.has(path) && !files.has(path)) return { path: '' };
     if (separator !== -1) {
-      const path = decodeURIComponent(fragment.slice(0, separator));
       const params = new URLSearchParams(fragment.slice(separator + 1));
-      const asset = assetsById.get(params.get('asset'));
-      if (asset && assetGroups(asset).some(([, , paths]) => paths.includes(path))) return { path, asset };
+      const requestedAsset = assetsById.get(params.get('asset'));
+      const asset = requestedAsset && assetGroups(requestedAsset).some(([, , paths]) => paths.includes(path))
+        ? requestedAsset
+        : undefined;
+      const file = files.get(path);
+      const requestedView = params.get('view');
+      const view = requestedView === 'texture' && textureTypes.has(file?.type)
+        ? 'texture'
+        : requestedView === 'material' && modelTypes.has(file?.type)
+          ? 'material'
+          : undefined;
+      const ownerPath = params.get('owner');
+      const owner = modelTypes.has(files.get(ownerPath)?.type) ? ownerPath : undefined;
+      return { path, asset, view, owner, slot: params.get('slot') || undefined };
     }
+    return { path };
   } catch {
     // Use the root for invalid URLs.
   }
@@ -482,7 +720,8 @@ function render() {
   cleanup?.();
   cleanup = undefined;
   const restoreStripFocus = document.activeElement.matches('.asset-strip__link');
-  const { path: current, asset: scopedAsset } = currentRoute();
+  const route = currentRoute();
+  const { path: current, asset: scopedAsset } = route;
   const activeFolderPath = files.has(current)
     ? current.split('/').slice(0, -1).join('/')
     : current;
@@ -499,7 +738,11 @@ function render() {
   const folderAsset = assetsByFolder.get(current);
   const file = files.get(current) || files.get(folderAsset?.models[0]);
   if (file) {
-    showFile(file, scopedAsset || folderAsset || assetsByFile.get(current));
+    const fileAsset = modelTypes.has(file.type) ? assetsByFile.get(file.path) : undefined;
+    const asset = scopedAsset || folderAsset || fileAsset;
+    if (route.view === 'material' && modelTypes.has(file.type)) showMaterialInspectorView(file, asset, route);
+    else if (route.view === 'texture' && textureTypes.has(file.type)) showMaterialInspectorView(file, asset, route);
+    else showFile(file, asset, route);
     if (restoreStripFocus) {
       const selected = panel.querySelector('.asset-strip__link[aria-current]');
       selected?.focus({ preventScroll: true });
