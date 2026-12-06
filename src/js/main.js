@@ -258,6 +258,9 @@ function folderCountBadge(folder, anchor, className) {
   return badge;
 }
 
+const moodTags = new Set(['Curious', 'Effort', 'Excited', 'Playful']);
+const soundTagKind = tag => moodTags.has(tag) ? 'mood' : 'category';
+
 let activeAudio;
 const waveformCache = new Map();
 
@@ -325,7 +328,7 @@ function audioRow(file) {
   const heading = element('span', 'file-row__heading');
   heading.append(element('strong', 'file-row__name', file.name));
   for (const tag of file.tags || []) {
-    heading.append(createTag(tag));
+    heading.append(createTag(tag, file.path.startsWith('audio/sfx/') ? soundTagKind(tag) : undefined));
   }
   text.append(heading);
   if (file.name !== file.filename) text.append(element('small', 'file-row__filename', file.filename));
@@ -491,9 +494,8 @@ function showFolder(folder) {
   folderControls.hidden = false;
   folderFilter.value = '';
   selectedTags = new Set();
-  const moodTags = new Set(['Curious', 'Effort', 'Excited', 'Playful']);
   tagFilter.setOptions(folder.files.flatMap(file => [...new Set(file.tags || [])]), {
-    getKind: folder.path === 'audio/sfx' ? tag => moodTags.has(tag) ? 'mood' : 'category' : undefined,
+    getKind: folder.path === 'audio/sfx' ? soundTagKind : undefined,
   });
   const count = folder.folders.length;
   title.replaceChildren();
