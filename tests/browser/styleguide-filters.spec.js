@@ -23,6 +23,19 @@ test('same-folder fixture file navigation clears filters and keeps list focus', 
   const filterStatus = demo.getByRole('status').first();
   await expect(filterStatus).toContainText(/results? in this folder/);
 
+  const integratedSectionLink = page
+    .getByRole('navigation', { name: 'Styleguide sections' })
+    .getByRole('link', { name: 'Integrated browser', exact: true });
+  await integratedSectionLink.click();
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#styleguide-integrated');
+  await expect(demo.getByRole('navigation', { name: 'Current location' })
+    .getByRole('link', { name: 'Meadow studies', exact: true })).toHaveAttribute('aria-current', 'location');
+  await expect(listView).toHaveAttribute('aria-pressed', 'true');
+  await expect(filter).toHaveValue('Bellflower');
+  await expect(details).not.toHaveAttribute('open');
+  await expect(menu).toHaveAttribute('aria-label', 'Filter by tags, 1 selected');
+  await expect(filterStatus).toContainText(/results? in this folder/);
+
   const file = demo.getByRole('link', { name: /^Bellflower study / });
   await file.focus();
   await page.keyboard.press('Enter');
