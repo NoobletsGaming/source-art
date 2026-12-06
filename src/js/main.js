@@ -245,9 +245,9 @@ function fileCard(file) {
   return card;
 }
 
-function folderCard(folder, compact = false) {
+function folderCard(folder, contactSheet = false) {
   const card = link('', folder.path, 'folder-card');
-  if (compact) card.classList.add('folder-card--compact');
+  if (contactSheet) card.classList.add('folder-card--contact-sheet');
   const art = element('span', 'folder-card__art');
   const image = folder.metadata?.cover_image;
   const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
@@ -281,10 +281,18 @@ function folderCard(folder, compact = false) {
   } else {
     art.append(createIcon(folderIcon(folder), 'folder-card__icon'));
   }
-  const badge = folderCountBadge(folder, card, compact ? 'file-row__format' : 'folder-card__count');
-  if (!compact && !previews.length) art.append(badge);
-  card.append(art, element('span', 'folder-card__name', folder.name));
-  if (compact) card.append(badge);
+  const name = element('span', 'folder-card__name', folder.name);
+  const badge = folderCountBadge(folder, card, contactSheet ? 'file-row__format' : 'folder-card__count');
+  if (contactSheet) {
+    const heading = element('span', 'folder-card__heading');
+    badge.textContent += conceptFiles.length === 1 ? ' file' : ' files';
+    heading.append(name, badge);
+    card.append(heading);
+    if (previews.length || image) card.append(art);
+  } else {
+    if (!previews.length) art.append(badge);
+    card.append(art, name);
+  }
   return card;
 }
 

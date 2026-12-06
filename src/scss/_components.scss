@@ -393,11 +393,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  &--compact {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 14px 8px;
+  &--contact-sheet {
+    gap: 8px;
+    padding: 10px 14px;
     border: 1px solid $color-folder-border;
     background: $color-surface;
     text-align: start;
@@ -407,33 +405,60 @@
     }
   }
 
-  &--compact &__art {
-    width: 96px;
-    flex: none;
+  &__heading {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  &--contact-sheet &__art,
+  &--contact-sheet:hover &__art {
+    display: block;
+    width: min(100%, 352px);
+    aspect-ratio: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
 
     &::before {
-      height: 8px;
+      content: none;
     }
   }
 
-  &--compact &__name {
+  &--contact-sheet &__previews {
+    position: static;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto;
+    border-radius: 0;
+  }
+
+  &--contact-sheet &__preview-tile,
+  &--contact-sheet &__more,
+  &--contact-sheet &__image {
+    aspect-ratio: 1.6;
+    border-radius: 4px;
+  }
+
+  &--contact-sheet &__image {
+    position: static;
+    display: block;
+    width: calc((100% - 12px) / 4);
+    height: auto;
+  }
+
+  &--contact-sheet &__name {
     min-width: 0;
     margin: 0;
     font-size: 17px;
   }
 
-  &--compact &__icon {
-    width: 26px;
-    height: 26px;
-  }
-
-  &--compact &__more-count {
-    font-size: 10px;
-    line-height: 1;
-  }
-
-  &--compact &__more-dots {
+  &--contact-sheet &__more-count {
     font-size: 12px;
+  }
+
+  &--contact-sheet &__more-dots {
+    font-size: 16px;
   }
 
   &:hover &__art {
