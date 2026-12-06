@@ -7,5 +7,8 @@
     "glb": "bank_arch_tuft.glb",
     "fbx": "SM_BankArchTuft.fbx"
   },
+  "contents": {
+    "sources": ["CloverBank.blend"]
+  },
   "game_model": "clover_bank/bank_arch_tuft.glb"
 }

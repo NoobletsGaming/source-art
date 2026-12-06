@@ -7,5 +7,8 @@
     "glb": "bank_satin_grass.glb",
     "fbx": "SM_BankSatinGrass.fbx"
   },
+  "contents": {
+    "sources": ["CloverBank.blend"]
+  },
   "game_model": "clover_bank/bank_satin_grass.glb"
 }
