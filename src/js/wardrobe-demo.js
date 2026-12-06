@@ -45,13 +45,11 @@ const PALETTE = [
 const canvas = document.querySelector('#character-preview');
 const stage = document.querySelector('#preview-stage');
 const previewStatus = document.querySelector('#preview-status');
-const baseOptions = document.querySelector('#base-options');
 const categoryOptions = document.querySelector('#category-options');
 const slotOptions = document.querySelector('#slot-options');
 const colorChannel = document.querySelector('#color-channel');
 const colorTint = document.querySelector('#color-tint');
 const colorSwatches = document.querySelector('#color-swatches');
-const nameField = document.querySelector('#look-name');
 const draftData = document.querySelector('#draft-data');
 const saveStatus = document.querySelector('#save-status');
 const resetColorButton = document.querySelector('#reset-color');
@@ -67,7 +65,7 @@ let modelRoot;
 let targetSkeleton;
 let activeCategory = 'Hair';
 let bundles = new Map();
-let currentLook = { name: '', base: 'chibi', styles: {}, colors: {} };
+let currentLook = { base: 'chibi', styles: {}, colors: {} };
 let resizeObserver;
 
 const status = message => {
@@ -82,18 +80,17 @@ const createElement = (tag, className, text) => {
 };
 
 function cleanLook(value) {
-  const presets = catalog.presets;
   const styles = {};
   const colors = {};
-  for (const [slot, style] of Object.entries(value.styles || {})) {
+  const previousBase = catalog.presets[value.base] || catalog.presets.chibi;
+  for (const [slot, style] of Object.entries({ ...previousBase, ...value.styles })) {
     if (catalog.styles[slot]?.includes(style)) styles[slot] = style;
   }
   for (const [channel, color] of Object.entries(value.colors || {})) {
     if (catalog.color_channels[channel] && /^#[\da-f]{6}$/i.test(color)) colors[channel] = color;
   }
   return {
-    name: typeof value.name === 'string' ? value.name.slice(0, 32) : '',
-    base: presets[value.base] ? value.base : 'chibi',
+    base: 'chibi',
     styles,
     colors,
   };
@@ -104,7 +101,7 @@ function loadSavedLook() {
     const saved = localStorage.getItem('strawberry-hollow-wardrobe-demo');
     if (saved) currentLook = cleanLook(JSON.parse(saved));
   } catch {
-    currentLook = { name: '', base: 'chibi', styles: {}, colors: {} };
+    currentLook = { base: 'chibi', styles: {}, colors: {} };
   }
 }
 
@@ -123,25 +120,7 @@ function styleName(id) {
 }
 
 function updateDraftData() {
-  currentLook.name = nameField.value.trim().slice(0, 32);
   draftData.textContent = JSON.stringify(currentLook, null, 2);
-}
-
-function renderBaseOptions() {
-  baseOptions.replaceChildren();
-  for (const preset of PRESETS) {
-    const button = createElement('button', 'wardrobe-demo__base-option', presetName(preset));
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(currentLook.base === preset));
-    button.addEventListener('click', () => {
-      currentLook.base = preset;
-      currentLook.styles = {};
-      currentLook.colors = {};
-      renderEditor();
-      refreshAppearance();
-    });
-    baseOptions.append(button);
-  }
 }
 
 function renderCategoryOptions() {
@@ -272,8 +251,6 @@ function renderColorControls() {
 }
 
 function renderEditor() {
-  nameField.value = currentLook.name;
-  renderBaseOptions();
   renderCategoryOptions();
   renderSlotOptions();
   if (catalog) {
@@ -369,8 +346,7 @@ function refreshAppearance() {
       addSlot(slot, currentStyles()[slot]);
     }
     modelRoot.updateMatrixWorld(true);
-    const name = currentLook.name || presetName(currentLook.base);
-    status(`Showing ${name} with the ${presetName(currentLook.base)} starting look. Drag to rotate this static preview.`);
+    status('Showing your Chibi. Drag to rotate this static preview.');
     updateDraftData();
   } catch (error) {
     status(`Preview could not update: ${error.message}`);
@@ -499,10 +475,6 @@ async function loadModels() {
 }
 
 function bindInteractions() {
-  nameField.addEventListener('input', () => {
-    updateDraftData();
-    refreshAppearance();
-  });
   for (const button of document.querySelectorAll('[data-turn]')) {
     button.addEventListener('click', () => {
       if (modelRoot) modelRoot.rotation.y += THREE.MathUtils.degToRad(Number(button.dataset.turn));
@@ -511,12 +483,11 @@ function bindInteractions() {
   restoreBaseButton.addEventListener('click', () => {
     currentLook.styles = {};
     currentLook.colors = {};
-    saveStatus.textContent = 'Restored the selected starting look.';
+    saveStatus.textContent = 'Restored Chibi’s starting look.';
     renderEditor();
     refreshAppearance();
   });
   saveLookButton.addEventListener('click', () => {
-    currentLook.name = nameField.value.trim().slice(0, 32);
     try {
       localStorage.setItem('strawberry-hollow-wardrobe-demo', JSON.stringify(currentLook));
       saveStatus.textContent = 'Draft saved in this browser. The game’s saved characters were not changed.';

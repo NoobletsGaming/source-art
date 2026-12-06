@@ -201,7 +201,6 @@
     }
   }
 
-  &__name-field,
   &__slot-field {
     display: grid;
     gap: 7px;
@@ -210,11 +209,6 @@
     font-weight: 700;
   }
 
-  &__name-field {
-    width: min(220px, 44%);
-  }
-
-  &__name-field input,
   &__color-controls select {
     min-height: 42px;
     padding: 8px 11px;
@@ -238,7 +232,6 @@
     }
   }
 
-  &__base-options,
   &__category-options {
     display: grid;
     gap: 7px;
@@ -571,10 +564,6 @@
     &__editor-heading {
       align-items: stretch;
       flex-direction: column;
-    }
-
-    &__name-field {
-      width: 100%;
     }
 
     &__slot-options {
