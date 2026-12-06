@@ -93,6 +93,8 @@ export function StandardAssetDetail({
 
   useEffect(() => {
     if (!isModel) return undefined;
+    setViewerMountLoading(true);
+    setViewerMountError('');
     const scope = createViewerLifecycleScope(routeSignal);
     const stageHost = stageRef.current;
     const railDetails = railDetailsRef.current;
@@ -114,6 +116,9 @@ export function StandardAssetDetail({
       owner: file.path,
       slot: slotId,
     }) : location.hash;
+    const settleViewerLoading = () => {
+      if (scope.isActive()) setViewerMountLoading(false);
+    };
 
     import('../../threejs/viewer.js').then(({ showModel }) => {
       if (!scope.isActive() || !stageHost.isConnected) return;
@@ -132,10 +137,10 @@ export function StandardAssetDetail({
             const hash = replaceAssetRouteParam(location.hash, 'slot', slotId);
             history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
           },
+          // The viewer renders any failure; React ends loading on either outcome.
+          onSettled: settleViewerLoading,
         });
         scope.registerCleanup(cleanup);
-        // Model loading and in-stage failures are reported by the viewer itself.
-        setViewerMountLoading(false);
       } catch (error) {
         setViewerMountError(error instanceof Error ? error.message : String(error));
         setViewerMountLoading(false);

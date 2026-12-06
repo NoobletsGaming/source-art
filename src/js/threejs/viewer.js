@@ -320,18 +320,7 @@ function createInspector(
   };
 }
 
-/**
- * @typedef {object} ModelViewerOptions
- * @property {string} url
- * @property {string} type
- * @property {string} path
- * @property {HTMLElement} [inspector]
- * @property {string} [slot]
- * @property {(slotId: string) => string} [materialHref]
- * @property {(texturePath: string, slotId?: string) => string} [textureHref]
- * @property {(slotId: string) => void} [onSelectSlot]
- * @property {AbortSignal} [signal]
- */
+/** @typedef {import('./viewer-types').ModelViewerOptions} ModelViewerOptions */
 
 /**
  * Mounts the model viewer and returns its cleanup handle immediately.
@@ -354,6 +343,7 @@ export function showModel(host, options) {
     materialHref,
     textureHref,
     onSelectSlot,
+    onSettled,
     signal,
   } = options;
   if (!host || signal?.aborted) return () => {};
@@ -377,6 +367,16 @@ export function showModel(host, options) {
   let previousTime;
   let syncMaterialDimensions = () => {};
   const inspectorSections = [];
+  let settled = false;
+  const reportSettled = outcome => {
+    if (settled) return;
+    settled = true;
+    try {
+      onSettled?.(outcome);
+    } catch {
+      // A route callback must not break viewer setup or cleanup.
+    }
+  };
   const safely = action => {
     try {
       action();
@@ -425,7 +425,7 @@ export function showModel(host, options) {
     wireframe.setAttribute('aria-pressed', 'false');
     shaded.disabled = true;
     wireframe.disabled = true;
-    status = element('span', 'model-inspector__stage-status', 'Loading model…');
+    status = element('span', 'model-inspector__stage-status', '');
     status.setAttribute('role', 'status');
     modeGroup.append(shaded, wireframe, status);
 
@@ -443,9 +443,11 @@ export function showModel(host, options) {
 
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    } catch {
-      status.textContent = 'WebGL is unavailable in this browser.';
+    } catch (error) {
+      const message = 'WebGL is unavailable in this browser.';
+      status.textContent = message;
       gestureHelp.hidden = true;
+      reportSettled({ status: 'failure', kind: 'webgl-unavailable', error, message });
       return bindCleanupToSignal(cleanup, signal);
     }
 
@@ -622,18 +624,25 @@ export function showModel(host, options) {
         inspectorSections,
       );
       syncMaterialDimensions = inspectorState.syncMaterialDimensions;
+      reportSettled({ status: 'ready' });
     }).catch(error => {
       if (!disposed && error?.name !== 'AbortError') {
         const message = `Preview failed. ${error instanceof Error ? error.message : String(error)}`;
         if (!modelLoaded) {
           status.textContent = message;
-          return;
+        } else {
+          safely(cleanup);
+          safely(() => {
+            failureStatus = element('p', 'model-inspector__gesture-help', message);
+            failureStatus.setAttribute('role', 'status');
+            host.append(failureStatus);
+          });
         }
-        safely(cleanup);
-        safely(() => {
-          failureStatus = element('p', 'model-inspector__gesture-help', message);
-          failureStatus.setAttribute('role', 'status');
-          host.append(failureStatus);
+        reportSettled({
+          status: 'failure',
+          kind: modelLoaded ? 'stage-setup' : 'model-load',
+          error,
+          message,
         });
       }
     });
