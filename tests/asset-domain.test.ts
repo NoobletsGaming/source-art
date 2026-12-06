@@ -158,17 +158,54 @@ test('route resolution preserves direct gallery and inspector precedence', () =>
   assert.equal(folderTargets.kind, 'asset');
   assert.equal(folderTargets.folderAsset?.id, 'asset-a');
   assert.equal(folderTargets.detailFile.path, 'asset/one.glb');
+  assert.equal(folderTargets.folder.path, 'asset');
 
   const collectionRoute = resolveAssetRoute('#characters', index);
   const collectionTargets = resolveAssetRouteTargets(collectionRoute, index);
   assert.equal(collectionTargets.kind, 'folder');
-  assert.equal(collectionTargets.currentFolderRoute.path, 'characters');
+  assert.equal(collectionTargets.folder.path, 'characters');
 
   const fileRoute = resolveAssetRoute('#characters%2Fvisible%2Fvisible.glb', index);
   const fileTargets = resolveAssetRouteTargets(fileRoute, index);
   assert.equal(fileTargets.kind, 'file');
   assert.equal(fileTargets.requestedFile.path, 'characters/visible/visible.glb');
   assert.equal(fileTargets.detailFile.path, 'characters/visible/visible.glb');
+});
+
+test('folder routes fall back when a structured asset has no indexed detail model', () => {
+  const missingModelAssets: StructuredAsset[] = [
+    {
+      id: 'missing-concept-model',
+      name: 'Concepts Without Model',
+      folder: 'concepts/mood',
+      models: ['concepts/mood/missing.glb'],
+      modelVariants: [{ name: 'Missing Model', paths: ['concepts/mood/missing.glb'] }],
+      textures: [],
+      sources: [],
+    },
+    {
+      id: 'missing-folder-model',
+      name: 'Folder Without Model',
+      folder: 'unmodeled',
+      models: ['unmodeled/missing.glb'],
+      modelVariants: [{ name: 'Missing Model', paths: ['unmodeled/missing.glb'] }],
+      textures: [],
+      sources: [],
+    },
+  ];
+  const index = createAssetIndex(
+    [...records, { path: 'unmodeled/notes.txt', size: 23 }],
+    folderMetadata,
+    [...structuredAssets, ...missingModelAssets],
+  );
+
+  const conceptTargets = resolveAssetRouteTargets(resolveAssetRoute('#concepts%2Fmood', index), index);
+  assert.equal(conceptTargets.kind, 'gallery');
+  assert.equal(conceptTargets.galleryFolder.path, 'concepts/mood');
+
+  const plainTargets = resolveAssetRouteTargets(resolveAssetRoute('#unmodeled', index), index);
+  assert.equal(plainTargets.kind, 'folder');
+  assert.equal(plainTargets.folder.path, 'unmodeled');
 });
 
 test('route context resolves effective assets and active folders with route policy', () => {

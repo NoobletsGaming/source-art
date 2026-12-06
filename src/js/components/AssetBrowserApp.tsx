@@ -105,7 +105,7 @@ export function AssetBrowserApp({ assetIndex }: AssetBrowserAppProps) {
       case 'folder':
         return <FolderRoute
           key={revision}
-          folder={targets.currentFolderRoute}
+          folder={targets.folder}
           href={href}
           view={folderView}
           onViewChange={setFolderView}
