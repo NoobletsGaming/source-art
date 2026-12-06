@@ -806,8 +806,8 @@
     z-index: 5;
     top: calc(100% + 8px);
     right: 0;
-    width: 220px;
-    padding: 14px;
+    width: min(290px, calc(100vw - 32px));
+    padding: 18px;
     border: 1px solid $color-search-border;
     border-radius: 8px;
     background: $color-surface;
@@ -821,10 +821,50 @@
     border: 0;
 
     legend {
-      margin-bottom: 10px;
-      font-size: 14px;
-      font-weight: 700;
+      font: 700 20px/1.2 $font-display;
     }
+  }
+
+  &__description {
+    margin: 4px 0 12px;
+    color: $color-muted;
+    font-size: 12px;
+  }
+
+  &__key {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 12px;
+    color: $color-muted;
+    font-size: 11px;
+
+    &:empty {
+      display: none;
+    }
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: $color-surface-soft;
+    color: $color-text;
+    font-size: 12px;
+    font-weight: 600;
   }
 
   &__list {
@@ -837,13 +877,31 @@
   &__option {
     display: flex;
     align-items: center;
+    min-height: 32px;
     gap: 8px;
     cursor: pointer;
+
+    input {
+      accent-color: $color-folder-marker;
+    }
+  }
+
+  &__kind {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    color: $color-muted;
+  }
+
+  &__count {
+    margin-inline-start: auto;
+    color: $color-muted;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   &__clear {
-    margin-top: 12px;
-    padding: 4px 0;
+    padding: 0;
     border: 0;
     background: transparent;
     color: $color-text;

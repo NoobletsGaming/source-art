@@ -22,6 +22,8 @@ export {
   Pause,
   Play,
   Search,
+  Smile,
+  Tag,
   Sun,
   Trees,
   UsersRound,

@@ -491,7 +491,10 @@ function showFolder(folder) {
   folderControls.hidden = false;
   folderFilter.value = '';
   selectedTags = new Set();
-  tagFilter.setOptions(folder.files.flatMap(file => file.tags || []));
+  const moodTags = new Set(['Curious', 'Effort', 'Excited', 'Playful']);
+  tagFilter.setOptions(folder.files.flatMap(file => [...new Set(file.tags || [])]), {
+    getKind: folder.path === 'audio/sfx' ? tag => moodTags.has(tag) ? 'mood' : 'category' : undefined,
+  });
   const count = folder.folders.length;
   title.replaceChildren();
   if (folder.metadata?.heading_image) {
