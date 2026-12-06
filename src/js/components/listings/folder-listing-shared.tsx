@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { countValidChildren, isWavFile } from '../../folder-count.js';
+import { countValidChildren, isWavFile } from './folder-count';
 import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 
 function getFolderFileCount(folder: BrowserFolder) {
