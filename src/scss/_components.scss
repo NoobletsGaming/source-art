@@ -293,8 +293,10 @@
   }
 
   &__image {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 5px;
+    width: calc(100% - 10px);
+    height: calc(100% - 10px);
     border-radius: 5px;
     object-fit: cover;
   }
