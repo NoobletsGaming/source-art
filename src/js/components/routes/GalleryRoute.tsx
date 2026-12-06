@@ -5,6 +5,7 @@ import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 import type { StructuredAsset } from '../../inventory-types';
 import { ConceptGallery } from '../gallery/ConceptGallery';
 import { FolderListings } from '../listings/FolderListings';
+import { folderListingStatus, planFolderListing } from '../listings/folder-listing-layout';
 import { AssetRouteLayout, fileDetails, folderDetails, folderHeading } from './AssetRouteLayout';
 
 export interface GalleryRouteProps {
@@ -17,11 +18,7 @@ export interface GalleryRouteProps {
 
 export function GalleryRoute({ folder, initialFile, asset, href, routeSignal }: GalleryRouteProps) {
   const [selectedFile, setSelectedFile] = useState<BrowserFile>();
-  const [filterStatus, setFilterStatus] = useState('');
   const onSelectionChange = useCallback((file: BrowserFile) => setSelectedFile(file), []);
-  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
-    setFilterStatus(hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '');
-  }, []);
   const gallery = (
     <ConceptGallery
       folder={folder}
@@ -33,15 +30,14 @@ export function GalleryRoute({ folder, initialFile, asset, href, routeSignal }: 
   );
   const otherFiles = folder.files.filter(candidate => !imageTypes.has(candidate.type));
   const listingFolder = { ...folder, files: otherFiles };
-  const listing = otherFiles.length || folder.folders.length ? (
+  const listingPlan = otherFiles.length || folder.folders.length
+    ? planFolderListing(listingFolder, 'list', '', new Set())
+    : null;
+  const listing = listingPlan ? (
     <FolderListings
-      folder={listingFolder}
-      view="list"
-      filter=""
-      selectedTags={new Set()}
+      plan={listingPlan}
       href={href}
       assetURL={assetURL}
-      onVisibleCountChange={reportVisibleCount}
     />
   ) : null;
   const title = initialFile
@@ -58,7 +54,7 @@ export function GalleryRoute({ folder, initialFile, asset, href, routeSignal }: 
     <AssetRouteLayout
       title={title}
       details={details}
-      filterStatus={filterStatus}
+      filterStatus={listingPlan ? folderListingStatus(listingPlan) : ''}
       viewer={gallery}
       listing={listing}
     />

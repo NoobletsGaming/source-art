@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { StructuredAsset } from '../inventory-types';
 import type { BrowserFolder } from '../domain/asset-index';
 import { FolderControls } from '../components/FolderControls';
 import type { FolderView } from '../components/FolderControls';
 import { FolderListings } from '../components/listings/FolderListings';
+import { folderListingStatus, planFolderListing } from '../components/listings/folder-listing-layout';
 import { Breadcrumbs } from '../components/navigation/Breadcrumbs';
 import { FolderTree } from '../components/navigation/FolderTree';
 import { TagFilter } from '../components/shared/TagFilter';
@@ -105,13 +106,12 @@ function FixtureRouteControls({
     routeKey,
     filter: '',
     selectedTags: new Set<string>(),
-    filterStatus: '',
   }));
   if (filterState.routeKey !== routeKey) {
     // Reset route-scoped filters before committing the new fixture route.
-    setFilterState({ routeKey, filter: '', selectedTags: new Set<string>(), filterStatus: '' });
+    setFilterState({ routeKey, filter: '', selectedTags: new Set<string>() });
   }
-  const { filter, selectedTags, filterStatus } = filterState;
+  const { filter, selectedTags } = filterState;
   const setFilter = (nextFilter: string) => {
     setFilterState(previous => previous.routeKey === routeKey
       ? { ...previous, filter: nextFilter }
@@ -122,12 +122,7 @@ function FixtureRouteControls({
       ? { ...previous, selectedTags: nextTags }
       : previous);
   };
-  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
-    const filterStatus = hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '';
-    setFilterState(previous => previous.routeKey === routeKey
-      ? { ...previous, filterStatus }
-      : previous);
-  }, [routeKey]);
+  const plan = planFolderListing(currentFolder, view, filter, selectedTags);
 
   return (
     <>
@@ -142,16 +137,12 @@ function FixtureRouteControls({
           onChange={setSelectedTags}
         />
       </div>
-      <p className="folder-controls__status" role="status" aria-live="polite">{filterStatus}</p>
+      <p className="folder-controls__status" role="status" aria-live="polite">{folderListingStatus(plan)}</p>
       {selectedFileStatus && <p className="folder-controls-guide__selection" role="status">{selectedFileStatus}</p>}
       <FolderListings
-        folder={currentFolder}
-        view={view}
-        filter={filter}
-        selectedTags={selectedTags}
+        plan={plan}
         href={guideHref}
         assetURL={fixtureAssetURL}
-        onVisibleCountChange={reportVisibleCount}
       />
     </>
   );

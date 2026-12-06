@@ -85,3 +85,7 @@ export function planFolderListing(
     ),
   };
 }
+
+export function folderListingStatus(plan: Pick<FolderListingPlan, 'count' | 'hasFilter'>): string {
+  return plan.hasFilter ? `${plan.count} ${plan.count === 1 ? 'result' : 'results'} in this folder` : '';
+}

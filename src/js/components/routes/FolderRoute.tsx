@@ -1,10 +1,11 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { assetURL } from '../../asset-url.js';
 import { stopActiveAudio } from '../../audio-playback';
 import { soundTagKind } from '../../audio-tags';
 import type { BrowserFolder } from '../../domain/asset-index';
 import { FolderControls } from '../FolderControls';
 import { FolderListings } from '../listings/FolderListings';
+import { folderListingStatus, planFolderListing } from '../listings/folder-listing-layout';
 import { TagFilter } from '../shared/TagFilter';
 import { AssetRouteLayout, folderDetails, folderHeading } from './AssetRouteLayout';
 
@@ -18,15 +19,12 @@ export interface FolderRouteProps {
 export function FolderRoute({ folder, href, view, onViewChange }: FolderRouteProps) {
   const [filter, setFilter] = useState('');
   const [selectedTags, setSelectedTags] = useState<Set<string>>(() => new Set());
-  const [filterStatus, setFilterStatus] = useState('');
 
   useLayoutEffect(() => {
     stopActiveAudio();
   }, [filter, selectedTags, view]);
 
-  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
-    setFilterStatus(hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '');
-  }, []);
+  const plan = planFolderListing(folder, view, filter, selectedTags);
   const controls = (
     <div className="folder-controls" data-folder-controls>
       <div className="folder-controls__react" data-folder-controls-react>
@@ -44,13 +42,9 @@ export function FolderRoute({ folder, href, view, onViewChange }: FolderRoutePro
   );
   const listing = (
     <FolderListings
-      folder={folder}
-      view={view}
-      filter={filter}
-      selectedTags={selectedTags}
+      plan={plan}
       href={href}
       assetURL={assetURL}
-      onVisibleCountChange={reportVisibleCount}
     />
   );
 
@@ -59,7 +53,7 @@ export function FolderRoute({ folder, href, view, onViewChange }: FolderRoutePro
       title={folderHeading(folder)}
       details={folderDetails(folder)}
       controls={controls}
-      filterStatus={filterStatus}
+      filterStatus={folderListingStatus(plan)}
       viewer={null}
       listing={listing}
     />

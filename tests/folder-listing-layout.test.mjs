@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { planFolderListing } from '../src/js/components/listings/folder-listing-layout.ts';
+import { folderListingStatus, planFolderListing } from '../src/js/components/listings/folder-listing-layout.ts';
 
 const file = (path, type, tags = []) => ({
   path,
@@ -70,4 +70,21 @@ test('selected tags suppress folders and empty matches produce the empty plan', 
   assert.deepEqual(filtered.sections.map(section => section.type), ['audio']);
   assert.deepEqual(filtered.sections[0].items, [tagged]);
   assert.deepEqual(empty, { layout: 'empty', count: 0, hasFilter: true });
+});
+
+test('listing status is formatted from the rendered plan count', () => {
+  const items = folder('items', [
+    file('items/one.wav', 'wav', ['Foley']),
+    file('items/two.wav', 'wav', ['Foley']),
+    file('items/three.wav', 'wav', ['Magic']),
+  ]);
+  const unfiltered = planFolderListing(items, 'list', '', new Set());
+  const oneResult = planFolderListing(items, 'list', 'one', new Set());
+  const multipleResults = planFolderListing(items, 'list', '', new Set(['Foley']));
+  const noResults = planFolderListing(items, 'list', 'missing', new Set());
+
+  assert.equal(folderListingStatus(unfiltered), '');
+  assert.equal(folderListingStatus(oneResult), '1 result in this folder');
+  assert.equal(folderListingStatus(multipleResults), '2 results in this folder');
+  assert.equal(folderListingStatus(noResults), '0 results in this folder');
 });

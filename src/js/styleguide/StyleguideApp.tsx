@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { StructuredAsset } from '../inventory-types';
 import { soundTagKind } from '../audio-tags';
@@ -20,6 +20,7 @@ import { AssetHeading } from '../components/shared/AssetHeading';
 import { TagBadge } from '../components/shared/TagBadge';
 import { TagFilter } from '../components/shared/TagFilter';
 import { FolderListings } from '../components/listings/FolderListings';
+import { folderListingStatus, planFolderListing } from '../components/listings/folder-listing-layout';
 import {
   chimeFile,
   defaultFixtureRoute,
@@ -111,11 +112,8 @@ function FolderListingDemo({
   const [view, setView] = useState<FolderView>('grid');
   const [filter, setFilter] = useState(initialFilter);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(() => new Set());
-  const [filterStatus, setFilterStatus] = useState('');
-  const reportVisibleCount = useCallback((count: number, hasFilter: boolean) => {
-    setFilterStatus(hasFilter ? `${count} ${count === 1 ? 'result' : 'results'} in this folder` : '');
-  }, []);
   const labels = folder.files.flatMap(file => file.tags || []);
+  const plan = planFolderListing(folder, view, filter, selectedTags);
 
   return (
     <section className="folder-controls-guide__listing-demo" aria-label={title}>
@@ -132,16 +130,12 @@ function FolderListingDemo({
         />
       </div>
       <p className="folder-controls-guide__listing-status folder-controls__status" role="status" aria-live="polite">
-        {filterStatus}
+        {folderListingStatus(plan)}
       </p>
       <FolderListings
-        folder={folder}
-        view={view}
-        filter={filter}
-        selectedTags={selectedTags}
+        plan={plan}
         href={guideHref}
         assetURL={fixtureAssetURL}
-        onVisibleCountChange={reportVisibleCount}
       />
     </section>
   );
