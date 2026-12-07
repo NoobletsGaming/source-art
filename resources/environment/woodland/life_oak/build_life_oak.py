@@ -89,55 +89,97 @@ def generate_textures(size: int = 1024) -> dict[str, list[bpy.types.Image]]:
     micro = _tile_noise(xx, yy, 113, 120, 320)
 
     # Broad bark set (TREE08 broad plates for AncientTrunk & large roots)
+    # Deeper organic bark-plate fissures + subtle olive lichen/moss flecks in deep crevices
     broad_plate = furrow(9.0, 0.12)
-    broad_furrow = np.clip((0.18 - broad_plate) / 1.18, 0.0, 1.0) ** 2.2
-    broad_sec = np.clip((0.35 - furrow(23.0, 0.41)) / 1.35, 0.0, 1.0) ** 2.0
+    broad_cross = _tile_noise(xx, yy, 114, 18, 28)
+    broad_furrow = np.clip((0.20 - broad_plate + 0.14 * (broad_cross - 0.5)) / 1.25, 0.0, 1.0) ** 2.1
+    broad_sec = np.clip((0.36 - furrow(23.0, 0.41)) / 1.36, 0.0, 1.0) ** 2.0
     broad_grain = furrow(67.0, 0.27)
-    broad_h = 0.55 * (1.0 - broad_furrow) + 0.23 * (1.0 - broad_sec) + 0.12 * (haze - 0.5) + 0.06 * fleck + 0.04 * broad_grain
-    broad_h = np.clip((broad_h - np.percentile(broad_h, 0.5)) / max(1e-5, np.percentile(broad_h, 99.5) - np.percentile(broad_h, 0.5)), 0.0, 1.0)
-    # Warm grey-brown lit ridge, cooler muted cavities (matching art direction V05/first-steps-bend)
-    ridge_col = np.array([0.66, 0.50, 0.37])
-    cavity_col = np.array([0.34, 0.27, 0.23])
-    tone_b = np.clip(0.65 * broad_h + 0.22 * (haze - 0.5) + 0.08 * (fleck - 0.5), 0.0, 1.0)
+    broad_lichen = np.clip((haze - 0.60) * 2.4, 0.0, 1.0) * broad_furrow
+    broad_h = (
+        0.54 * (1.0 - broad_furrow)
+        + 0.22 * (1.0 - broad_sec)
+        + 0.12 * (haze - 0.5)
+        + 0.07 * fleck
+        + 0.05 * broad_grain
+    )
+    broad_h = np.clip(
+        (broad_h - np.percentile(broad_h, 0.5)) / max(1e-5, np.percentile(broad_h, 99.5) - np.percentile(broad_h, 0.5)),
+        0.0,
+        1.0,
+    )
+    # Warm grey-brown lit ridge, cooler muted cavities + trace olive-moss settle in fissures
+    ridge_col = np.array([0.67, 0.51, 0.38])
+    cavity_col = np.array([0.30, 0.24, 0.21])
+    lichen_col = np.array([0.33, 0.40, 0.22])
+    tone_b = np.clip(0.66 * broad_h + 0.20 * (haze - 0.5) + 0.08 * (fleck - 0.5), 0.0, 1.0)
     broad_albedo = cavity_col[None, None, :] * (1.0 - tone_b[:, :, None]) + ridge_col[None, None, :] * tone_b[:, :, None]
-    broad_normal = _height_to_normal_gl(broad_h, 4.6)
-    broad_rough = np.clip(0.84 + 0.11 * broad_furrow + 0.04 * micro, 0.78, 0.98)
+    broad_albedo = broad_albedo * (1.0 - 0.35 * broad_lichen[:, :, None]) + lichen_col[None, None, :] * (0.35 * broad_lichen[:, :, None])
+    broad_normal = _height_to_normal_gl(broad_h, 5.2)
+    broad_rough = np.clip(0.82 + 0.14 * broad_furrow + 0.04 * micro, 0.78, 0.98)
 
-    # Near bark set (TREE08 fine longitudinal cracks & hand-worn variation)
+    # Near bark set (TREE08 fine longitudinal cracks & detailed climb wall bark)
     near_plate = furrow(15.0, 0.31)
-    near_furrow = np.clip((0.24 - near_plate) / 1.24, 0.0, 1.0) ** 2.5
-    near_sec = np.clip((0.40 - furrow(37.0, 0.19)) / 1.40, 0.0, 1.0) ** 2.1
+    near_cross = _tile_noise(xx, yy, 115, 24, 42)
+    near_furrow = np.clip((0.26 - near_plate + 0.12 * (near_cross - 0.5)) / 1.30, 0.0, 1.0) ** 2.3
+    near_sec = np.clip((0.40 - furrow(37.0, 0.19)) / 1.40, 0.0, 1.0) ** 2.0
     near_fiber = furrow(103.0, 0.55)
-    near_h = 0.52 * (1.0 - near_furrow) + 0.24 * (1.0 - near_sec) + 0.12 * fleck + 0.07 * near_fiber + 0.05 * micro
-    near_h = np.clip((near_h - np.percentile(near_h, 0.5)) / max(1e-5, np.percentile(near_h, 99.5) - np.percentile(near_h, 0.5)), 0.0, 1.0)
-    near_ridge = np.array([0.70, 0.53, 0.39])
-    near_cav = np.array([0.36, 0.28, 0.24])
+    near_moss_speck = np.clip((haze - 0.58) * 2.2, 0.0, 1.0) * near_furrow
+    near_h = (
+        0.52 * (1.0 - near_furrow)
+        + 0.24 * (1.0 - near_sec)
+        + 0.12 * fleck
+        + 0.07 * near_fiber
+        + 0.05 * micro
+    )
+    near_h = np.clip(
+        (near_h - np.percentile(near_h, 0.5)) / max(1e-5, np.percentile(near_h, 99.5) - np.percentile(near_h, 0.5)),
+        0.0,
+        1.0,
+    )
+    near_ridge = np.array([0.64, 0.48, 0.36])
+    near_cav = np.array([0.30, 0.23, 0.20])
     tone_n = np.clip(0.68 * near_h + 0.18 * (haze - 0.5) + 0.08 * (fleck - 0.5), 0.0, 1.0)
     near_albedo = near_cav[None, None, :] * (1.0 - tone_n[:, :, None]) + near_ridge[None, None, :] * tone_n[:, :, None]
-    near_normal = _height_to_normal_gl(near_h, 4.2)
-    near_rough = np.clip(0.80 + 0.13 * near_furrow + 0.04 * micro, 0.75, 0.97)
+    near_albedo = near_albedo * (1.0 - 0.28 * near_moss_speck[:, :, None]) + lichen_col[None, None, :] * (0.28 * near_moss_speck[:, :, None])
+    near_normal = _height_to_normal_gl(near_h, 4.8)
+    near_rough = np.clip(0.80 + 0.14 * near_furrow + 0.04 * micro, 0.78, 0.98)
 
-    # Woodland moss set
+    # Hand-worn sun-bleached heartwood set (M_LifeOakBarkWorn: bare grip lips, corner wrap & scuff pads)
+    worn_grain = furrow(32.0, 0.17) * 0.55 + furrow(79.0, 0.43) * 0.45
+    worn_streaks = _tile_noise(xx, yy, 116, 14, 96)
+    worn_h = np.clip(0.50 + 0.26 * worn_grain + 0.18 * (worn_streaks - 0.5) + 0.06 * (micro - 0.5), 0.0, 1.0)
+    worn_ridge = np.array([0.83, 0.69, 0.51])
+    worn_cav = np.array([0.56, 0.43, 0.31])
+    worn_tone = np.clip(0.72 * worn_h + 0.16 * (worn_streaks - 0.5), 0.0, 1.0)
+    worn_albedo = worn_cav[None, None, :] * (1.0 - worn_tone[:, :, None]) + worn_ridge[None, None, :] * worn_tone[:, :, None]
+    worn_normal = _height_to_normal_gl(worn_h, 3.0)
+    worn_rough = np.clip(0.64 + 0.12 * (1.0 - worn_tone) + 0.03 * micro, 0.64, 0.78)
+
+    # Woodland moss set (velvet green tufts with golden-olive sun-tips)
     m1 = _tile_noise(xx, yy, 201, 10, 10)
     m2 = _tile_noise(xx, yy, 202, 28, 28)
     m3 = _tile_noise(xx, yy, 203, 92, 92)
-    moss_h = np.clip(0.45 * m1 + 0.35 * m2 + 0.20 * m3, 0.0, 1.0)
-    moss_dark = np.array([0.31, 0.45, 0.17])
-    moss_light = np.array([0.54, 0.68, 0.28])
+    m_gold = np.clip((m2 - 0.62) * 2.5, 0.0, 1.0)
+    moss_h = np.clip(0.42 * m1 + 0.36 * m2 + 0.22 * m3, 0.0, 1.0)
+    moss_dark = np.array([0.28, 0.43, 0.16])
+    moss_light = np.array([0.55, 0.69, 0.27])
+    moss_gold = np.array([0.66, 0.71, 0.25])
     moss_albedo = moss_dark[None, None, :] * (1.0 - moss_h[:, :, None]) + moss_light[None, None, :] * moss_h[:, :, None]
-    moss_normal = _height_to_normal_gl(moss_h, 3.2)
-    moss_rough = np.clip(0.90 + 0.07 * (1.0 - moss_h), 0.86, 0.98)
+    moss_albedo = moss_albedo * (1.0 - 0.35 * m_gold[:, :, None]) + moss_gold[None, None, :] * (0.35 * m_gold[:, :, None])
+    moss_normal = _height_to_normal_gl(moss_h, 3.6)
+    moss_rough = np.clip(0.89 + 0.08 * (1.0 - moss_h), 0.86, 0.98)
 
-    # Oak Canopy leaf mass texture
+    # Oak Canopy leaf mass texture (clustered oak-leaf stipple value variation)
     c1 = _tile_noise(xx, yy, 301, 8, 8)
-    c2 = _tile_noise(xx, yy, 302, 24, 24)
-    c3 = _tile_noise(xx, yy, 303, 64, 64)
-    canopy_h = np.clip(0.42 * c1 + 0.38 * c2 + 0.20 * c3, 0.0, 1.0)
-    can_shade = np.array([0.25, 0.42, 0.17])
-    can_sun = np.array([0.48, 0.65, 0.26])
+    c2 = _tile_noise(xx, yy, 302, 26, 26)
+    c3 = _tile_noise(xx, yy, 303, 72, 72)
+    canopy_h = np.clip(0.40 * c1 + 0.40 * c2 + 0.20 * c3, 0.0, 1.0)
+    can_shade = np.array([0.22, 0.39, 0.16])
+    can_sun = np.array([0.52, 0.68, 0.27])
     can_albedo = can_shade[None, None, :] * (1.0 - canopy_h[:, :, None]) + can_sun[None, None, :] * canopy_h[:, :, None]
-    can_normal = _height_to_normal_gl(canopy_h, 2.6)
-    can_rough = np.clip(0.82 + 0.10 * (1.0 - canopy_h), 0.76, 0.95)
+    can_normal = _height_to_normal_gl(canopy_h, 2.9)
+    can_rough = np.clip(0.80 + 0.12 * (1.0 - canopy_h), 0.75, 0.95)
 
     return {
         "M_LifeOakBarkBroad": [
@@ -149,6 +191,11 @@ def generate_textures(size: int = 1024) -> dict[str, list[bpy.types.Image]]:
             _save_texture("T_LifeOakBarkNear_BaseColor", near_albedo, False, size),
             _save_texture("T_LifeOakBarkNear_NormalGL", near_normal, True, size),
             _save_texture("T_LifeOakBarkNear_Roughness", np.repeat(near_rough[:, :, None], 3, axis=2), True, size),
+        ],
+        "M_LifeOakBarkWorn": [
+            _save_texture("T_LifeOakBarkWorn_BaseColor", worn_albedo, False, size),
+            _save_texture("T_LifeOakBarkWorn_NormalGL", worn_normal, True, size),
+            _save_texture("T_LifeOakBarkWorn_Roughness", np.repeat(worn_rough[:, :, None], 3, axis=2), True, size),
         ],
         "M_LifeOakMoss": [
             _save_texture("T_LifeOakMoss_BaseColor", moss_albedo, False, size),
@@ -457,6 +504,13 @@ def build_ribbon_mesh_godot(
         rings.append(ring)
 
     n_prof = len(rings[0])
+    # Compute cumulative cross-sectional arc offsets so U/V stay proportional (no texture stretching)
+    prof_u = [0.0]
+    for s in range(n_prof):
+        p0 = rings[0][s].co
+        p1 = rings[0][(s + 1) % n_prof].co
+        prof_u.append(prof_u[-1] + (p1 - p0).length * uv_scale)
+
     for i in range(len(rings) - 1):
         r0 = rings[i]
         r1 = rings[i + 1]
@@ -464,8 +518,8 @@ def build_ribbon_mesh_godot(
         v1 = arc_v[i + 1]
         for s in range(n_prof):
             sn = (s + 1) % n_prof
-            u0 = s / float(n_prof)
-            u1 = (s + 1) / float(n_prof)
+            u0 = prof_u[s]
+            u1 = prof_u[s + 1]
             f = bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
             for lp, uv in zip(f.loops, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
                 lp[uv_layer].uv = uv
@@ -571,27 +625,43 @@ def build_canopy_and_trunk() -> None:
     bmesh.ops.translate(col_bm, verts=col_bm.verts[:], vec=Vector((0.0, 0.0, 22.0)))
     finalize_mesh(col_bm, "COL_LifeOak_AncientTrunk", cols["Collision"], None, smooth=False)
 
-    # TREE02: Crown Lobes & Title-Sky Cutout (3 unequal leaf masses leaving clear sky window on west/left of fork)
-    canopy_specs = [
-        ("SM_LifeOak_CrownLobeWest", Vector((-26.0, 56.0, 4.0)), Vector((15.5, 11.0, 13.5)), 101),
-        ("SM_LifeOak_CrownLobeEast", Vector((19.5, 51.0, 1.5)), Vector((14.5, 10.5, 13.5)), 102),
-        ("SM_LifeOak_CrownLobeNorth", Vector((2.5, 63.0, -11.5)), Vector((19.0, 12.0, 15.5)), 103),
-    ]
-    for lobe_name, pos_g, rad_g, seed in canopy_specs:
+    # TREE02: Crown Lobes & Title-Sky Cutout (multi-cluster layered oak foliage masses keeping open sky window on west/left of fork)
+    canopy_clusters = {
+        "SM_LifeOak_CrownLobeWest": [
+            (Vector((-26.0, 56.0, 4.0)), Vector((14.5, 10.2, 12.8)), 101),
+            (Vector((-34.5, 52.5, 1.5)), Vector((8.8, 6.8, 8.2)), 111),
+            (Vector((-20.5, 62.5, -1.0)), Vector((9.5, 7.2, 8.8)), 112),
+        ],
+        "SM_LifeOak_CrownLobeEast": [
+            (Vector((19.5, 51.0, 1.5)), Vector((13.5, 9.8, 12.6)), 102),
+            (Vector((27.0, 48.0, 4.5)), Vector((9.2, 6.8, 8.6)), 121),
+            (Vector((15.5, 58.0, -3.5)), Vector((10.0, 7.2, 9.0)), 122),
+        ],
+        "SM_LifeOak_CrownLobeNorth": [
+            (Vector((2.5, 63.0, -11.5)), Vector((17.5, 11.2, 14.5)), 103),
+            (Vector((-11.0, 66.0, -14.5)), Vector((11.0, 8.0, 10.0)), 131),
+            (Vector((14.5, 64.0, -13.0)), Vector((10.5, 7.8, 9.8)), 132),
+        ],
+    }
+    for lobe_name, sublobes in canopy_clusters.items():
         bm = bmesh.new()
         uv_l = bm.loops.layers.uv.new("UVMap")
-        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
-        rng = np.random.default_rng(seed)
-        for v in bm.verts:
-            p = Vector((v.co.x, v.co.z, -v.co.y))
-            lobe_bump = 1.0 + 0.14 * math.sin(p.x * 3.7 + seed) * math.cos(p.z * 3.1) + 0.08 * (rng.random() - 0.5)
-            # Flatten bottom slightly for layered oak bough silhouette
-            if p.y < 0.0:
-                p.y *= 0.65
-            v.co = g2b(p.x * rad_g.x * lobe_bump, p.y * rad_g.y * lobe_bump, p.z * rad_g.z * lobe_bump) + v_g2b(pos_g)
-        for f in bm.faces:
-            for lp in f.loops:
-                lp[uv_l].uv = (lp.vert.co.x * 0.06, lp.vert.co.y * 0.06 + lp.vert.co.z * 0.06)
+        for pos_g, rad_g, seed in sublobes:
+            temp = bmesh.new()
+            bmesh.ops.create_icosphere(temp, subdivisions=3, radius=1.0)
+            rng = np.random.default_rng(seed)
+            for v in temp.verts:
+                p = Vector((v.co.x, v.co.z, -v.co.y))
+                lobe_bump = 1.0 + 0.16 * math.sin(p.x * 4.1 + seed) * math.cos(p.z * 3.4) + 0.08 * (rng.random() - 0.5)
+                if p.y < 0.0:
+                    p.y *= 0.62
+                v.co = g2b(p.x * rad_g.x * lobe_bump, p.y * rad_g.y * lobe_bump, p.z * rad_g.z * lobe_bump) + v_g2b(pos_g)
+            vert_map = {v: bm.verts.new(v.co) for v in temp.verts}
+            for f in temp.faces:
+                nf = bm.faces.new([vert_map[v] for v in f.verts])
+                for lp in nf.loops:
+                    lp[uv_l].uv = (lp.vert.co.x * 0.07, lp.vert.co.y * 0.07 + lp.vert.co.z * 0.07)
+            temp.free()
         finalize_mesh(bm, lobe_name, cols["Render"], mat_canopy, smooth=True)
 
     # TREE03: Low Tassel Limb (local to Station M (2.0, 1.5, -37.0); spans east/south over I(14,0) -> local (+14.5, +9.8, +38.5))
@@ -602,24 +672,45 @@ def build_canopy_and_trunk() -> None:
         (Vector((13.0, 10.4, 31.0)), 0.72, 0.65, 16),
         (Vector((14.6, 9.6, 38.8)), 0.36, 0.32, 16),
     ]
+    twig_a_rings = [
+        (Vector((13.4, 10.2, 32.5)), 0.42, 0.38, 12),
+        (Vector((15.2, 9.6, 35.8)), 0.26, 0.24, 12),
+        (Vector((16.5, 9.0, 38.5)), 0.14, 0.13, 12),
+    ]
+    twig_b_rings = [
+        (Vector((12.4, 10.6, 29.0)), 0.46, 0.40, 12),
+        (Vector((10.8, 10.1, 33.2)), 0.28, 0.25, 12),
+        (Vector((10.1, 9.6, 36.8)), 0.15, 0.14, 12),
+    ]
     build_closed_tube_godot("SM_LifeOak_LowTasselLimb", tassel_rings, cols["Render"], mat_bark, uv_scale=0.30, flute_amp=0.05, flute_freq=6)
+    build_closed_tube_godot("SM_LifeOak_LowTasselTwigA", twig_a_rings, cols["Render"], mat_bark, uv_scale=0.38, flute_amp=0.04, flute_freq=5)
+    build_closed_tube_godot("SM_LifeOak_LowTasselTwigB", twig_b_rings, cols["Render"], mat_bark, uv_scale=0.38, flute_amp=0.04, flute_freq=5)
     add_socket(cols["Sockets"], "Socket_LowTasselTip", Vector((14.6, 9.2, 38.5)))
 
-    # TREE10: Distant Trunks (3 distinct perimeter bark silhouettes, centered at origin)
+    # TREE10: Distant Trunks (3 distinct perimeter bark silhouettes with organic upper forks)
     distant_specs = [
-        ("SM_LifeOak_DistantTrunkA", 4.2, 36.0, 0.25, 3.0),
-        ("SM_LifeOak_DistantTrunkB", 3.6, 32.0, -0.35, -2.5),
-        ("SM_LifeOak_DistantTrunkC", 4.6, 22.0, 0.40, 2.2),
+        ("SM_LifeOak_DistantTrunkA", 4.2, 36.0, 0.25, 3.0, Vector((-7.5, 44.0, 2.5))),
+        ("SM_LifeOak_DistantTrunkB", 3.6, 32.0, -0.35, -2.5, Vector((6.2, 39.0, -2.2))),
+        ("SM_LifeOak_DistantTrunkC", 4.6, 22.0, 0.40, 2.2, Vector((-5.2, 28.0, 2.0))),
     ]
-    for d_name, r_bot, h_d, lean_x, sway_z in distant_specs:
+    for d_name, r_bot, h_d, lean_x, sway_z, fork_tip in distant_specs:
         d_rings = []
         steps = 8
+        fork_base = None
         for i in range(steps):
             t = i / float(steps - 1)
             center = Vector((math.sin(t * 1.4) * lean_x * 4.0, t * h_d, math.sin(t * 2.0) * sway_z * 0.4))
-            rad = r_bot * (1.0 - 0.32 * t + 0.16 * ((1.0 - t) ** 3))
+            rad = r_bot * (1.0 - 0.34 * t + 0.16 * ((1.0 - t) ** 3))
+            if i == 5:
+                fork_base = center
             d_rings.append((center, rad, rad * 0.92, 14))
         build_closed_tube_godot(d_name, d_rings, cols["Render"], mat_distant, uv_scale=0.15, flute_amp=0.04, flute_freq=5)
+        fork_rings = [
+            (fork_base, r_bot * 0.48, r_bot * 0.45, 12),
+            (fork_base.lerp(fork_tip, 0.5), r_bot * 0.30, r_bot * 0.28, 12),
+            (fork_tip, r_bot * 0.14, r_bot * 0.13, 12),
+        ]
+        build_closed_tube_godot(f"{d_name}Fork", fork_rings, cols["Render"], mat_distant, uv_scale=0.18, flute_amp=0.03, flute_freq=5)
 
     out_blend = OUT / "LifeOak-CanopyAndTrunk.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
@@ -632,9 +723,10 @@ def build_canopy_and_trunk() -> None:
 def build_roots_and_climb() -> None:
     cols = reset_scene_with_collections()
     maps = generate_textures(1024)
-    mat_bark_broad = make_pbr_material("M_LifeOakBarkBroad", maps["M_LifeOakBarkBroad"], normal_strength=0.72, uv_repeat=1.0)
-    mat_bark_near = make_pbr_material("M_LifeOakBarkNear", maps["M_LifeOakBarkNear"], normal_strength=0.68, uv_repeat=1.0)
-    mat_moss = make_pbr_material("M_LifeOakMoss", maps["M_LifeOakMoss"], normal_strength=0.58, uv_repeat=1.2)
+    mat_bark_broad = make_pbr_material("M_LifeOakBarkBroad", maps["M_LifeOakBarkBroad"], normal_strength=0.76, uv_repeat=1.0)
+    mat_bark_near = make_pbr_material("M_LifeOakBarkNear", maps["M_LifeOakBarkNear"], normal_strength=0.74, uv_repeat=1.0)
+    mat_bark_worn = make_pbr_material("M_LifeOakBarkWorn", maps["M_LifeOakBarkWorn"], normal_strength=0.65, uv_repeat=1.0)
+    mat_moss = make_pbr_material("M_LifeOakMoss", maps["M_LifeOakMoss"], normal_strength=0.62, uv_repeat=1.2)
     mat_vein = make_flat_material("M_LifeOakVeinWarm", (0.76, 0.56, 0.28, 1.0), roughness=0.65)
     mat_ref = make_flat_material("M_ReferenceChibi", (0.85, 0.55, 0.35, 1.0), roughness=0.70)
 
@@ -654,18 +746,18 @@ def build_roots_and_climb() -> None:
     # Separate moss tread shell (top walkable crest) + woody walls/soffit shell + matched collision
     build_ribbon_mesh_godot("SM_LifeOak_CrestTreadMoss", bridge_pts, 3.6, 0.16, 0.20, cols["Render"], mat_moss, uv_scale=0.55, is_collision=False)
     soffit_pts = [p - Vector((0.0, 0.12, 0.0)) for p in bridge_pts]
-    build_ribbon_mesh_godot("SM_LifeOak_CrestRootSoffit", soffit_pts, 3.45, 0.38, 0.54, cols["Render"], mat_bark_broad, uv_scale=0.38, is_collision=False)
+    build_ribbon_mesh_godot("SM_LifeOak_CrestRootSoffit", soffit_pts, 3.48, 0.42, 0.58, cols["Render"], mat_bark_broad, uv_scale=0.40, is_collision=False)
     build_ribbon_mesh_godot("COL_LifeOak_CrestAndArch", bridge_pts, 3.6, 0.35, 0.58, cols["Collision"], None, is_collision=True)
 
-    # Root origin tail tapering north from J toward M
+    # Root origin tail buried smoothly under J floor rising north toward M (zero exposed log end)
     tail_rings = [
-        (Vector((5.0, 1.80, -17.0)), 1.35, 0.72, 12),
-        (Vector((4.2, 2.15, -24.5)), 1.05, 0.65, 12),
+        (Vector((5.0, 1.25, -17.0)), 1.35, 0.72, 12),
+        (Vector((4.2, 2.05, -24.5)), 1.05, 0.65, 12),
         (Vector((3.5, 2.55, -32.0)), 0.65, 0.52, 12),
     ]
     build_closed_tube_godot("SM_LifeOak_BridgeOriginTail", tail_rings, cols["Render"], mat_bark_broad, uv_scale=0.35, flute_amp=0.05)
 
-    # 2. TREE05: Sheltering Buttresses (handed West & East pieces framing K/L cleanly)
+    # 2. TREE05: Sheltering Buttresses (handed West & East pieces framing K/L cleanly) + moss shoulder caps
     west_rings = [
         (Vector((-10.5, 3.3, -13.0)), 1.8, 1.5, 14),
         (Vector((-8.8, 4.1, -18.0)), 1.9, 1.7, 14),
@@ -680,6 +772,10 @@ def build_roots_and_climb() -> None:
     build_closed_tube_godot("COL_LifeOak_ButtressWest", west_rings, cols["Collision"], None, flute_amp=0.02, flat_top_y=True)
     build_closed_tube_godot("SM_LifeOak_ButtressEast", east_rings, cols["Render"], mat_bark_broad, uv_scale=0.32, flute_amp=0.06, flat_top_y=True)
     build_closed_tube_godot("COL_LifeOak_ButtressEast", east_rings, cols["Collision"], None, flute_amp=0.02, flat_top_y=True)
+    west_moss_pts = [Vector((-10.2, 4.42, -13.6)), Vector((-8.6, 5.34, -18.4)), Vector((-6.7, 6.26, -22.8))]
+    east_moss_pts = [Vector((6.4, 3.96, -15.0)), Vector((7.5, 4.98, -19.8)), Vector((8.4, 5.96, -24.0))]
+    build_ribbon_mesh_godot("SM_LifeOak_ButtressMossWest", west_moss_pts, 1.85, 0.14, 0.18, cols["Render"], mat_moss, uv_scale=0.55, is_collision=False)
+    build_ribbon_mesh_godot("SM_LifeOak_ButtressMossEast", east_moss_pts, 1.75, 0.14, 0.18, cols["Render"], mat_moss, uv_scale=0.55, is_collision=False)
 
     # 3. TREE06: Water Root (M east flank out toward pool edge I/H without blocking trail) + separate vein strip
     water_pts = [
@@ -699,14 +795,13 @@ def build_roots_and_climb() -> None:
     # Exact Step 1 dimensions: OUTER_HALF = 2.38, CORE_HALF = 2.30, BODY_HEIGHT = 3.70
     climb_bm = bmesh.new()
     uv_c = climb_bm.loops.layers.uv.new("UVMap")
-    # Fluted core body (4.60 x 3.60 x 4.60) + rounded corner shoulder at -X/+Z
-    add_beveled_box_godot(climb_bm, uv_c, Vector((0.0, 1.80, 0.0)), Vector((4.60, 3.60, 4.60)), bevel_r=0.22, uv_scale=0.48, warp_noise=0.025)
-    # Rounded organic corner pillar spanning -X/+Z so Chibi sees wood wrapping around the bend
+    # Fluted core body (4.60 x 3.60 x 4.60) + rounded corner shoulder at -X/+Z kept strictly inside CORE_HALF=2.30
+    add_beveled_box_godot(climb_bm, uv_c, Vector((0.0, 1.80, 0.0)), Vector((4.60, 3.60, 4.60)), bevel_r=0.22, uv_scale=0.48, warp_noise=0.014)
     corner_rings = [
-        (Vector((-2.16, 0.05, 2.16)), 0.30, 0.30, 12),
-        (Vector((-2.16, 1.25, 2.16)), 0.28, 0.28, 12),
-        (Vector((-2.16, 2.45, 2.16)), 0.27, 0.27, 12),
-        (Vector((-2.16, 3.58, 2.16)), 0.25, 0.25, 12),
+        (Vector((-2.06, 0.05, 2.06)), 0.24, 0.24, 12),
+        (Vector((-2.06, 1.25, 2.06)), 0.24, 0.24, 12),
+        (Vector((-2.06, 2.45, 2.06)), 0.24, 0.24, 12),
+        (Vector((-2.06, 3.58, 2.06)), 0.23, 0.23, 12),
     ]
     finalize_mesh(climb_bm, "SM_LifeOak_ClimbCore", cols["Render"], mat_bark_near, smooth=True)
     build_closed_tube_godot("SM_LifeOak_ClimbCornerRib", corner_rings, cols["Render"], mat_bark_near, uv_scale=0.65, flute_amp=0.03)
@@ -717,33 +812,117 @@ def build_roots_and_climb() -> None:
     add_beveled_box_godot(deck_bm, uv_dk, Vector((0.62, 3.64, -0.42)), Vector((6.00, 0.14, 5.60)), bevel_r=0.04, uv_scale=0.45)
     finalize_mesh(deck_bm, "SM_LifeOak_ClimbSummitDeck", cols["Render"], mat_bark_near, smooth=True)
 
-    # Carved Bare-Wood Hand-Width Grip Lips (aligned millimeter-accurate to BarkClimbCorner colliders!)
+    # Organic tapered bare-wood hand-width grip lips (M_LifeOakBarkWorn) aligned flush to BarkClimbCorner colliders!
+    # Keep top face & outer edge flush with collider bounds (2.38 on +Z and -2.38 on -X), taper underside gracefully.
+    def add_organic_bark_shelf(bm_target: bmesh.types.BMesh, uv_lyr, face_id: int, along: float, top_y: float, span: float, depth: float) -> None:
+        segs_u = 6
+        thickness = 0.14
+        ring_top = []
+        ring_bot = []
+        for i in range(segs_u + 1):
+            t = i / float(segs_u)
+            edge_fade = math.sin(t * math.pi)
+            loc_along = along + (t - 0.5) * span
+            shelf_h = thickness * (0.48 + 0.52 * (edge_fade ** 0.45))
+            wave_out = 0.008 * math.sin(t * math.pi * 2.5)
+            # Top flush at outer plane (0 overhang past collider), underside tapered inward cleanly
+            if face_id == 0:
+                outer_z = 2.38 - abs(wave_out)
+                inner_z = 2.38 - depth
+                v_out_top = bm_target.verts.new(g2b(loc_along, top_y, outer_z))
+                v_in_top = bm_target.verts.new(g2b(loc_along, top_y, inner_z))
+                v_out_bot = bm_target.verts.new(g2b(loc_along, top_y - shelf_h, outer_z - 0.035))
+                v_in_bot = bm_target.verts.new(g2b(loc_along, top_y - shelf_h * 1.08, inner_z))
+            else:
+                outer_x = -2.38 + abs(wave_out)
+                inner_x = -2.38 + depth
+                v_out_top = bm_target.verts.new(g2b(outer_x, top_y, loc_along))
+                v_in_top = bm_target.verts.new(g2b(inner_x, top_y, loc_along))
+                v_out_bot = bm_target.verts.new(g2b(outer_x + 0.035, top_y - shelf_h, loc_along))
+                v_in_bot = bm_target.verts.new(g2b(inner_x, top_y - shelf_h * 1.08, loc_along))
+            ring_top.append((v_in_top, v_out_top))
+            ring_bot.append((v_in_bot, v_out_bot))
+
+        def uv_f(quad):
+            f = bm_target.faces.new(quad)
+            for lp in f.loops:
+                lp[uv_lyr].uv = ((lp.vert.co.x + lp.vert.co.y) * 0.85, lp.vert.co.z * 0.90)
+
+        for i in range(segs_u):
+            it0, ot0 = ring_top[i]
+            it1, ot1 = ring_top[i + 1]
+            ib0, ob0 = ring_bot[i]
+            ib1, ob1 = ring_bot[i + 1]
+            uv_f((it0, it1, ot1, ot0))
+            uv_f((ot0, ot1, ob1, ob0))
+            uv_f((ob0, ob1, ib1, ib0))
+            uv_f((ib0, ib1, it1, it0))
+        uv_f((ring_top[0][0], ring_top[0][1], ring_bot[0][1], ring_bot[0][0]))
+        uv_f((ring_top[-1][1], ring_top[-1][0], ring_bot[-1][0], ring_bot[-1][1]))
+
     lip_bm = bmesh.new()
     uv_lp = lip_bm.loops.layers.uv.new("UVMap")
-    # Approach face (+Z, flush at z=+2.38 -> center_z = 2.38 - 0.08 = 2.30)
-    lip_specs = [
-        ("ApproachFoot_R0", Vector((-0.30, 0.34 - 0.07, 2.30)), Vector((1.60, 0.14, 0.20))),
-        ("ApproachHold_R0_Main", Vector((0.00, 0.78 - 0.07, 2.30)), Vector((2.40, 0.14, 0.22))),
-        ("ApproachHold_R1_Step", Vector((-0.70, 1.14 - 0.07, 2.30)), Vector((1.70, 0.14, 0.22))),
-        ("ApproachHold_R2_Approach", Vector((-1.05, 1.92 - 0.07, 2.30)), Vector((0.64, 0.14, 0.22))),
-        ("ApproachHold_R2_Corner", Vector((-1.97, 1.92 - 0.07, 2.30)), Vector((0.82, 0.14, 0.22))),
-        # West Side face (-X, flush at x=-2.38 -> center_x = -2.38 + 0.08 = -2.30)
-        ("SideFoot_R1", Vector((-2.30, 1.14 - 0.07, 1.60)), Vector((0.20, 0.14, 1.40))),
-        ("SideHold_R2_Corner", Vector((-2.30, 1.92 - 0.07, 1.94)), Vector((0.22, 0.14, 0.88))),
-        ("SideHold_R3_Offset", Vector((-2.30, 2.70 - 0.07, 1.45)), Vector((0.22, 0.14, 0.72))),
-        ("SideHold_R3_Mid", Vector((-2.30, 2.70 - 0.07, 0.58)), Vector((0.22, 0.14, 0.76))),
-        ("SideHold_R4_Top", Vector((-2.30, 3.50 - 0.07, 0.95)), Vector((0.22, 0.14, 1.50))),
+    lip_defs = [
+        (0, -0.30, 0.34, 1.60, 0.14),   # ApproachFoot_R0
+        (0, 0.00, 0.78, 2.40, 0.16),    # ApproachHold_R0_Main
+        (0, -0.70, 1.14, 1.70, 0.16),   # ApproachHold_R1_Step
+        (0, -1.05, 1.92, 0.64, 0.16),   # ApproachHold_R2_Approach
+        (0, -1.97, 1.92, 0.82, 0.16),   # ApproachHold_R2_Corner
+        (1, 1.60, 1.14, 1.40, 0.14),    # SideFoot_R1
+        (1, 1.94, 1.92, 0.88, 0.16),    # SideHold_R2_Corner
+        (1, 1.45, 2.70, 0.72, 0.16),    # SideHold_R3_Offset
+        (1, 0.58, 2.70, 0.76, 0.16),    # SideHold_R3_Mid
+        (1, 0.95, 3.50, 1.50, 0.16),    # SideHold_R4_Top
     ]
-    for _lname, c_g, s_g in lip_specs:
-        add_beveled_box_godot(lip_bm, uv_lp, c_g, s_g, bevel_r=0.032, uv_scale=0.80)
-    finalize_mesh(lip_bm, "SM_LifeOak_ClimbLedgeLips", cols["Render"], mat_bark_near, smooth=True)
+    for face_id, along, top_y, span, depth in lip_defs:
+        add_organic_bark_shelf(lip_bm, uv_lp, face_id, along, top_y, span, depth)
+    finalize_mesh(lip_bm, "SM_LifeOak_ClimbLedgeLips", cols["Render"], mat_bark_worn, smooth=True)
 
-    # Moss fringes stopping cleanly JUST BEFORE the grip edge (leaving bare wood visible at lips)
+    # Continuous curved bare-wood corner wrap ridge (M_LifeOakBarkWorn) carrying eye cleanly from R2_Approach -> R2_Corner -> SideHold_R2_Corner with ZERO clip
+    wrap_rings = [
+        (Vector((-1.58, 1.85, 2.305)), 0.068, 0.068, 10),
+        (Vector((-2.02, 1.85, 2.305)), 0.072, 0.070, 10),
+        (Vector((-2.25, 1.85, 2.285)), 0.074, 0.072, 10),
+        (Vector((-2.295, 1.85, 2.240)), 0.074, 0.072, 10),
+        (Vector((-2.305, 1.85, 1.98)), 0.072, 0.070, 10),
+        (Vector((-2.305, 1.85, 1.50)), 0.068, 0.068, 10),
+    ]
+    build_closed_tube_godot("SM_LifeOak_ClimbCornerWrap", wrap_rings, cols["Render"], mat_bark_worn, uv_scale=0.80, flute_amp=0.015)
+
+    # Subtle hand-worn root scuff pad under ApproachFoot_R0 on the +Z approach wall
+    scuff_bm = bmesh.new()
+    uv_sc = scuff_bm.loops.layers.uv.new("UVMap")
+    add_beveled_box_godot(scuff_bm, uv_sc, Vector((-0.30, 0.12, 2.31)), Vector((1.40, 0.22, 0.12)), bevel_r=0.045, uv_scale=0.75, warp_noise=0.015)
+    finalize_mesh(scuff_bm, "SM_LifeOak_ClimbFootWear", cols["Render"], mat_bark_worn, smooth=True)
+
+    # Organic rounded moss pillows sitting on summit rims and horizontal base pockets (ZERO square plaques on vertical bark walls!)
     moss_fringe_bm = bmesh.new()
     uv_mf = moss_fringe_bm.loops.layers.uv.new("UVMap")
-    add_beveled_box_godot(moss_fringe_bm, uv_mf, Vector((-0.60, 3.71, -1.80)), Vector((3.80, 0.05, 1.60)), bevel_r=0.02, uv_scale=0.70, warp_noise=0.03)
-    add_beveled_box_godot(moss_fringe_bm, uv_mf, Vector((1.20, 3.71, 1.30)), Vector((2.60, 0.05, 1.50)), bevel_r=0.02, uv_scale=0.70, warp_noise=0.03)
-    add_beveled_box_godot(moss_fringe_bm, uv_mf, Vector((0.55, 0.42, 2.34)), Vector((1.10, 0.12, 0.14)), bevel_r=0.03, uv_scale=0.80, warp_noise=0.02)
+
+    def add_moss_pillow(c_g: Vector, rad_g: Vector, seed: int) -> None:
+        tmp = bmesh.new()
+        bmesh.ops.create_icosphere(tmp, subdivisions=2, radius=1.0)
+        for v in tmp.verts:
+            p = Vector((v.co.x, v.co.z, -v.co.y))
+            wob = 1.0 + 0.18 * math.sin(p.x * 3.1 + seed) * math.cos(p.z * 2.9)
+            if p.y < 0.0:
+                p.y *= 0.35
+            v.co = g2b(p.x * rad_g.x * wob, p.y * rad_g.y, p.z * rad_g.z * wob) + v_g2b(c_g)
+        vmap = {v: moss_fringe_bm.verts.new(v.co) for v in tmp.verts}
+        for f in tmp.faces:
+            nf = moss_fringe_bm.faces.new([vmap[v] for v in f.verts])
+            for lp in nf.loops:
+                lp[uv_mf].uv = (lp.vert.co.x * 0.70, lp.vert.co.y * 0.70)
+        tmp.free()
+
+    # Summit deck outer edges leaving bare rim at +Z/-X landing (0.15 m inset clear of edges)
+    add_moss_pillow(Vector((-0.45, 3.69, -1.75)), Vector((1.85, 0.11, 0.72)), 11)
+    add_moss_pillow(Vector((1.35, 3.69, 1.15)), Vector((1.20, 0.10, 0.75)), 12)
+    add_moss_pillow(Vector((-0.15, 3.69, -0.55)), Vector((1.10, 0.08, 0.65)), 13)
+    # Natural horizontal foot/apron moss tufts tucked beside base of wall away from R0 holds
+    add_moss_pillow(Vector((1.55, 0.04, 2.38)), Vector((0.68, 0.12, 0.34)), 14)
+    add_moss_pillow(Vector((-1.70, 0.04, 2.38)), Vector((0.55, 0.11, 0.30)), 15)
+    add_moss_pillow(Vector((-2.38, 0.04, -0.95)), Vector((0.32, 0.12, 0.70)), 16)
     finalize_mesh(moss_fringe_bm, "SM_LifeOak_ClimbMossFringe", cols["Render"], mat_moss, smooth=True)
 
     # Sockets for Climb Corner

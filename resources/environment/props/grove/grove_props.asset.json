@@ -1,0 +1,21 @@
+{
+  "id": "props.grove",
+  "display_name": "First Steps Grove Props",
+  "contents": {
+    "folder": ".",
+    "textures": [
+      "Textures/T_GrovePropsKnit_BaseColor.png",
+      "Textures/T_GrovePropsKnit_NormalGL.png",
+      "Textures/T_GrovePropsKnit_Roughness.png",
+      "Textures/T_GrovePropsWeave_BaseColor.png",
+      "Textures/T_GrovePropsWeave_NormalGL.png",
+      "Textures/T_GrovePropsWeave_Roughness.png",
+      "Textures/T_GrovePropsWood_BaseColor.png",
+      "Textures/T_GrovePropsWood_NormalGL.png",
+      "Textures/T_GrovePropsWood_Roughness.png"
+    ],
+    "sources": [
+      "GroveProps-Handmade.blend"
+    ]
+  }
+}
