@@ -1,8 +1,9 @@
 import { FileText } from '../../icons.js';
+import { audioTypes, imageTypes } from '../../domain/asset-index';
+import { isConceptsDescendant } from '../../domain/collection-paths';
+import type { BrowserFile } from '../../domain/asset-index';
 import { AudioPlayer } from '../audio/AudioPlayer';
 import { LucideIcon } from '../LucideIcon';
-import { audioTypes, imageTypes } from './folder-listing-models';
-import type { BrowserFile } from './folder-listing-models';
 
 export interface FileRowProps {
   file: BrowserFile;
@@ -17,7 +18,7 @@ export function FileRow({ file, href, assetURL }: FileRowProps) {
 
   return (
     <a className="file-row" href={href(file.path)}>
-      {file.path.startsWith('concepts/') && imageTypes.has(file.type)
+      {isConceptsDescendant(file.path) && imageTypes.has(file.type)
         ? <img className="file-row__preview" src={assetURL(file.path)} alt="" loading="lazy" />
         : <LucideIcon definition={FileText} className="file-row__icon" />}
       <span className="file-row__text">

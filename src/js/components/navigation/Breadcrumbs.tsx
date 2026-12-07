@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import type { BrowserFile, BrowserFolder } from '../listings/folder-listing-models';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 
 export interface BreadcrumbsProps {
   path: string;

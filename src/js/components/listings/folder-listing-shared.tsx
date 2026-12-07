@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { countValidChildren, isWavFile } from '../../folder-count.js';
-import type { BrowserFile, BrowserFolder } from './folder-listing-models';
+import { isAudioCollectionPath } from '../../domain/collection-paths';
+import { countValidChildren, isWavFile } from './folder-count';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 
 function getFolderFileCount(folder: BrowserFolder) {
-  const wavOnly = folder.path === 'audio' || folder.path.startsWith('audio/');
+  const wavOnly = isAudioCollectionPath(folder.path);
   return countValidChildren(folder, wavOnly ? isWavFile : undefined);
 }
 
@@ -38,7 +39,7 @@ export function FolderRouteLink({
   children?: ReactNode;
 }) {
   const count = getFolderFileCount(folder);
-  const wavOnly = folder.path === 'audio' || folder.path.startsWith('audio/');
+  const wavOnly = isAudioCollectionPath(folder.path);
   const unit = wavOnly ? 'WAV file' : 'file';
 
   return (

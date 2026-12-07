@@ -1,57 +1,56 @@
+// @ts-check
+
 import * as THREE from 'three';
 import manifest from './woodland-materials.json';
 import inventory, { structuredAssets } from 'virtual:asset-inventory';
 import { assetURL } from '../asset-url.js';
+import { createRecipeTextureErrorHandler } from './woodland-texture-errors.js';
 import {
-  fallbackSlotId,
+  createModelRecipeIndex,
   getMaterialTextureChannels,
   getRecipeTextureFields,
   getTextureOwnersFromManifest,
-  recipeSlotId,
+  materialSlotIdentity,
   resolveTexturePath,
   resolveTexturePathFromURL,
 } from './material-paths.js';
 
-const files = new Map(inventory.map(file => [file.path, file]));
-const textureNames = new Map();
+/** @typedef {import('./model-types').LoadedModel} LoadedModel */
+/** @typedef {import('./model-types').WoodlandMaterialMap} WoodlandMaterialMap */
+/** @typedef {import('./model-types').WoodlandMaterialSlot} WoodlandMaterialSlot */
+/** @typedef {import('./model-types').WoodlandTextureOwner} WoodlandTextureOwner */
+/** @typedef {import('./model-types').WoodlandMaterialMap['state']} WoodlandMaterialMapState */
+/** @typedef {{ source_slot?: string, albedo?: string, normal?: string, roughness_map?: string, color?: string, roughness?: number, two_sided?: boolean, normal_strength?: number, [field: string]: unknown }} WoodlandMaterialRecipe */
+/** @typedef {{ source?: string, materials?: Record<string, WoodlandMaterialRecipe> }} WoodlandModelRecipe */
+/** @typedef {{ source?: string, path?: string, channel?: string, component?: string | number }} WoodlandTextureRecord */
+/** @typedef {{ path?: string, verified: boolean, candidates: string[] }} WoodlandTextureResolution */
+/** @typedef {{ field: string, channel: string, label: string, property?: string }} WoodlandTextureField */
+/** @typedef {{ property: string, channel: string, label: string }} MaterialTextureChannel */
+/** @typedef {{ channel: string, label: string, texture?: THREE.Texture, source?: WoodlandTextureResolution, component?: string | number }} WoodlandMapSource */
+
+/** @type {WeakMap<THREE.Texture, WoodlandTextureResolution>} */
 const textureSources = new WeakMap();
-const imageExtensions = /\.(avif|gif|jpe?g|png|webp)$/i;
+/** @type {Map<string, [string, WoodlandModelRecipe] | null>} */
+const modelRecipeIndex = createModelRecipeIndex(manifest, structuredAssets, inventory);
+/** @type {Map<string, WoodlandTextureRecord>} */
+const textureRecords = new Map(Object.entries(manifest.textures));
 
-for (const file of inventory) {
-  if (!imageExtensions.test(file.path)) continue;
-  const name = file.path.split('/').pop().replace(/\.[^.]+$/, '');
-  if (!textureNames.has(name)) textureNames.set(name, file.path);
-}
-
+/**
+ * @param {string} path
+ * @returns {[string, WoodlandModelRecipe] | null}
+ */
 function modelRecipeFor(path) {
-  const matchingSource = Object.entries(manifest.models)
-    .filter(([, model]) => model.source === path);
-  if (matchingSource.length === 1) return matchingSource[0];
-  if (matchingSource.length > 1 || !path.toLowerCase().endsWith('.glb')) return null;
-
-  const variant = structuredAssets
-    .map(asset => asset.modelVariants?.find(candidate => candidate.paths.includes(path)))
-    .find(Boolean);
-  const fbxPaths = variant?.paths.filter(candidate => candidate.toLowerCase().endsWith('.fbx')) || [];
-  if (fbxPaths.length === 1) {
-    const sourceMatches = Object.entries(manifest.models)
-      .filter(([, model]) => fbxPaths.includes(model.source));
-    if (sourceMatches.length === 1) return sourceMatches[0];
-  }
-
-  const recordPath = path.replace(/\.glb$/i, '.asset.json');
-  if (!files.has(recordPath)) return null;
-  const filename = path.split('/').pop();
-  const folder = path.split('/').slice(0, -1).join('/');
-  const matches = Object.entries(manifest.models).filter(([key, model]) =>
-    key.split('/').pop() === filename && model.source.split('/').slice(0, -1).join('/') === folder
-  );
-  return matches.length === 1 ? matches[0] : null;
+  return modelRecipeIndex.get(path) || null;
 }
 
+/**
+ * @param {THREE.Material} material
+ * @param {WoodlandModelRecipe | undefined} model
+ * @returns {{ key: string, recipe: WoodlandMaterialRecipe } | null}
+ */
 function recipeForMaterial(material, model) {
   const recipeName = material.userData?.woodlandRecipeKey;
-  if (recipeName && model?.materials?.[recipeName]) {
+  if (typeof recipeName === 'string' && recipeName && model?.materials?.[recipeName]) {
     return { key: recipeName, recipe: model.materials[recipeName] };
   }
 
@@ -63,19 +62,18 @@ function recipeForMaterial(material, model) {
   return recipes.length === 1 ? { key: recipes[0][0], recipe: recipes[0][1] } : null;
 }
 
+/**
+ * @param {string} name
+ * @returns {WoodlandTextureResolution}
+ */
 function findTexture(name) {
-  const record = manifest.textures[name];
-  const resolved = resolveTexturePath(name, record, inventory);
-  if (resolved.verified) return resolved;
-
-  // Keep legacy rendering for assets with ambiguous basenames. Their guessed
-  // source stays unverified, so the inspector never links to it.
-  const legacyPath = textureNames.get(name);
-  return legacyPath
-    ? { path: legacyPath, verified: false, candidates: resolved.candidates }
-    : resolved;
+  return resolveTexturePath(name, textureRecords.get(name), inventory);
 }
 
+/**
+ * @param {THREE.Texture} texture
+ * @returns {WoodlandTextureResolution}
+ */
 function textureSource(texture) {
   const known = textureSources.get(texture);
   if (known) return known;
@@ -84,15 +82,21 @@ function textureSource(texture) {
   return resolveTexturePathFromURL(url, inventory);
 }
 
+/**
+ * @param {WoodlandMaterialMap[]} maps
+ * @param {WoodlandMapSource} sourceRecord
+ */
 function addMapRecord(maps, { channel, label, texture, source, component }) {
   const hasTexture = Boolean(texture?.isTexture);
-  const resolution = source || (hasTexture ? textureSource(texture) : { verified: false, candidates: [] });
+  const resolution = source || (texture?.isTexture ? textureSource(texture) : { verified: false, candidates: [] });
   const verified = Boolean(resolution.verified && resolution.path);
   const candidates = resolution.candidates || [];
+  /** @type {WoodlandMaterialMapState} */
   const state = hasTexture
     ? verified ? 'bound' : candidates.length > 1 ? 'ambiguous' : 'unverified'
     : verified ? 'source-only' : candidates.length > 1 ? 'ambiguous' : 'missing';
 
+  /** @type {WoodlandMaterialMap} */
   const map = {
     channel,
     label: state === 'source-only' && channel === 'height' ? `${label} (source only)` : label,
@@ -105,17 +109,42 @@ function addMapRecord(maps, { channel, label, texture, source, component }) {
   maps.push(map);
 }
 
+/**
+ * @param {THREE.Material} material
+ * @param {string | undefined} property
+ * @returns {THREE.Texture | undefined}
+ */
+function materialTexture(material, property) {
+  if (!property) return undefined;
+  const texture = Reflect.get(material, property);
+  return isTexture(texture) ? texture : undefined;
+}
+
+/** @param {unknown} value @returns {value is THREE.Texture} */
+function isTexture(value) {
+  return Boolean(value && typeof value === 'object' && 'isTexture' in value && value.isTexture === true);
+}
+
+/**
+ * @param {THREE.Material} material
+ * @param {WoodlandMaterialRecipe | null | undefined} recipe
+ * @returns {WoodlandMaterialMap[]}
+ */
 function mapsForMaterial(material, recipe) {
+  /** @type {WoodlandMaterialMap[]} */
   const maps = [];
   const seenChannels = new Set();
+  /** @type {WoodlandTextureField[]} */
+  const recipeFields = getRecipeTextureFields();
+  /** @type {MaterialTextureChannel[]} */
   const actualChannels = getMaterialTextureChannels();
 
-  for (const field of getRecipeTextureFields()) {
+  for (const field of recipeFields) {
     const textureName = recipe?.[field.field];
     if (typeof textureName !== 'string') continue;
     const resolved = findTexture(textureName);
-    const record = manifest.textures[textureName];
-    const texture = field.property ? material[field.property] : undefined;
+    const record = textureRecords.get(textureName);
+    const texture = materialTexture(material, field.property);
     addMapRecord(maps, {
       channel: field.channel,
       label: field.label,
@@ -127,7 +156,7 @@ function mapsForMaterial(material, recipe) {
   }
 
   for (const field of actualChannels) {
-    const texture = material[field.property];
+    const texture = materialTexture(material, field.property);
     if (!texture?.isTexture || seenChannels.has(field.channel)) continue;
     addMapRecord(maps, {
       channel: field.channel,
@@ -140,29 +169,46 @@ function mapsForMaterial(material, recipe) {
   return maps;
 }
 
-export function applyWoodlandMaterials(model, path) {
+/** @param {THREE.Object3D} object @returns {object is THREE.Mesh} */
+function isMeshObject(object) {
+  return 'isMesh' in object
+    && object.isMesh === true
+    && 'geometry' in object
+    && 'material' in object;
+}
+
+/**
+ * @param {LoadedModel} model
+ * @param {string} path
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export function applyWoodlandMaterials(model, path, { signal } = {}) {
   const modelRecipe = modelRecipeFor(path);
   if (!modelRecipe) return;
   const [, entry] = modelRecipe;
   const loader = new THREE.TextureLoader();
+  /** @type {Map<string, THREE.Texture>} */
   const cache = new Map();
 
+  /** @param {string} name @param {boolean} color @returns {THREE.Texture | null} */
   function texture(name, color) {
     const resolved = findTexture(name);
     if (!resolved.path) return null;
     const key = `${resolved.path}:${color}`;
-    if (!cache.has(key)) {
-      const map = loader.load(assetURL(resolved.path));
-      map.flipY = path.toLowerCase().endsWith('.fbx');
-      if (color) map.colorSpace = THREE.SRGBColorSpace;
-      textureSources.set(map, resolved);
-      cache.set(key, map);
-    }
-    return cache.get(key);
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const onError = createRecipeTextureErrorHandler(resolved.path, path, signal);
+    const map = loader.load(assetURL(resolved.path), undefined, undefined, onError);
+    map.flipY = path.toLowerCase().endsWith('.fbx');
+    if (color) map.colorSpace = THREE.SRGBColorSpace;
+    textureSources.set(map, resolved);
+    cache.set(key, map);
+    return map;
   }
 
   model.traverse(object => {
-    if (!object.isMesh || !object.material) return;
+    if (!isMeshObject(object) || !object.material) return;
+    /** @param {THREE.Material} original @returns {THREE.Material} */
     const replace = original => {
       const match = recipeForMaterial(original, entry);
       if (!match) return original;
@@ -189,26 +235,37 @@ export function applyWoodlandMaterials(model, path) {
   });
 }
 
+/**
+ * @param {LoadedModel} model
+ * @param {string} path
+ * @returns {WoodlandMaterialSlot[]}
+ */
 export function getMaterialSlots(model, path) {
   const modelEntry = modelRecipeFor(path)?.[1];
+  /** @type {WoodlandMaterialSlot[]} */
   const slots = [];
+  /** @type {Set<THREE.Material>} */
   const seenMaterials = new Set();
+  /** @type {Set<string>} */
+  const seenRecipeKeys = new Set();
 
+  /** @param {THREE.Object3D} object @param {number[]} childIndices */
   const visit = (object, childIndices) => {
-    if (object.isMesh && object.material) {
+    if (isMeshObject(object) && object.material) {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       materials.forEach((material, slotIndex) => {
         if (!material || seenMaterials.has(material)) return;
         seenMaterials.add(material);
         const match = recipeForMaterial(material, modelEntry);
-        const recipeKey = material.userData?.woodlandRecipeKey || match?.key;
+        const userRecipeKey = material.userData?.woodlandRecipeKey;
+        const recipeKey = typeof userRecipeKey === 'string' && userRecipeKey ? userRecipeKey : match?.key;
+        const isFirstRecipeInstance = recipeKey ? !seenRecipeKeys.has(recipeKey) : false;
+        if (recipeKey) seenRecipeKeys.add(recipeKey);
         const recipe = recipeKey ? modelEntry?.materials?.[recipeKey] : match?.recipe;
-        const id = recipeKey
-          ? recipeSlotId(recipeKey)
-          : fallbackSlotId(path, childIndices, slotIndex);
+        const identity = materialSlotIdentity(path, childIndices, slotIndex, recipeKey, isFirstRecipeInstance);
 
         const slot = {
-          id,
+          ...identity,
           name: material.name?.trim() || recipe?.source_slot || recipeKey || `Material ${slots.length + 1}`,
           material,
           maps: mapsForMaterial(material, recipe),
@@ -223,6 +280,10 @@ export function getMaterialSlots(model, path) {
   return slots;
 }
 
+/**
+ * @param {string} path
+ * @returns {WoodlandTextureOwner[]}
+ */
 export function getTextureOwners(path) {
-  return getTextureOwnersFromManifest(path, manifest, inventory);
+  return getTextureOwnersFromManifest(path, manifest, inventory, structuredAssets, modelRecipeIndex);
 }

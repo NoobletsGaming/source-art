@@ -1,39 +1,21 @@
-import { useEffect } from 'react';
 import { AudioPlayer } from '../audio/AudioPlayer';
 import { AssetCard } from './AssetCard';
 import { FileRow } from './FileRow';
 import { FolderCard } from './FolderCard';
 import { FolderRow } from './FolderRow';
-import { planFolderListing } from './folder-listing-layout';
-import type { BrowserFolder, FolderView } from './folder-listing-models';
-
-export type { BrowserFile, BrowserFolder, FolderView } from './folder-listing-models';
+import type { FolderListingPlan } from './folder-listing-layout';
 
 export interface FolderListingsProps {
-  folder: BrowserFolder;
-  view: FolderView;
-  filter: string;
-  selectedTags: ReadonlySet<string>;
+  plan: FolderListingPlan;
   href: (path: string) => string;
   assetURL: (path: string) => string;
-  onVisibleCountChange: (count: number, hasFilter: boolean) => void;
 }
 
 export function FolderListings({
-  folder,
-  view,
-  filter,
-  selectedTags,
+  plan,
   href,
   assetURL,
-  onVisibleCountChange,
 }: FolderListingsProps) {
-  const plan = planFolderListing(folder, view, filter, selectedTags);
-
-  useEffect(() => {
-    onVisibleCountChange(plan.count, plan.hasFilter);
-  }, [onVisibleCountChange, plan.count, plan.hasFilter]);
-
   if (plan.layout === 'empty') {
     return <p className="folder-empty">No items match this filter.</p>;
   }

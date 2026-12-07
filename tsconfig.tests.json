@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  "include": [
+    "tests/asset-domain.test.ts",
+    "tests/collection-paths.test.ts",
+    "tests/folder-count.test.ts",
+    "tests/folder-listing-layout.test.ts",
+    "tests/viewer-lifecycle.test.ts",
+    "tests/audio-playback.test.ts"
+  ]
+}
