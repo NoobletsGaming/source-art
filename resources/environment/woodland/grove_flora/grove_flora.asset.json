@@ -1,0 +1,30 @@
+{
+  "id": "woodland.grove_flora",
+  "display_name": "Grove Flora",
+  "contents": {
+    "folder": ".",
+    "textures": [
+      "Textures/T_GroveFloraBerry_BaseColor.png",
+      "Textures/T_GroveFloraBerry_NormalGL.png",
+      "Textures/T_GroveFloraBerry_Roughness.png",
+      "Textures/T_GroveFloraBud_BaseColor.png",
+      "Textures/T_GroveFloraBud_NormalGL.png",
+      "Textures/T_GroveFloraBud_Roughness.png",
+      "Textures/T_GroveFloraFungi_BaseColor.png",
+      "Textures/T_GroveFloraFungi_NormalGL.png",
+      "Textures/T_GroveFloraFungi_Roughness.png",
+      "Textures/T_GroveFloraHusk_BaseColor.png",
+      "Textures/T_GroveFloraHusk_NormalGL.png",
+      "Textures/T_GroveFloraHusk_Roughness.png",
+      "Textures/T_GroveFloraLeafDry_BaseColor.png",
+      "Textures/T_GroveFloraLeafDry_NormalGL.png",
+      "Textures/T_GroveFloraLeafDry_Roughness.png",
+      "Textures/T_GroveFloraLeaf_BaseColor.png",
+      "Textures/T_GroveFloraLeaf_NormalGL.png",
+      "Textures/T_GroveFloraLeaf_Roughness.png"
+    ],
+    "sources": [
+      "GroveFlora-HeroAndShelter.blend"
+    ]
+  }
+}

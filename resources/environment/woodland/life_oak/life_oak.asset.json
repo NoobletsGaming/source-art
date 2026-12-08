@@ -1,0 +1,28 @@
+{
+  "id": "woodland.life_oak",
+  "display_name": "Life Oak",
+  "contents": {
+    "folder": ".",
+    "textures": [
+      "Textures/T_LifeOakBarkBroad_BaseColor.png",
+      "Textures/T_LifeOakBarkBroad_NormalGL.png",
+      "Textures/T_LifeOakBarkBroad_Roughness.png",
+      "Textures/T_LifeOakBarkNear_BaseColor.png",
+      "Textures/T_LifeOakBarkNear_NormalGL.png",
+      "Textures/T_LifeOakBarkNear_Roughness.png",
+      "Textures/T_LifeOakBarkWorn_BaseColor.png",
+      "Textures/T_LifeOakBarkWorn_NormalGL.png",
+      "Textures/T_LifeOakBarkWorn_Roughness.png",
+      "Textures/T_LifeOakCanopy_BaseColor.png",
+      "Textures/T_LifeOakCanopy_NormalGL.png",
+      "Textures/T_LifeOakCanopy_Roughness.png",
+      "Textures/T_LifeOakMoss_BaseColor.png",
+      "Textures/T_LifeOakMoss_NormalGL.png",
+      "Textures/T_LifeOakMoss_Roughness.png"
+    ],
+    "sources": [
+      "LifeOak-CanopyAndTrunk.blend",
+      "LifeOak-RootsAndClimb.blend"
+    ]
+  }
+}
