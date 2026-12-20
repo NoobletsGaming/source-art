@@ -51,9 +51,10 @@ apart. Pip moves to the 7 cm web before returning to her seat. Use spider B's
 short rounded paws for the single bead correction. C remains a future
 appearance option. Test the paw and web in motion.
 
-The untracked Chibi Revision 21 master in the source-art working copy is unavailable in a clean
-checkout. Preserve it with its provenance before using it as a production
-source. Confirm its location and ownership with the character owner.
+The [Character Practice directory](../resources/characters/chibi/character-practice/)
+includes the Revision 21 master and animation rig as Git LFS files. Retrieve
+the LFS contents before opening them, and use the directory's README for
+provenance and the production handoff.
 
 ## Assignment and return
 

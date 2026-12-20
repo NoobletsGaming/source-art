@@ -8,6 +8,8 @@ Explore the woodland at Chibi’s height. This library holds the editable models
 
 Source assets live in [`resources/`](resources). Pass that directory as the source root to game exporters.
 
+For current Chibi model and motion source guidance, see the [Chibi character guide](resources/characters/chibi/README.md).
+
 | Woodland | Pip | First Steps |
 | --- | --- | --- |
 | [![Folded bellflower petals](docs/images/bellflower_folds_detail.jpg)](resources/environment/woodland) | [![Pip’s fairy silhouette](docs/images/pip.jpg)](resources/characters/pip) | [![The trail at the creek bend](docs/images/first-steps-bend.jpg)](docs/art-direction.md) |
