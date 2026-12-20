@@ -1,0 +1,11 @@
+{
+  "id": "characters/chibi/character-practice",
+  "display_name": "Chibi · Character Practice (Revision 21)",
+  "family": "characters.chibi",
+  "provenance": "Original fitted master from Strawberry Hollow #212, shipped in eb4051f. The GLB matches Character Practice at c1f096d. The animation rig is an editable import of that GLB with its 36 actions.",
+  "models": {"glb": "chibi_runner.glb"},
+  "contents": {
+    "folder": ".",
+    "sources": ["ChibiRunner-Revision21.blend", "ChibiRunner-AnimationRig.blend", "motion/Practice.blend"]
+  }
+}
