@@ -61,4 +61,15 @@ Start from its asset record or the actual exporter input. Confirm the named obje
 
 ## Hand off to the game
 
-Keep the integration exporters, Godot post-import scripts, runtime models, Scene Builder entries and level placements in the sibling game checkout. Run its exporter into a disposable directory first. Test the approved result in a game copy, preserving existing resource paths and UID sidecars. Record the art commit, game revision, command and checks together. For a runner or wardrobe replacement that changes face geometry, regenerate the expression bake and check transitions before replacing shipped files.
+Keep the integration exporters, Godot post-import scripts, runtime models, Designer Mode catalog entries and level placements in the sibling game checkout. Run its exporter into a disposable directory first. Test the approved result in a game copy, preserving existing resource paths and UID sidecars. Record the art commit, game revision, command and checks together. For a runner or wardrobe replacement that changes face geometry, regenerate the expression bake and check transitions before replacing shipped files.
+
+## Act I production handoffs
+
+Read the [approved reference lookup](docs/act-i-handoff.md) before assigning
+work for the opening. Resolve the catalogue ID and current approved revision
+before opening a master. Keep visual approval, production status and placement
+verification separate. The game owns reusable runtime scenes and placements.
+Use one dedicated chat per new art exception, without generation subagents.
+Preserve original studies and editable masters. Return the prompt, reference,
+source provenance and checks to the owning issue. Follow the game repository's
+current instructions for implementation and protected verification.
