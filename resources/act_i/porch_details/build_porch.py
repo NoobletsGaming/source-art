@@ -91,6 +91,35 @@ def paint_grain(mat):
 paint_grain(olive)
 paint_grain(edge)
 
+# The hall side is painted timber. Keep the porch finish unchanged and use
+# faint, mostly straight brush variation on the sheltered interior face.
+def interior_paint(name, hexcode, rough):
+    mat=material(name,hexcode,rough)
+    size=512
+    yy,xx=np.mgrid[0:size,0:size]/size
+    rng=np.random.default_rng(356)
+    grain=np.zeros((size,size))
+    for freq,weight in ((19,.34),(41,.28),(79,.20),(137,.12)):
+        phase=rng.uniform(0,math.tau)
+        grain += weight*np.sin(math.tau*freq*xx + phase
+                               + .13*np.sin(math.tau*yy*2+phase))
+    grain += .18*np.sin(math.tau*(xx*5+yy))
+    base=np.array([12.92*c if c <= .0031308 else 1.055*c**(1/2.4)-.055
+                   for c in mat.diffuse_color[:3]])
+    pixels=np.ones((size,size,4),dtype=np.float32)
+    pixels[:,:,:3]=np.clip(base[None,None,:]*(1+grain[:,:,None]*.012),0,1)
+    image=bpy.data.images.new(name+" subtle brush finish",width=size,height=size,alpha=False)
+    image.pixels.foreach_set(pixels.ravel())
+    image.pack()
+    tex=mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image=image
+    mat.node_tree.links.new(tex.outputs["Color"],
+                           mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    return mat
+
+inside_olive=interior_paint("Hall olive paint","8a9054",.55)
+inside_edge=interior_paint("Hall olive moulding","9a9e61",.53)
+
 # A batch has one mesh per material, so small repeated details stay inexpensive.
 class Batch:
     def __init__(self):
@@ -211,6 +240,8 @@ def export(name, batch, bevel=0, extra=()):
     for ob in objs:
         ob.select_set(True)
     bpy.context.view_layer.objects.active=objs[0]
+    if os.environ.get("PORCH_ONLY") and name != os.environ["PORCH_ONLY"]:
+        return objs
     # The exporter may emit intermediate PNGs for packed generated images.
     # Keep only the self-contained GLB in the runtime directory.
     with tempfile.TemporaryDirectory() as tmp:
@@ -251,6 +282,18 @@ for z in (.30,.90,1.48):
     door.tube(brass,(0,0,z-.045),(0,0,z+.045),.018,10)
     for h in (-.03,0,.03):
         door.ring(dark,(0,0,z+h),(1,0,0),(0,1,0),.018,.002,10,4)
+# Split the north-facing interior surfaces from the unchanged porch finish.
+# The door is built in X/Z, with its hall side along positive Y.
+for outside,inside in ((olive,inside_olive),(edge,inside_edge)):
+    verts,faces,smooth=door.parts[outside]
+    kept_faces=[]; kept_smooth=[]; inner_faces=[]; inner_smooth=[]
+    for face,sm in zip(faces,smooth):
+        if all(verts[i][1] > .02 for i in face):
+            inner_faces.append(face); inner_smooth.append(sm)
+        else:
+            kept_faces.append(face); kept_smooth.append(sm)
+    door.parts[outside]=(verts,kept_faces,kept_smooth)
+    door.parts[inside]=(verts,inner_faces,inner_smooth)
 assets=[export("front_door_leaf",door,.003)]
 
 knob=Batch()
@@ -444,4 +487,5 @@ for index, group in enumerate(assets):
     for obj in group:
         obj.location.x=index*3
 bpy.ops.object.select_all(action="DESELECT")
+bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(HERE/"porch_details.blend"))
