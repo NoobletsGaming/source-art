@@ -1,7 +1,7 @@
 {
   "id": "characters/pip",
   "display_name": "Pip",
-  "provenance": "Game fairy export from PipFairy.blend; SHA-256 a1b97031d90dfaefbd766dbaa5ecb28c0e2e458f11733a7eaf23cc9c72d8bda0",
+  "provenance": "PipFairy.blend, K1 fairy template with study 009 B leaf wings, Blender 5.3, tools/export_pip.py, SHA-256 1226a0a91c8d3598252c39224d00effaa8b84e263c93dd516d124f89b7e386b6",
   "models": {
     "glb": "pip.glb"
   },

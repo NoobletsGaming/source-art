@@ -17,9 +17,18 @@ approved K1 Pip reference. Preserve plum curls, one blossom on her left,
 yellow petals and four leaf wings. Use spider B's two eyes and eight short
 rounded paws. Keep C for a possible future accessibility setting.
 
+## Start a new fairy
+
+Duplicate PipFairy.blend under the new fairy's own name and folder. Keep the
+92 shared bones and 20 facial shape keys by name, including both hand and
+finger chains. Extend the rig as needed. Retain Anim_Pip_HoverWave and
+Anim_Pip_Celebrate for FairyVisual. Export to a separate GLB and compare
+against Pip in Godot. Check independent blinks and smiles and test a held
+prop on each posed palm using the game's pip_rig.gd controls.
+
 ## Game handoff
 
-The legacy Pip source uses centimetre coordinates. Its 0.01 visual wrapper
+The K1 Pip source uses centimetre coordinates. Its 0.01 visual wrapper
 converts those units once. It does not establish a 4 cm standing height.
 Measure neutral soles to crown, excluding hair ornaments and wings, beside
 5 cm Chibi on the same plane. Record the raw length, unit conversion and
