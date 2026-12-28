@@ -20,6 +20,8 @@ At close range, follow the five lobes around the rim and the pale lining into th
 
 ## Read Pip in motion
 
+Pip K1 is the approved template for all future fairies. Copy [PipFairy.blend](../resources/characters/pip/PipFairy.blend) into the new character’s folder and give it a unique asset ID and export path. Keep the master intact. Adapt the silhouette, palette, clothing and wings while preserving the shared controls and scale. Follow the [creature workflow](../.agents/skills/strawberry-hollow-creatures/SKILL.md) for rig and animation checks.
+
 <img src="images/pip.jpg" width="300" alt="Clay view of Pip showing the face, wings and hover pose">
 
 This clay view of Pip strips away colour to show the space around the wings and the face. Scrub hover and celebration at a small viewport size. Check whether the pose change reads before inspecting wing detail. Compare fairy proportions beside Chibi and use species-specific outlines for other creatures. [Pip master and animations](../resources/characters/pip)
