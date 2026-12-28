@@ -1,5 +1,5 @@
-import { imageTypes } from './folder-listing-models';
-import type { BrowserFile } from './folder-listing-models';
+import { imageTypes } from '../../domain/asset-index';
+import type { BrowserFile } from '../../domain/asset-index';
 
 export interface AssetCardProps {
   file: BrowserFile;

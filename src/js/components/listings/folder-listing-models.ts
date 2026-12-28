@@ -1,19 +1,11 @@
 import type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
 
-export type { FolderView } from '../FolderControls';
-export type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
-export { audioTypes, imageTypes } from '../../domain/asset-index.ts';
-
 export interface VisibleFolderItems {
   folders: BrowserFolder[];
   files: BrowserFile[];
 }
 
-export function collectFolderFiles(folder: BrowserFolder): BrowserFile[] {
-  return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];
-}
-
-export function getVisibleFolderItems(
+export function getFilteredFolderItems(
   folder: BrowserFolder,
   filter: string,
   selectedTags: ReadonlySet<string>,

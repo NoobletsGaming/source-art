@@ -1,15 +1,24 @@
 import type { AssetIndex, BrowserFile } from '../../domain/asset-index';
-import type { ResolvedAssetRoute } from '../../asset-route';
+import type { AssetView } from '../../asset-route';
 import type { StructuredAsset } from '../../inventory-types';
 
-export type AssetDetailIndex = Pick<AssetIndex, 'files' | 'folders' | 'assetsByFile' | 'assetsByFamily'>;
-export type AssetDetailRoute = Pick<ResolvedAssetRoute, 'path' | 'view' | 'owner' | 'slot'>;
+export type AssetDetailIndex = Pick<AssetIndex, 'files' | 'folders' | 'uniqueAssetByFile' | 'assetsByFamily'>;
 
-export interface AssetDetailViewProps {
+export interface AssetDetailProps {
   file: BrowserFile;
   asset?: StructuredAsset;
-  route: AssetDetailRoute;
   index: AssetDetailIndex;
   routeSignal: AbortSignal;
+}
+
+export interface StandardAssetDetailProps extends AssetDetailProps {
+  slot?: string;
+  onSelectSlot?: (slotId: string) => void;
+}
+
+export interface InspectorAssetDetailProps extends AssetDetailProps {
+  inspectorMode: AssetView;
+  owner?: string;
+  slot?: string;
   onHeadingDownloadOwnerChange?: (owner?: BrowserFile, asset?: StructuredAsset) => void;
 }

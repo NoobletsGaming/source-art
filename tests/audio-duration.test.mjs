@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatAudioDuration } from '../src/js/audio-duration.js';
+import { formatAudioDuration } from '../src/js/components/audio/audio-duration.js';
 
 test('audio duration uses unpadded minutes and padded seconds and milliseconds', () => {
   assert.equal(formatAudioDuration(0), '0:00.000');

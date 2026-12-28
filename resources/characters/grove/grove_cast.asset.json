@@ -1,0 +1,17 @@
+{
+  "id": "characters.grove",
+  "display_name": "First Steps Grove Cast",
+  "contents": {
+    "folder": ".",
+    "textures": [
+      "Textures/T_GroveCastFairies_BaseColor.png",
+      "Textures/T_GroveCastFairies_Roughness.png",
+      "Textures/T_GroveCastCritters_BaseColor.png",
+      "Textures/T_GroveCastCritters_Roughness.png"
+    ],
+    "sources": [
+      "GroveCast-Fairies.blend",
+      "GroveCast-Critters.blend"
+    ]
+  }
+}

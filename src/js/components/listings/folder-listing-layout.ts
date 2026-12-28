@@ -1,9 +1,8 @@
-import {
-  audioTypes,
-  getVisibleFolderItems,
-  imageTypes,
-} from './folder-listing-models.ts';
-import type { BrowserFile, BrowserFolder, FolderView } from './folder-listing-models.ts';
+import { audioTypes, imageTypes } from '../../domain/asset-index.ts';
+import { isSoundEffectsRoot } from '../../domain/collection-paths.ts';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index.ts';
+import { getFilteredFolderItems } from './folder-listing-models.ts';
+import type { FolderView } from '../FolderControls';
 
 interface FolderListingPlanBase {
   count: number;
@@ -40,7 +39,7 @@ export function planFolderListing(
   filter: string,
   selectedTags: ReadonlySet<string>,
 ): FolderListingPlan {
-  const { folders, files } = getVisibleFolderItems(folder, filter, selectedTags);
+  const { folders, files } = getFilteredFolderItems(folder, filter, selectedTags);
   const count = folders.length + files.length;
   const hasFilter = Boolean(filter.trim() || selectedTags.size);
 
@@ -51,7 +50,7 @@ export function planFolderListing(
       layout: 'list',
       count,
       hasFilter,
-      soundEffects: folder.path === 'audio/sfx',
+      soundEffects: isSoundEffectsRoot(folder.path),
       sections: sectionsOf(
         { type: 'folders', items: folders },
         { type: 'files', items: files },
@@ -59,7 +58,7 @@ export function planFolderListing(
     };
   }
 
-  if (folder.path === 'audio/sfx') {
+  if (isSoundEffectsRoot(folder.path)) {
     const audioFiles = files.filter(file => audioTypes.has(file.type));
     const otherFiles = files.filter(file => !audioTypes.has(file.type));
     return {
@@ -86,4 +85,8 @@ export function planFolderListing(
       { type: 'files', items: otherFiles },
     ),
   };
+}
+
+export function folderListingStatus(plan: Pick<FolderListingPlan, 'count' | 'hasFilter'>): string {
+  return plan.hasFilter ? `${plan.count} ${plan.count === 1 ? 'result' : 'results'} in this folder` : '';
 }

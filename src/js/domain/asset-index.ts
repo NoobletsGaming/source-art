@@ -24,24 +24,28 @@ export interface BrowserFolder {
   metadata?: AssetFolderMetadata;
 }
 
+/** `null` means multiple assets claim the file; a missing key means no asset claims it. */
+type UniqueAssetFileAssociation = StructuredAsset | null;
+
 export interface AssetIndex {
   root: BrowserFolder;
   folders: Map<string, BrowserFolder>;
   files: Map<string, BrowserFile>;
   assetsById: Map<string, StructuredAsset>;
-  assetsByFile: Map<string, StructuredAsset | null>;
+  uniqueAssetByFile: Map<string, UniqueAssetFileAssociation>;
   assetsByFamily: Map<string, StructuredAsset[]>;
   assetsByFolder: Map<string, StructuredAsset>;
 }
 
-export const imageTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif']);
 export const audioTypes = new Set(['wav', 'ogg', 'mp3', 'flac']);
-export const modelTypes = new Set(['glb', 'gltf', 'fbx', 'obj']);
-export const textureTypes = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
 export const videoTypes = new Set(['mp4', 'webm']);
+export { imageTypes, modelTypes, textureTypes } from './asset-formats.js';
 
 export function extensionOf(path: string): string {
-  return path.split('.').at(-1)?.toLowerCase() || '';
+  const filename = path.split(/[\\/]/).at(-1) || '';
+  const dot = filename.lastIndexOf('.');
+  if (dot <= 0 || dot === filename.length - 1) return '';
+  return filename.slice(dot + 1).toLowerCase();
 }
 
 export function isHiddenAssetPath(
@@ -119,7 +123,7 @@ export function createAssetIndex(
   }
 
   const assetsById = new Map(structuredAssets.map(asset => [asset.id, asset]));
-  const assetsByFile = new Map<string, StructuredAsset | null>();
+  const uniqueAssetByFile = new Map<string, UniqueAssetFileAssociation>();
   const assetsByFamily = new Map<string, StructuredAsset[]>();
   for (const asset of structuredAssets) {
     if (asset.family) {
@@ -128,7 +132,7 @@ export function createAssetIndex(
       assetsByFamily.set(asset.family, family);
     }
     for (const path of new Set([...asset.models, ...asset.textures])) {
-      assetsByFile.set(path, assetsByFile.has(path) ? null : asset);
+      uniqueAssetByFile.set(path, uniqueAssetByFile.has(path) ? null : asset);
     }
   }
   const assetsByFolder = new Map(
@@ -142,7 +146,7 @@ export function createAssetIndex(
     folders,
     files,
     assetsById,
-    assetsByFile,
+    uniqueAssetByFile,
     assetsByFamily,
     assetsByFolder,
   };

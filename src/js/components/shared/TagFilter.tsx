@@ -18,12 +18,25 @@ const groups: Array<{ kind: TagBadgeKind; heading: string }> = [
 ];
 
 export function TagFilter({ labels, selectedTags, getKind, onChange }: TagFilterProps) {
+  const uniqueLabels = [...new Set(labels)].sort((first, second) => first.localeCompare(second));
+  const labelsKey = uniqueLabels.join('\u0000');
+
+  return (
+    <TagFilterDisclosure
+      key={labelsKey}
+      labels={uniqueLabels}
+      selectedTags={selectedTags}
+      getKind={getKind}
+      onChange={onChange}
+    />
+  );
+}
+
+function TagFilterDisclosure({ labels, selectedTags, getKind, onChange }: TagFilterProps) {
   const root = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const titleId = useId();
-  const uniqueLabels = [...new Set(labels)].sort((first, second) => first.localeCompare(second));
-  const labelsKey = uniqueLabels.join('\u0000');
   const activeLabel = selectedTags.size
     ? `Filter by tags, ${selectedTags.size} selected`
     : 'Filter by tags';
@@ -46,17 +59,13 @@ export function TagFilter({ labels, selectedTags, getKind, onChange }: TagFilter
     };
   }, [open]);
 
-  useEffect(() => {
-    setOpen(false);
-  }, [labelsKey]);
-
   const clear = () => onChange(new Set());
 
   return (
     <details
       ref={root}
       className="tag-filter"
-      hidden={uniqueLabels.length === 0}
+      hidden={labels.length === 0}
       open={open}
       onToggle={event => setOpen(event.currentTarget.open)}
     >
@@ -77,7 +86,7 @@ export function TagFilter({ labels, selectedTags, getKind, onChange }: TagFilter
         </div>
         <div className="tag-filter__groups">
           {groups.map(group => {
-            const groupLabels = uniqueLabels.filter(label => (getKind?.(label) || 'other') === group.kind);
+            const groupLabels = labels.filter(label => (getKind?.(label) || 'other') === group.kind);
             if (!groupLabels.length) return null;
 
             return (

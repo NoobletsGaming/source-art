@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode, Ref } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { serializeAssetRouteHash } from '../../asset-route';
 import { isHiddenAssetPath } from '../../domain/asset-index';
 import type { AssetIndex } from '../../domain/asset-index';
 import { X } from '../../icons.js';
-import { AssetHeading } from '../shared/AssetHeading';
 import { LucideIcon } from '../LucideIcon';
 import { Breadcrumbs } from './Breadcrumbs';
 import { FolderTree } from './FolderTree';
@@ -18,49 +17,47 @@ export type ShellNavigationSnapshot = Pick<AssetIndex, 'root' | 'folders' | 'fil
 
 export interface AssetBrowserShellProps {
   snapshot: ShellNavigationSnapshot;
-  headingTitle: ReactNode;
-  headingDownloads?: ReactNode;
-  headingControls?: ReactNode;
-  headingRef?: Ref<HTMLHeadingElement>;
-  details?: ReactNode;
-  filterStatus?: string;
-  showViewer?: boolean;
-  showListing?: boolean;
-  viewer?: ReactNode;
-  listing?: ReactNode;
-  viewerRef?: Ref<HTMLDivElement>;
+  routeRevision: number;
+  children: ReactNode;
 }
 
-export function AssetBrowserShell({
-  snapshot,
-  headingTitle,
-  headingDownloads,
-  headingControls,
-  headingRef,
-  details,
-  filterStatus = '',
-  showViewer = false,
-  showListing = false,
-  viewer,
-  listing,
-  viewerRef,
-}: AssetBrowserShellProps) {
+export function AssetBrowserShell({ snapshot, routeRevision, children }: AssetBrowserShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
+  const content = useRef<HTMLElement>(null);
   const closeFolders = useRef<HTMLButtonElement>(null);
   const folderTrigger = useRef<HTMLButtonElement>(null);
   const searchTrigger = useRef<HTMLButtonElement>(null);
   const drawerOpener = useRef<HTMLButtonElement | null>(null);
   const searchOpener = useRef<HTMLElement | null>(null);
   const restoreDrawerFocus = useRef(false);
+  const routeFocusTarget = useRef<string | null>(null);
   const drawerOpenRef = useRef(false);
   drawerOpenRef.current = drawerOpen;
 
+  const closeDrawer = useCallback((restoreFocus = true) => {
+    if (!drawerOpenRef.current) return;
+    restoreDrawerFocus.current = restoreFocus;
+    drawerOpenRef.current = false;
+    setDrawerOpen(false);
+  }, []);
+
   useLayoutEffect(() => {
     if (drawerOpen) {
-      closeFolders.current?.focus();
-      return;
+      let frame = 0;
+      const focusCloseButton = () => {
+        if (!drawerOpenRef.current) return;
+        const drawerVisible = sidebar.current
+          && window.getComputedStyle(sidebar.current).visibility === 'visible';
+        if (!drawerVisible) {
+          frame = window.requestAnimationFrame(focusCloseButton);
+          return;
+        }
+        closeFolders.current?.focus({ preventScroll: true });
+      };
+      frame = window.requestAnimationFrame(focusCloseButton);
+      return () => window.cancelAnimationFrame(frame);
     }
     if (restoreDrawerFocus.current && drawerOpener.current?.isConnected) {
       drawerOpener.current.focus();
@@ -68,28 +65,66 @@ export function AssetBrowserShell({
     restoreDrawerFocus.current = false;
   }, [drawerOpen]);
 
+  useLayoutEffect(() => {
+    const expectedHash = routeFocusTarget.current;
+    if (!expectedHash) return;
+    routeFocusTarget.current = null;
+    if (expectedHash !== window.location.hash) return;
+    const selected = content.current?.querySelector<HTMLAnchorElement>(
+      '[data-viewer-root] [data-route-focus="related-model"][aria-current="location"]',
+    );
+    if (selected) {
+      selected.focus({ preventScroll: true });
+      selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
+    const heading = content.current?.querySelector<HTMLHeadingElement>('#title');
+    if (!heading) return;
+    heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }, [routeRevision]);
+
   useEffect(() => {
     const media = window.matchMedia('(min-width: 761px)');
     const closeOnDesktop = (event: MediaQueryListEvent) => {
-      if (!event.matches || !drawerOpenRef.current) return;
-      restoreDrawerFocus.current = false;
-      drawerOpenRef.current = false;
-      setDrawerOpen(false);
+      if (!event.matches) return;
+      closeDrawer(false);
     };
     media.addEventListener('change', closeOnDesktop);
     return () => media.removeEventListener('change', closeOnDesktop);
+  }, [closeDrawer]);
+
+  useEffect(() => {
+    const captureRouteFocusIntent = (event: MouseEvent) => {
+      routeFocusTarget.current = null;
+      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey
+          || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const link = target.closest<HTMLAnchorElement>('[data-route-focus="related-model"]');
+      if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+
+      const current = new URL(window.location.href);
+      const destination = new URL(link.href, current);
+      if (destination.origin !== current.origin || destination.pathname !== current.pathname
+          || destination.search !== current.search || destination.hash === current.hash) return;
+
+      routeFocusTarget.current = destination.hash;
+      queueMicrotask(() => {
+        if (event.defaultPrevented && routeFocusTarget.current === destination.hash) {
+          routeFocusTarget.current = null;
+        }
+      });
+    };
+    document.addEventListener('click', captureRouteFocusIntent, true);
+    return () => document.removeEventListener('click', captureRouteFocusIntent, true);
   }, []);
 
   useEffect(() => {
-    const closeOnHashChange = () => {
-      if (!drawerOpenRef.current) return;
-      restoreDrawerFocus.current = false;
-      drawerOpenRef.current = false;
-      setDrawerOpen(false);
-    };
+    const closeOnHashChange = () => closeDrawer(false);
     window.addEventListener('hashchange', closeOnHashChange);
     return () => window.removeEventListener('hashchange', closeOnHashChange);
-  }, []);
+  }, [closeDrawer]);
 
   useEffect(() => {
     const onShortcut = (event: globalThis.KeyboardEvent) => {
@@ -122,19 +157,13 @@ export function AssetBrowserShell({
     setDrawerOpen(true);
   }
 
-  function closeDrawer(restoreFocus = true) {
-    if (!drawerOpenRef.current) return;
-    restoreDrawerFocus.current = restoreFocus;
-    drawerOpenRef.current = false;
-    setDrawerOpen(false);
-  }
-
   function toggleDrawer() {
     if (drawerOpenRef.current) closeDrawer();
     else openDrawer();
   }
 
   function trapDrawerFocus(event: ReactKeyboardEvent<HTMLElement>) {
+    if (!drawerOpenRef.current) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       closeDrawer();
@@ -142,7 +171,16 @@ export function AssetBrowserShell({
     }
     if (event.key !== 'Tab') return;
     const focusable = [...(sidebar.current?.querySelectorAll<HTMLElement>('a[href], summary, button:not([disabled])') || [])]
-      .filter(node => node.getClientRects().length > 0);
+      .filter(node => {
+        if (!node.getClientRects().length) return false;
+        let branch = node.closest('details');
+        while (branch) {
+          const summary = branch.querySelector(':scope > summary');
+          if (!branch.open && !summary?.contains(node)) return false;
+          branch = branch.parentElement?.closest('details') ?? null;
+        }
+        return true;
+      });
     if (!focusable.length) return;
     const first = focusable[0];
     const last = focusable.at(-1);
@@ -218,7 +256,7 @@ export function AssetBrowserShell({
             href={href}
           />
         </aside>
-        <section className="workspace__content" aria-labelledby="title" inert={drawerOpen || undefined}>
+        <section ref={content} className="workspace__content" aria-labelledby="title" inert={drawerOpen || undefined}>
           <Breadcrumbs
             path={snapshot.currentPath}
             rootName={snapshot.root.name}
@@ -226,18 +264,7 @@ export function AssetBrowserShell({
             files={snapshot.files}
             href={href}
           />
-          <AssetHeading
-            headingRef={headingRef}
-            title={headingTitle}
-            downloads={headingDownloads}
-            controls={headingControls}
-          />
-          <p id="details" className="asset-details">{details}</p>
-          <p className="folder-controls__status" data-filter-status role="status">{filterStatus}</p>
-          <div id="panel">
-            <div ref={viewerRef} className="workspace__viewer" data-viewer-root hidden={!showViewer}>{viewer}</div>
-            <div className="workspace__listing" data-listing-root hidden={!showListing}>{listing}</div>
-          </div>
+          {children}
         </section>
       </main>
       <SpotlightSearch

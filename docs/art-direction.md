@@ -12,7 +12,7 @@ Follow the warm path with your eye through the bend. Hold the broad value differ
 
 ![First Steps flower palette](images/flower-palette.jpg)
 
-Use the palette to compare whole clusters against the ground. A taller arching stem can mark a turn while low, softer clusters leave the trail readable. Give each species a distinct stem gesture and flower outline before tuning hue. [Full palette](../resources/environment/woodland/first_steps_moss_review/FirstSteps-Palette-Flowers.png)
+Use the palette to compare whole clusters against the ground. A taller arching stem can mark a turn while low, softer clusters leave the trail readable. Give each species a distinct stem gesture and flower outline before tuning hue. [Flower palette preview](images/flower-palette.jpg)
 
 ![Close view of the arching bellflower's folded petals](images/bellflower_folds_detail.jpg)
 
@@ -23,3 +23,12 @@ At close range, follow the five lobes around the rim and the pale lining into th
 <img src="images/pip.jpg" width="300" alt="Clay view of Pip showing the face, wings and hover pose">
 
 This clay view of Pip strips away colour to show the space around the wings and the face. Scrub hover and celebration at a small viewport size. Check whether the pose change reads before inspecting wing detail. Compare fairy proportions beside Chibi and use species-specific outlines for other creatures. [Pip master and animations](../resources/characters/pip)
+
+## Act I references
+
+The [handoff guide](act-i-handoff.md) identifies the approved references for
+the house, woodland and miniature characters. Use the existing First Steps
+studies for their own setting. For Act I, check the catalogue and continuity
+ruling before interpreting an older illustration. Pip's approved four leaf
+wings and the rounded spider B govern their appearance. Spider C is an
+optional future appearance that still needs motion and player testing.

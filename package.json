@@ -8,9 +8,13 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "dev:browser-test": "vite --base / --host 127.0.0.1 --port 4178 --strictPort --bypass-lock",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs",
+    "test": "npm run typecheck:tests && node --test tests/*.test.mjs tests/*.test.ts",
+    "typecheck:tests": "tsc --project tsconfig.tests.json",
+    "test:browser": "playwright test --config=playwright.config.js",
+    "test:pages": "playwright test --config=playwright.pages.config.js",
     "lint": "npm run lint:scss && npm run lint:js",
     "lint:scss": "stylelint \"src/scss/**/*.scss\"",
     "lint:js": "eslint src vite.config.js",
@@ -18,10 +22,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
     "eslint": "^10.16.0",
     "globals": "^17.13.0",
+    "js-yaml": "^4.1.0",
     "sass": "^1.108.2",
     "stylelint": "^17.16.0",
     "stylelint-config-standard-scss": "^17.0.0",
@@ -29,7 +38,6 @@
     "vite": "8.4.1"
   },
   "dependencies": {
-    "js-yaml": "^4.1.0",
     "lucide": "1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

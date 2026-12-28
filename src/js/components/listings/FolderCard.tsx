@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
+import { imageTypes } from '../../domain/asset-index';
+import { isConceptsDescendant } from '../../domain/collection-paths';
+import type { BrowserFile, BrowserFolder } from '../../domain/asset-index';
 import { getFolderIcon } from '../folder-icons';
 import { LucideIcon } from '../LucideIcon';
-import { collectFolderFiles, imageTypes } from './folder-listing-models';
-import type { BrowserFile, BrowserFolder } from './folder-listing-models';
 import { CountBadge, FolderRouteLink, PreviewTile } from './folder-listing-shared';
 
 export interface FolderCardProps {
@@ -15,13 +16,17 @@ interface FolderCardPresentationProps extends FolderCardProps {
   contactSheet: boolean;
 }
 
+function collectFolderFiles(folder: BrowserFolder): BrowserFile[] {
+  return [...folder.files, ...folder.folders.flatMap(collectFolderFiles)];
+}
+
 function FolderCardPresentation({
   folder,
   href,
   assetURL,
   contactSheet,
 }: FolderCardPresentationProps) {
-  const conceptFiles = folder.path.startsWith('concepts/') ? collectFolderFiles(folder) : [];
+  const conceptFiles = isConceptsDescendant(folder.path) ? collectFolderFiles(folder) : [];
   const previews: BrowserFile[] = conceptFiles.filter(file => imageTypes.has(file.type)).slice(0, 3);
   const coverImage = folder.metadata?.cover_image;
   const hasPreviews = previews.length > 0;

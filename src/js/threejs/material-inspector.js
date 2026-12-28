@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { assetURL } from '../asset-url.js';
+import { releaseBestEffort } from './cleanup-operations.js';
+import { bindImagePointerPan } from './inspector-interaction-helpers.js';
 import { getMaterialSlots, getTextureOwners } from './woodland-materials.js';
+
+/** @typedef {import('./material-inspector-types.js').MaterialInspectorOptions} MaterialInspectorOptions */
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -249,20 +253,26 @@ function bindCleanupToSignal(cleanup, signal) {
 /**
  * Mounts the Phase 3 material workspace. `model` is owned by the route caller;
  * the returned cleanup releases only this workspace's renderer and preview clones.
+ *
+ * @param {HTMLElement} host
+ * @param {MaterialInspectorOptions} options
+ * @returns {() => void}
  */
-export function showMaterialInspector(host, options = {}) {
+export function showMaterialInspector(host, options) {
   if (!host || options.signal?.aborted) return () => {};
 
   const {
     model,
     signal: lifecycleSignal,
-    path = '',
+    path,
     slot: requestedSlot = '',
     materialHref,
     modelHref,
     textureHref,
-    mode = 'material',
-    texturePath = '',
+    mode,
+    texturePath,
+    textureOwners,
+    fallbackStatus,
     sourceHref,
   } = options;
   const textureMode = mode === 'texture';
@@ -340,39 +350,37 @@ export function showMaterialInspector(host, options = {}) {
   let mapOffsetX = 0;
   let mapOffsetY = 0;
   let disposed = false;
-  let pointerController;
+  let pointerPanCleanup;
   let sourceMapTexture = selectedMap?.texture;
   const channelButtons = new Map();
-  const owners = activeTextureOwners(textureMode ? texturePath : selectedMap?.path);
+  const owners = textureMode && Array.isArray(textureOwners)
+    ? [...textureOwners]
+    : activeTextureOwners(textureMode ? texturePath : selectedMap?.path);
 
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
     const releases = [
-      () => pointerController?.abort(),
-      () => listenerController.abort(),
-      () => mapResize?.disconnect(),
-      () => resizeObserver?.disconnect(),
-      () => renderer?.setAnimationLoop(null),
-      () => sphereGeometry?.dispose(),
-      () => previewMaterial?.dispose(),
-      ...[...ownedTextures].map(texture => () => texture.dispose()),
-      () => renderer?.dispose(),
-      () => renderer?.forceContextLoss(),
-      () => scene?.clear(),
+      { operation: 'remove map pan listeners', release: () => pointerPanCleanup?.() },
+      { operation: 'abort inspector listeners', release: () => listenerController.abort() },
+      { operation: 'disconnect map observer', release: () => mapResize?.disconnect() },
+      { operation: 'disconnect preview observer', release: () => resizeObserver?.disconnect() },
+      { operation: 'stop renderer animation', release: () => renderer?.setAnimationLoop(null) },
+      { operation: 'dispose preview geometry', release: () => sphereGeometry?.dispose() },
+      { operation: 'dispose preview material', release: () => previewMaterial?.dispose() },
+      ...[...ownedTextures].map(texture => ({
+        operation: 'dispose preview texture',
+        release: () => texture.dispose(),
+      })),
+      { operation: 'dispose renderer', release: () => renderer?.dispose() },
+      { operation: 'release renderer context', release: () => renderer?.forceContextLoss() },
+      { operation: 'clear inspector scene', release: () => scene?.clear() },
+      { operation: 'clear map image load handler', release: () => { image.onload = null; } },
+      { operation: 'clear map image error handler', release: () => { image.onerror = null; } },
+      { operation: 'remove map image source', release: () => image.removeAttribute('src') },
+      { operation: 'remove inspector root', release: () => root.remove() },
     ];
-    for (const release of releases) {
-      try {
-        release();
-      } catch {
-        // Continue releasing the workspace if one resource has already failed cleanup.
-      }
-    }
-    pointerController = undefined;
-    image.onload = null;
-    image.onerror = null;
-    image.removeAttribute('src');
-    root.remove();
+    releaseBestEffort('material inspector', releases);
   };
 
   function updateMapTransform() {
@@ -848,6 +856,7 @@ export function showMaterialInspector(host, options = {}) {
       materialSurface.surface.hidden = true;
     }
     initSphere();
+    if (fallbackStatus) status.textContent = fallbackStatus;
     renderChannels();
     setMap(selectedMap);
 
@@ -920,29 +929,21 @@ export function showMaterialInspector(host, options = {}) {
     mapOneToOne.addEventListener('click', () => fitMap(true), { signal });
     mapZoomOut.addEventListener('click', () => { mapScale = Math.max(0.1, mapScale / 1.25); updateMapTransform(); }, { signal });
     mapZoomIn.addEventListener('click', () => { mapScale = Math.min(16, mapScale * 1.25); updateMapTransform(); }, { signal });
-    image.addEventListener('pointerdown', event => {
-      if (!imageWidth || !imageHeight) return;
-      pointerController?.abort();
-      pointerController = new AbortController();
-      const { signal: pointerSignal } = pointerController;
-      image.setPointerCapture(event.pointerId);
-      const startX = event.clientX;
-      const startY = event.clientY;
-      const originalX = mapOffsetX;
-      const originalY = mapOffsetY;
-      const move = next => {
-        mapOffsetX = THREE.MathUtils.clamp(originalX + next.clientX - startX, -imageWidth, imageWidth);
-        mapOffsetY = THREE.MathUtils.clamp(originalY + next.clientY - startY, -imageHeight, imageHeight);
+    let originalX = mapOffsetX;
+    let originalY = mapOffsetY;
+    pointerPanCleanup = bindImagePointerPan(image, {
+      signal,
+      canPan: () => Boolean(imageWidth && imageHeight),
+      onStart: () => {
+        originalX = mapOffsetX;
+        originalY = mapOffsetY;
+      },
+      onMove: (deltaX, deltaY) => {
+        mapOffsetX = THREE.MathUtils.clamp(originalX + deltaX, -imageWidth, imageWidth);
+        mapOffsetY = THREE.MathUtils.clamp(originalY + deltaY, -imageHeight, imageHeight);
         updateMapTransform();
-      };
-      const end = () => {
-        pointerController?.abort();
-        pointerController = undefined;
-      };
-      image.addEventListener('pointermove', move, { signal: pointerSignal });
-      image.addEventListener('pointerup', end, { once: true, signal: pointerSignal });
-      image.addEventListener('pointercancel', end, { once: true, signal: pointerSignal });
-    }, { signal });
+      },
+    });
     mapResize = new ResizeObserver(() => fitMap(false));
     mapResize.observe(mapSurface.viewport);
   } catch (error) {

@@ -1,4 +1,5 @@
 import { imageTypes, modelTypes, textureTypes } from './domain/asset-index.ts';
+import { isConceptsDescendant } from './domain/collection-paths.ts';
 import type { AssetIndex, BrowserFile, BrowserFolder } from './domain/asset-index.ts';
 import type { StructuredAsset } from './inventory-types.ts';
 
@@ -29,14 +30,38 @@ export interface ResolvedAssetRoute {
   slot?: string;
 }
 
-export interface AssetRouteTargets {
-  requestedFile?: BrowserFile;
-  file?: BrowserFile;
-  folderAsset?: StructuredAsset;
-  isInspectorRoute: boolean;
-  directGalleryFile?: BrowserFile;
-  galleryFolder?: BrowserFolder;
-  currentFolderRoute?: BrowserFolder;
+export type AssetRouteTargets =
+  | { kind: 'folder'; folder: BrowserFolder }
+  | { kind: 'asset'; folderAsset: StructuredAsset; detailFile: BrowserFile; folder: BrowserFolder }
+  | { kind: 'gallery'; galleryFolder: BrowserFolder; initialGalleryFile?: BrowserFile; requestedFile?: BrowserFile }
+  | { kind: 'file'; requestedFile: BrowserFile; detailFile: BrowserFile }
+  | {
+    kind: 'inspector';
+    requestedFile: BrowserFile;
+    detailFile: BrowserFile;
+    inspectorMode: AssetView;
+  };
+
+export interface AssetRouteContext {
+  targets: AssetRouteTargets;
+  asset?: StructuredAsset;
+  activeFolderPath: string;
+}
+
+interface SplitAssetRouteHash {
+  rawPath: string;
+  hasQuery: boolean;
+  params: URLSearchParams;
+}
+
+function splitAssetRouteHash(hash: string): SplitAssetRouteHash {
+  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
+  const separator = fragment.indexOf('?');
+  return {
+    rawPath: separator === -1 ? fragment : fragment.slice(0, separator),
+    hasQuery: separator !== -1,
+    params: new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1)),
+  };
 }
 
 export function serializeAssetRouteHash({ path, values = {} }: AssetRouteHashInput): string {
@@ -49,10 +74,7 @@ export function serializeAssetRouteHash({ path, values = {} }: AssetRouteHashInp
 }
 
 export function replaceAssetRouteParam(hash: string, key: string, value: AssetRouteValue): string {
-  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
-  const separator = fragment.indexOf('?');
-  const rawPath = separator === -1 ? fragment : fragment.slice(0, separator);
-  const params = new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1));
+  const { rawPath, params } = splitAssetRouteHash(hash);
   if (value === undefined || value === null || value === '') params.delete(key);
   else params.set(key, String(value));
   return `#${rawPath}?${params.toString()}`;
@@ -72,17 +94,15 @@ export function parseAssetRouteHash(
   hash: string,
   resolvePath: (path: string) => string = path => path,
 ): AssetRouteHash {
-  const fragment = hash.startsWith('#') ? hash.slice(1) : hash;
-  const separator = fragment.indexOf('?');
-  const rawPath = separator === -1 ? fragment : fragment.slice(0, separator);
-  const params = new URLSearchParams(separator === -1 ? '' : fragment.slice(separator + 1));
+  const { rawPath, hasQuery, params } = splitAssetRouteHash(hash);
 
-  let path = '';
+  let decodedPath: string | undefined;
   try {
-    path = resolvePath(decodeURIComponent(rawPath));
+    decodedPath = decodeURIComponent(rawPath);
   } catch {
     // Invalid percent escapes resolve to the library root.
   }
+  const path = decodedPath === undefined ? '' : resolvePath(decodedPath);
 
   const rawOwner = params.get('owner');
   const owner = rawOwner === null ? undefined : resolvePath(rawOwner);
@@ -90,7 +110,7 @@ export function parseAssetRouteHash(
 
   return {
     path,
-    hasQuery: separator !== -1,
+    hasQuery,
     params,
     assetId: params.get('asset') || undefined,
     view: params.get('view') || undefined,
@@ -132,34 +152,78 @@ export function resolveAssetRouteTargets(
   index: AssetIndex,
 ): AssetRouteTargets {
   const { path } = route;
-  const folderAsset = index.assetsByFolder.get(path);
   const requestedFile = index.files.get(path);
-  const file = requestedFile || index.files.get(folderAsset?.models[0] || '');
-  const isInspectorRoute = (route.view === 'material' && modelTypes.has(file?.type || ''))
-    || (route.view === 'texture' && textureTypes.has(file?.type || ''));
-  const parentPath = requestedFile ? requestedFile.path.split('/').slice(0, -1).join('/') : undefined;
-  const requestedParentFolder = parentPath === undefined ? undefined : index.folders.get(parentPath);
-  const directGalleryFile = requestedFile
-    && !isInspectorRoute
-    && requestedParentFolder?.path.startsWith('concepts/')
-    && imageTypes.has(requestedFile.type)
-    ? requestedFile
+  if (requestedFile) {
+    if (route.view) {
+      return {
+        kind: 'inspector',
+        requestedFile,
+        detailFile: requestedFile,
+        inspectorMode: route.view,
+      };
+    }
+
+    const parentPath = requestedFile.path.split('/').slice(0, -1).join('/');
+    const parentFolder = index.folders.get(parentPath);
+    if (
+      parentFolder
+      && isConceptsDescendant(parentFolder.path)
+      && imageTypes.has(requestedFile.type)
+    ) {
+      return {
+        kind: 'gallery',
+        galleryFolder: parentFolder,
+        initialGalleryFile: requestedFile,
+        requestedFile,
+      };
+    }
+
+    return { kind: 'file', requestedFile, detailFile: requestedFile };
+  }
+
+  const requestedFolder = index.folders.get(path);
+  const folder = requestedFolder || index.root;
+  const folderAsset = index.assetsByFolder.get(path);
+  const assetDetailFile = folderAsset && index.files.get(folderAsset.models[0] || '');
+  if (requestedFolder && folderAsset && assetDetailFile) {
+    return { kind: 'asset', folderAsset, detailFile: assetDetailFile, folder: requestedFolder };
+  }
+
+  if (
+    requestedFolder
+    && isConceptsDescendant(requestedFolder.path)
+    && requestedFolder.files.some(candidate => imageTypes.has(candidate.type))
+  ) {
+    return {
+      kind: 'gallery',
+      galleryFolder: requestedFolder,
+      initialGalleryFile: undefined,
+      requestedFile: undefined,
+    };
+  }
+
+  return { kind: 'folder', folder };
+}
+
+export function resolveAssetRouteContext(
+  route: ResolvedAssetRoute,
+  index: AssetIndex,
+): AssetRouteContext {
+  const targets = resolveAssetRouteTargets(route, index);
+  const detailFile = 'detailFile' in targets
+    ? targets.detailFile
+    : targets.kind === 'gallery' ? targets.initialGalleryFile : undefined;
+  const associatedAsset = detailFile && modelTypes.has(detailFile.type)
+    ? index.uniqueAssetByFile.get(detailFile.path) || undefined
     : undefined;
-  const currentFolderRoute = !requestedFile ? index.folders.get(path) : undefined;
-  const galleryFolder = directGalleryFile
-    ? requestedParentFolder
-    : !file && currentFolderRoute?.path.startsWith('concepts/')
-      && currentFolderRoute.files.some(candidate => imageTypes.has(candidate.type))
-      ? currentFolderRoute
-      : undefined;
+  const asset = route.asset || (targets.kind === 'asset' ? targets.folderAsset : associatedAsset);
+  const requestedFile = targets.kind === 'file' || targets.kind === 'inspector'
+    ? targets.requestedFile
+    : targets.kind === 'gallery' ? targets.requestedFile : undefined;
 
   return {
-    requestedFile,
-    file,
-    folderAsset,
-    isInspectorRoute,
-    directGalleryFile,
-    galleryFolder,
-    currentFolderRoute,
+    targets,
+    asset,
+    activeFolderPath: requestedFile ? route.path.split('/').slice(0, -1).join('/') : route.path,
   };
 }

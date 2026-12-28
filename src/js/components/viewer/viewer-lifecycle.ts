@@ -16,15 +16,17 @@ export function createViewerLifecycleScope(routeSignal: AbortSignal): ViewerLife
     routeSignal.removeEventListener('abort', dispose);
     controller.abort();
 
+    let hasError = false;
     let firstError: unknown;
     while (cleanups.length) {
       try {
         cleanups.pop()?.();
       } catch (error) {
-        firstError ??= error;
+        if (!hasError) firstError = error;
+        hasError = true;
       }
     }
-    if (firstError) console.error('Viewer cleanup failed', firstError);
+    if (hasError) console.error('Viewer cleanup failed', firstError);
   };
 
   if (active) routeSignal.addEventListener('abort', dispose, { once: true });
@@ -35,7 +37,13 @@ export function createViewerLifecycleScope(routeSignal: AbortSignal): ViewerLife
     isActive: () => active && !routeSignal.aborted,
     registerCleanup: cleanup => {
       if (active) cleanups.push(cleanup);
-      else cleanup();
+      else {
+        try {
+          cleanup();
+        } catch (error) {
+          console.error('Viewer cleanup failed', error);
+        }
+      }
     },
     dispose,
   };

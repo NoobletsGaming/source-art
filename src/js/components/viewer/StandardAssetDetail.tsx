@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { audioTypes, imageTypes, modelTypes, textureTypes, videoTypes } from '../../domain/asset-index';
-import { replaceAssetRouteParam } from '../../asset-route';
 import { assetURL } from '../../asset-url.js';
 import { AssetDownloadLink } from '../shared/AssetDownloadLink';
 import { RelatedModelStrip } from './RelatedModelStrip';
 import { createViewerLifecycleScope } from './viewer-lifecycle';
 import { scopedHref } from './asset-detail-helpers';
-import type { AssetDetailViewProps } from './asset-detail-types';
+import type { StandardAssetDetailProps } from './asset-detail-types';
 import type { BrowserFile } from '../../domain/asset-index';
 
 function NativeAssetPreview({
@@ -18,20 +17,28 @@ function NativeAssetPreview({
   onDimensionsChange?: (dimensions: string) => void;
   routeSignal: AbortSignal;
 }) {
+  const [imagePreviewFailed, setImagePreviewFailed] = useState(false);
   const url = assetURL(file.path);
   if (imageTypes.has(file.type)) {
     return (
-      <div className="asset-preview">
-        <img
-          src={url}
-          alt={file.name}
-          onLoad={event => {
-            if (onDimensionsChange && !routeSignal.aborted) {
-              const { naturalWidth, naturalHeight } = event.currentTarget;
-              onDimensionsChange(`${naturalWidth} × ${naturalHeight}`);
-            }
-          }}
-        />
+      <div className={`asset-preview${imagePreviewFailed ? ' asset-preview--message' : ''}`}>
+        {imagePreviewFailed ? (
+          <p role="status">Image preview unavailable for this file.</p>
+        ) : (
+          <img
+            src={url}
+            alt={file.name}
+            onLoad={event => {
+              if (onDimensionsChange && !routeSignal.aborted) {
+                const { naturalWidth, naturalHeight } = event.currentTarget;
+                onDimensionsChange(`${naturalWidth} × ${naturalHeight}`);
+              }
+            }}
+            onError={() => {
+              if (!routeSignal.aborted) setImagePreviewFailed(true);
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -68,30 +75,27 @@ function FileFacts({ file, dimensions }: { file: BrowserFile; dimensions: string
 export function StandardAssetDetail({
   file,
   asset,
-  route,
+  slot,
   index,
   routeSignal,
-  onHeadingDownloadOwnerChange,
-}: AssetDetailViewProps) {
+  onSelectSlot,
+}: StandardAssetDetailProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const railDetailsRef = useRef<HTMLDivElement>(null);
+  const initialSlot = useRef(slot);
   const [dimensions, setDimensions] = useState('');
-  const [modelLoading, setModelLoading] = useState(true);
-  const [modelError, setModelError] = useState('');
+  const [viewerMountLoading, setViewerMountLoading] = useState(true);
+  const [viewerMountError, setViewerMountError] = useState('');
   const isModel = modelTypes.has(file.type);
-  const hasHeadingDownload = isModel || file.type === 'blend';
   const hasLayout = isModel || Boolean(asset);
-  const sourceLink = hasHeadingDownload
+  const sourceLink = isModel || file.type === 'blend'
     ? null
     : <AssetDownloadLink href={assetURL(file.path)} filename={file.filename} label="Download source" className="asset-source-link" />;
 
   useEffect(() => {
-    onHeadingDownloadOwnerChange?.(hasHeadingDownload ? file : undefined, hasHeadingDownload ? asset : undefined);
-    return () => onHeadingDownloadOwnerChange?.();
-  }, [asset, file, hasHeadingDownload, onHeadingDownloadOwnerChange]);
-
-  useEffect(() => {
     if (!isModel) return undefined;
+    setViewerMountLoading(true);
+    setViewerMountError('');
     const scope = createViewerLifecycleScope(routeSignal);
     const stageHost = stageRef.current;
     const railDetails = railDetailsRef.current;
@@ -107,44 +111,47 @@ export function StandardAssetDetail({
       view: 'material',
       slot: slotId,
     }) : location.hash;
-    let selectedSlot = route.slot;
-    const textureHref = (path: string) => scope.isActive() ? scopedHref(path, {
+    const textureHref = (path: string, slotId?: string) => scope.isActive() ? scopedHref(path, {
       asset: materialAsset?.textures.includes(path) ? materialAsset.id : undefined,
       view: 'texture',
       owner: file.path,
-      slot: selectedSlot,
+      slot: slotId,
     }) : location.hash;
+    const settleViewerLoading = () => {
+      if (scope.isActive()) setViewerMountLoading(false);
+    };
 
     import('../../threejs/viewer.js').then(({ showModel }) => {
       if (!scope.isActive() || !stageHost.isConnected) return;
       try {
-        const cleanup = showModel(stageHost, url, file.type, file.path, {
+        const cleanup = showModel(stageHost, {
+          url,
+          type: file.type,
+          path: file.path,
           inspector: railDetails,
-          slot: route.slot,
+          slot: initialSlot.current,
           materialHref,
           textureHref,
           signal: scope.signal,
-          onSelectSlot: (slotId: string) => {
-            if (!scope.isActive()) return;
-            selectedSlot = slotId;
-            const hash = replaceAssetRouteParam(location.hash, 'slot', slotId);
-            history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
+          onSelectSlot: slotId => {
+            if (scope.isActive()) onSelectSlot?.(slotId);
           },
+          // The viewer renders any failure; React ends loading on either outcome.
+          onSettled: settleViewerLoading,
         });
         scope.registerCleanup(cleanup);
-        setModelLoading(false);
       } catch (error) {
-        setModelError(error instanceof Error ? error.message : String(error));
-        setModelLoading(false);
+        setViewerMountError(error instanceof Error ? error.message : String(error));
+        setViewerMountLoading(false);
       }
     }).catch(error => {
       if (!scope.isActive() || !stageHost.isConnected) return;
-      setModelError(error instanceof Error ? error.message : String(error));
-      setModelLoading(false);
+      setViewerMountError(error instanceof Error ? error.message : String(error));
+      setViewerMountLoading(false);
     });
 
     return scope.dispose;
-  }, [asset, file.path, file.type, isModel, route.slot, routeSignal]);
+  }, [asset, file.path, file.type, isModel, onSelectSlot, routeSignal]);
 
   if (hasLayout) {
     return (
@@ -152,12 +159,12 @@ export function StandardAssetDetail({
         <div className="model-inspector__stage">
           {isModel ? (
             <>
-              {modelLoading && <p className="model-inspector__gesture-help" role="status">Loading preview…</p>}
-              {modelError && <p className="model-inspector__gesture-help" role="status">Preview failed. {modelError}</p>}
+              {viewerMountLoading && <p className="model-inspector__gesture-help" role="status">Loading preview…</p>}
+              {viewerMountError && <p className="model-inspector__gesture-help" role="status">Preview failed. {viewerMountError}</p>}
               <div ref={stageRef} className="workspace__viewer-content" />
             </>
           ) : (
-            <NativeAssetPreview file={file} onDimensionsChange={setDimensions} routeSignal={routeSignal} />
+            <NativeAssetPreview key={file.path} file={file} onDimensionsChange={setDimensions} routeSignal={routeSignal} />
           )}
         </div>
         <RelatedModelStrip file={file} asset={asset} currentPath={file.path} index={index} routeSignal={routeSignal} />
@@ -171,7 +178,7 @@ export function StandardAssetDetail({
     );
   }
 
-  const associatedAsset = index.assetsByFile.get(file.path) || undefined;
+  const associatedAsset = index.uniqueAssetByFile.get(file.path) || undefined;
   const inspectTexture = textureTypes.has(file.type) ? (
     <a
       className="asset-source-link"
@@ -186,7 +193,7 @@ export function StandardAssetDetail({
 
   return (
     <>
-      <NativeAssetPreview file={file} routeSignal={routeSignal} />
+      <NativeAssetPreview key={file.path} file={file} routeSignal={routeSignal} />
       {sourceLink && (inspectTexture
         ? <div className="asset-preview__actions">{inspectTexture}{sourceLink}</div>
         : sourceLink)}
